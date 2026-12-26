@@ -133,7 +133,8 @@ def verify(folder, variant, pk_len, sig_len, arc):
 
 
 def main():
-    subprocess.run(["lake", "build", "NetworkPQC.BGP.Sender", "NetworkPQC.BGP.Ingress"],
+    subprocess.run(["lake", "build", "NetworkPQC.BGP.Sender", "NetworkPQC.BGP.Ingress",
+                    "NetworkPQC.BGP.Receipts"],
                    cwd=ROOT, check=True)
     print(openssl(ROOT, "version").decode().strip(), flush=True)
     with tempfile.TemporaryDirectory(prefix="networkPQC-") as tmp:

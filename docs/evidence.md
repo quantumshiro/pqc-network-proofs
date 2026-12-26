@@ -2,6 +2,8 @@
 
 調査基準日は2026年12月26日です。対象はBGPsecの経路広告、資源公開鍵基盤（RPKI）、PQCの部分導入、複数署名、ネットワーク上のサイズ制約、分散承認です。プロトコル上の事実はRFCとIANA、署名長と署名入力はNIST規格、実装の定理は固定した依存ソースで照合しました。論文の観測結果、移行案、本モデルの方針を以下で区別します。
 
+[プロトコルの比較](architectures.md)には5つの主定理と適用範囲をまとめています。追加の文献と規格の該当節は、[DNSSEC](dnssec.md)、[TLS 1.3](tls.md)、[QUIC](quic.md)、[IKEv2](ikev2.md)の解説で、それぞれの証明と対応付けました。
+
 ## 1. 問題をどう選んだか
 
 | 資料 | 読み取れること | 採用した検証課題 |
@@ -42,6 +44,10 @@
 
 | 資料 | 今回の使い方 |
 |---|---|
+| [RFC 8205 §2.2](https://www.rfc-editor.org/rfc/rfc8205.html#section-2.2) と [RFC 8207 §7](https://www.rfc-editor.org/rfc/rfc8207.html#section-7) | 送信と受信は別々に交渉する。接続でBGPsecを利用できても従来の広告を受け取り得るため、[実装、使用、必須の各集合](../NetworkPQC/Core/Adoption.lean)を区別した |
+| [RFC 9955 §§1.3.5](https://www.rfc-editor.org/rfc/rfc9955.html#section-1.3.5)、[6.2](https://www.rfc-editor.org/rfc/rfc9955.html#section-6.2) | 送信側で署名を併記しても受信時の検証要件が異なり得る。受信側でPQCを要求するかを独立に記録する根拠とした。BGPsecの独立した2つの署名ブロックに、複合署名の暗号学的性質を仮定していない |
+| Reuter et al. (2018), [Towards a Rigorous Methodology for Measuring Adoption of RPKI Route Validation and Filtering](https://ccronline.sigcomm.org/2018/towards-a-rigorous-methodology-for-measuring-adoption-of-rpki-route-validation-and-filtering/), ACM CCR | 外部での経路観測はトラフィック制御と起点検証を混同し得る。ローカルの署名記録、検証記録、受信方針を別の証拠とした。対象は起点検証であり、PQCの普及率を測った研究ではない |
+| Qin et al. (2024), [Understanding Route Origin Validation (ROV) Deployment in the Real World and Why MANRS Action 1 Is Not Followed](https://www.ndss-symposium.org/wp-content/uploads/2024-214-paper.pdf), NDSS | 同じASでも接続先や一部インターフェースに限って起点検証を適用し得る。対象の一部だけでPQCを必須にしたASを[混在として集計](adoption.md)する動機とした。PQC移行での頻度は推定しない |
 | Malkhi & Reiter (1998), [Byzantine Quorum Systems](https://doi.org/10.1007/s004460050050), [対応するLean形式化の解説](https://www.cslib.io/cslib-frontier/CslibFrontier/Computability/Distributed/ByzantineQuorum/QuorumSystems.html) | 正しい共通メンバーによる整合性と可用性を分ける考え方を参照。[本プロジェクト](../NetworkPQC/Threshold/Quorum.lean)は既知のPQC必須集合とその内部の追加故障を明示し、任意の2個のしきい値に対して計算する |
 | Malkhi, Reiter & Wool, [The Load and Availability of Byzantine Quorum Systems](https://arxiv.org/pdf/cs/9908011) | 不正動作と停止、負荷と可用性を別々に扱う背景。論文のマスキング条件と本モデルの署名付き承認の条件は異なる |
 | Yin et al. (2019), [HotStuff](https://arxiv.org/pdf/1803.05069#page=6), Quorum certificates | 同一の種類、ビュー、対象を指定する票を束ねる構成を確認。[証明書の交差と切替](../NetworkPQC/Threshold/Handover.lean)は1件の決定を固定。リーダー交代や複数ラウンドの安全性を含むHotStuffの証明には拡張していない |
@@ -52,6 +58,6 @@
 
 ## 5. 調査方法と限界
 
-RFC Editor、IANA、NIST、IETF Datatracker、論文著者・研究機関の公開版、arXiv、固定したLeanの依存ソースを確認しました。主な検索語は `BGPsec post-quantum UPDATE size`、`PQC RPKI algorithm rollover`、`partial deployment secure routing`、`formal verification S-BGP`、`Byzantine quorum intersection post-quantum`、`ML-DSA Lean VCVio` です。署名サイズ、受理条件、検証失敗、移行の一時状態、部分導入の仮定に対応づけられる資料を優先しました。DNSSEC、TLS、QUIC、IKEv2の関連資料は[アーキテクチャ別の整理](architectures.md)にあります。
+RFC Editor、IANA、NIST、IETF Datatracker、論文著者・研究機関の公開版、arXiv、固定したLeanの依存ソースを確認しました。主な検索語は `BGPsec post-quantum UPDATE size`、`PQC RPKI algorithm rollover`、`partial deployment secure routing`、`ROV measurement partial deployment`、`hybrid signature backwards compatibility`、`formal verification S-BGP`、`Byzantine quorum intersection post-quantum`、`ML-DSA Lean VCVio` です。署名サイズ、受理条件、検証失敗、移行の一時状態、部分導入の仮定に対応づけられる資料を優先しました。DNSSEC、TLS、QUIC、IKEv2の関連資料は[アーキテクチャ別の整理](architectures.md)にあります。
 
 これは特定の設計判断のための文献調査です。全論文の網羅的なレビュー、Route Viewsの再集計、実ルーターのベンチマークは実施していません。作業中の仕様やプレプリントには日付または版を付け、将来の版と区別しています。

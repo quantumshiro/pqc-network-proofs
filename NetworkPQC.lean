@@ -8,6 +8,13 @@ import NetworkPQC.BGP.Transition
 import NetworkPQC.BGP.Work
 import NetworkPQC.Examples.Frames
 import NetworkPQC.Examples.Rooted
+import NetworkPQC.Threshold.Coverage
+import NetworkPQC.Examples.Measurement
+import NetworkPQC.Examples.Regression
+import NetworkPQC.DNSSEC.Main
+import NetworkPQC.TLS.Main
+import NetworkPQC.QUIC.Examples
+import NetworkPQC.IKEv2.Main
 
 /-!
 # NetworkPQC
@@ -20,4 +27,11 @@ Start at 'NetworkPQC.BGP.migration_from_packets' for the raw-input theorem,
 'NetworkPQC.BGP.Placement.safe_simultaneous_iff' covers partial deployments.
 'NetworkPQC.BGP.Placement.Demand.reserve_spec' gives a minimum shared deployment.
 'NetworkPQC.Threshold.protected_iff' covers fixed-electorate certificates.
+'NetworkPQC.BGP.Rollout.planned_iff' and 'NetworkPQC.BGP.Rollout.arbitrary_iff'
+distinguish observed PQ use, enforced admission and signing placement.
+'NetworkPQC.DNSSEC.migration' joins delegation, delivery and cache revalidation.
+'NetworkPQC.TLS.preserve_and_protect_iff' separates key agreement and authentication.
+'NetworkPQC.QUIC.minimum_input_iff' characterizes the exact per-path byte budget.
+'NetworkPQC.QUIC.offer_iff' links that budget to the TLS server flight.
+'NetworkPQC.IKEv2.strict_safe' covers initial SA key and authentication requirements.
 -/

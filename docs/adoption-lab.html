@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>5つのASで試すPQCの部分導入 | PQC Network Proofs</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#132d40;font:15px/1.65 system-ui,-apple-system,"Hiragino Sans",sans-serif}
+main{margin:auto;max-width:1190px;padding:22px 30px 38px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #c8d4dd;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.04em}.brand b{display:grid;place-items:center;background:#16374c;color:#fff;border-radius:7px;width:35px;height:35px}
+h1{font-size:clamp(22px,3vw,31px);line-height:1.35;letter-spacing:.01em;margin:22px 0 5px}h2{font-size:17px;margin:0 0 12px}p{margin:4px 0}small,.hint{color:#4a6576;font-size:13px}small{display:block}
+button,select{font:inherit;color:inherit;background:#fff;border:1px solid #bacbd7;border-radius:6px;cursor:pointer;padding:6px 11px;min-height:35px}
+button:hover,select:hover{border-color:#14757a}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #167da8;outline-offset:3px}
+button[aria-pressed=true],#save{color:#fff;background:#124962;border-color:#124962}button[aria-pressed=true]:hover,#save:hover{background:#0b384e}
+select:disabled{cursor:default;background:#eff3f5;color:#596f7b;opacity:1}
+.presets{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:18px 0 13px;font-size:14px}
+.card{background:#fff;border:1px solid #d2dce2;border-radius:12px;padding:19px 21px;box-shadow:0 2px 3px #19435e05}
+.rates{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
+.metrics{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.metrics span{font-weight:650}.metrics b{font:700 29px/1.2 system-ui;letter-spacing:-.03em;margin-left:auto}
+.meter{display:flex;gap:4px;margin:10px 0}.meter i{height:7px;border-radius:2px;background:#e3ebef;flex:1}.meter .fill{background:#18796f}
+.grid{display:grid;grid-template-columns:1.13fr 1fr;gap:12px}.row,.control,.pair{display:flex;align-items:center;justify-content:space-between;gap:6px}.row{margin-bottom:4px;flex-wrap:wrap}.row h2{margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:center;padding:8px 3px;border-bottom:1px solid #e1e9ee}
+th:first-child{text-align:left}thead th{font-size:13px;white-space:nowrap;font-weight:550;color:#406176}
+tbody th{font-weight:650}tbody th small{font-size:11px;font-weight:500}input{width:19px;height:19px;accent-color:#116f69;vertical-align:middle;cursor:pointer}
+td label{display:grid;min-height:36px;place-items:center;cursor:pointer}td select{font-size:13px;padding:4px 6px;max-width:100%}
+.receiver{background:#edf5fb}.foot{padding-top:10px}.control{font-size:14px;flex-wrap:wrap}.control select{font-size:13px;margin-left:5px}
+.paths{margin-top:10px}.route{display:flex;align-items:center;gap:4px;padding:10px 0;border-bottom:1px solid #e1e9ee}
+.route>span{font-size:12px;margin-right:4px}.route b{border:1px solid;border-radius:5px;padding:5px 8px;font-size:13px;white-space:nowrap}.route i{height:1px;flex:1;background:#87a4b5;min-width:5px}
+.ok{color:#086257}.no{color:#944617}.route .ok{background:#e6f4ef;border-color:#a5cec1}.route .no{background:#fff2e9;border-color:#e3bb9e}.route .dest{background:#eaf2fc;border-color:#b6cfdd;color:#104869}
+.pair{margin:8px 0;font-size:14px}.pair strong{white-space:nowrap}.result{margin:12px 0 8px;border-left:4px solid;padding:12px 14px;font-size:14px}.result.ok{background:#ecf7f3}.result.no{background:#fff3e9}
+.result b{display:block;font-size:16px;margin-bottom:4px}.result p{color:#243c4c}.notes{margin-top:14px;background:#e9eff3;padding:16px 21px;border-radius:10px;font-size:13px}
+.notes summary{cursor:pointer;font-weight:600}.notes p{margin:7px 0}a{color:#175b80}
+@media(max-width:960px){.grid{grid-template-columns:1fr}main{max-width:780px;padding:16px}.rates .card{padding:14px}.metrics{gap:5px}.metrics b{font-size:24px}.metrics small{width:100%}}
+@media(max-width:580px){main{padding:10px}.card{padding:13px}.brand{font-size:13px;gap:5px}.brand b{width:29px;height:29px}#save,button{font-size:12px;padding:5px 7px}.presets{gap:5px;margin-top:13px}.rates{gap:5px}.rates .card{padding:9px}.rates .card>small{display:none}.metrics{display:block}.metrics>*{display:block}.metrics span{font-size:13px}.metrics small{font-size:12px}.metrics b{font-size:23px}.meter{gap:2px;margin:7px 0 3px}.meter i{height:5px}th,td{padding:6px 1px}td select{font-size:12px;padding:3px}thead th{font-size:11px}.route b{font-size:12px;padding:5px}.pair{font-size:13px}.control select{margin-left:1px;padding:4px}.hint{font-size:12px}}
+</style>
+<main>
+<header><div class="brand"><b>∃</b>PQC Network Proofs</div><button id="save" type="button">条件をJSONで保存</button></header>
+<h1>5つのASで試すPQCの部分導入</h1>
+<p>同じ導入率でも、どの自律システム（AS）が署名し、どこで耐量子暗号（PQC）を必須にするかで結果が変わります。</p>
+<nav class="presets" aria-label="実験例" id="presets"></nav>
+<div class="rates" id="rates"></div>
+<div class="grid">
+<section class="card">
+<div class="row"><h2>ASごとの設定と使用実績</h2><span class="hint" id="roles"></span></div>
+<table aria-label="ASごとの実装、署名生成、検証成功、必須設定">
+<thead><tr><th>AS番号</th><th>実装</th><th>署名生成</th><th>検証成功</th><th>受信方針</th></tr></thead>
+<tbody id="nodes"></tbody>
+</table>
+<small class="foot">署名と検証は観測期間中に1回以上成功した操作です。実装を外すと使用実績と必須設定もリセットされます。「PQC必須」と「両署名必須」は、どちらも全接続でPQCを要求するため必須率に入ります。</small>
+</section>
+<section class="card">
+<h2>AS 64498向けの署名者の配置</h2>
+<div class="control">
+<label>候補<select id="topology"><option>1経路</option><option>起点を共有する2経路</option><option>起点の異なる2経路</option></select></label>
+<label>同時停止<select id="loss"><option>0 AS</option><option>1 AS</option><option>2 AS</option></select></label>
+</div>
+<div class="paths" id="paths"></div>
+<small>起点と中継の色は停止前の署名実績です。受信側がPQCを必須にしたと仮定し、署名者がそろう候補を調べます。現在の経路の受理や選択は別途確認が必要です。</small>
+<div id="facts"></div>
+<div class="result" role="status" aria-live="polite" id="result"></div>
+<small id="uncertainty"></small>
+</section>
+</div>
+<details class="notes">
+<summary>この実験の前提と限界</summary>
+<p>架空のAS配置で同じ宛先を保護する例です。候補ごとに全区間の鍵、起点の許可、サイズ上限、送受信方式の整合性を事前に確認したと仮定します。方針や署名方式を変更するときはこの前提を再確認してください。起点が2つある例では両方を許可します。「従来署名を外せる方針」は、両方式で検証に成功した広告について対象受信ASの判断だけを評価します。実装済みのASでは受信設定を変更できます。</p>
+<p>署名実績があるASだけを署名者として有効にし、指定数までのどの署名者が同時に停止しても、少なくとも1つの候補が残るかを判定します。受信者の停止、ネットワークの分断、実際のパケット配送は扱いません。</p>
+<p>従来署名を信用せず、PQCの検証と起点権限、鍵の登録情報と署名記録が正しいと仮定します。受信ASが全接続で必須にすれば、受理する広告にPQCの根拠を要求できます。過去の検証実績は新しい広告の受理を保証しません。</p>
+<p>署名者の配置32通り、経路構成3通り、停止条件3通りの計288件をLeanで計算し、このページに保存しました。データを外部に送信しません。保存した条件はリポジトリの計算ツールで再検査できます。</p>
+</details>
+</main>
+<script id="decisions" type="application/json">[[[[64496,64497]],["00010001000100010001000100010001","00000000000000000000000000000000","00000000000000000000000000000000"]],[[[64496,64497],[64496,64499]],["00010001010101010001000101010101","00000000000000000000000000000000","00000000000000000000000000000000"]],[[[64496,64497],[64500,64499]],["00010001000100010001000111111111","00000000000000000000000000010001","00000000000000000000000000000000"]]]</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const table=JSON.parse(el("decisions").textContent);
+const ids=[64496,64497,64498,64499,64500];
+const presets=[
+  ["1　両条件が成立",15,3,4,[0,1,2,0,0],0,0],
+  ["2　署名者の配置を変更",15,10,4,[0,1,2,0,0],0,0],
+  ["3　必須化の場所を変更",15,3,4,[0,2,1,0,0],0,0],
+  ["使用率100%・検証のみ",31,0,31,[2,2,2,2,2],0,0],
+  ["1 ASの停止に備える",31,27,4,[0,0,2,0,0],2,1],
+  ["両署名を要求する受信者",31,3,28,[2,2,3,2,2],0,0]
+];
+const mask=k=>ids.reduce((m,_,j)=>m|(el(k+j).checked?1<<j:0),0);
+const list=m=>ids.filter((_,j)=>m&(1<<j));
+const count=m=>list(m).length;
+const roles=()=>ids.map((_,i)=>el("p"+i).selectedIndex);
+const state=()=>[mask("i"),mask("s"),mask("v"),roles(),el("topology").selectedIndex,el("loss").selectedIndex];
+function loadPreset(index){
+  const [,installed,signed,verified,policies,topology,t]=presets[index];
+  ids.forEach((_,j)=>{
+    for(const [k,m] of [["i",installed],["s",signed],["v",verified]])el(k+j).checked=Boolean(m & (1<<j));
+    el("p"+j).selectedIndex=policies[j];
+  });
+  el("topology").selectedIndex=topology;el("loss").selectedIndex=t;render();
+}
+function row(a,j){
+  let inputs=["実装","署名生成","検証成功"].map((label,k)=>
+    `<td><label><input type="checkbox" id="${"isv"[k]+j}" aria-label="AS ${a} ${label}"></label></td>`).join("");
+  return `<tr class="${j===2?"receiver":""}"><th scope="row">${a}<small>${["起点","中継","受信","中継候補","起点候補"][j]}</small></th>${inputs}
+  <td><select aria-label="AS ${a} の受信方針" id="p${j}"><option>任意</option><option>一部で必須</option><option>PQC必須</option><option>両署名必須</option></select></td></tr>`;
+}
+function metric(title,n,caption){
+  return `<section class="card"><div class="metrics"><span>${title}</span><b>${20*n}%</b><small>${n} / 5 AS</small></div>
+    <div class="meter">${ids.map((_,j)=>`<i class="${j<n?"fill":""}"></i>`).join("")}</div><small>${caption}</small></section>`;
+}
+function render(){
+  ids.forEach((_,j)=>{
+    const disabled=!el("i"+j).checked;
+    for(const k of ["s","v","p"])el(k+j).disabled=disabled;
+    if(disabled){el("s"+j).checked=el("v"+j).checked=false;el("p"+j).selectedIndex=0;}
+  });
+  const [i,s,v,p,f,t]=state(), [paths,results]=table[f];
+  const ok=results[t][s]==="1", mandatory=p[2]>=2;
+  el("rates").innerHTML=metric("実装率",count(i),"PQCを利用できるAS")+
+    metric("使用率",count(s|v),"署名生成または検証に成功したAS")+
+    metric("必須率",p.filter(a=>a>=2).length,"全接続でPQCを必須にしたAS");
+  el("roles").textContent=`署名 ${count(s)} AS　検証 ${count(v)} AS`;
+  el("paths").innerHTML=paths.map((path,j)=>`<div class="route"><span>経路 ${j+1}</span>`+
+    path.map(a=>`<b class="${s&(1<<(a-64496))?"ok":"no"}">${a} ${s&(1<<(a-64496))?"✓":"×"}</b><i></i>`).join("")+
+    '<b class="dest">64498</b></div>').join("");
+  const pair=(label,yes,pass,fail)=>`<div class="pair"><span>${label}</span><strong class="${yes?"ok":"no"}">${yes?pass:fail}</strong></div>`;
+  el("facts").innerHTML=pair("受信側のPQC必須設定",mandatory,"全接続で必須","任意の接続あり")+
+    pair(t?`最大${t} AS停止後の署名者`:"停止がない場合の署名者",ok,"そろう",t?"不足し得る":"不足")+
+    pair("受信ASのPQC検証実績",v&4,"あり","なし")+
+    pair("受信側で従来署名を外せる方針",p[2]===2,"全接続で可","要調整");
+  const title=ok?(mandatory?"受信方針と署名者の両条件が成立":"署名者はそろい、受信方針に例外あり"):
+    (mandatory?"受信方針は必須、署名者が不足":"受信方針と署名者の両条件が未達");
+  const msg=ok?(mandatory?"検査済みの候補で、従来署名を信用せずに広告の由来を確認できます。":"受信ASでは従来署名だけで受理し得る接続が残っています。"):
+    (mandatory?"署名が欠けた広告を拒否すると、保護できる経路がなくなる場合があります。":"署名者を確保し、受信ASでも全接続の方針を確認してください。");
+  el("result").className="result "+(ok&&mandatory?"ok":"no");
+  const note=p[2]===3?" 受信側が両署名を要求する間に従来署名を外すと、広告は拒否されます。":"";
+  el("result").innerHTML=`<b>${title}</b><p>${msg}${note}</p>`;
+  el("uncertainty").textContent=ok?"署名記録に取りこぼしがあっても、確認済みのASだけで署名者の条件が成立します。":
+    results[t][i]==="1"?"署名記録に取りこぼしがある場合は、署名者の条件の成否を断定できません。":"実装済みのASが全て署名しても、署名者の条件を満たせません。";
+  const chosen=JSON.stringify([i,s,v,p,f,t]);
+  [...el("presets").children].forEach((button,k)=>button.setAttribute("aria-pressed",chosen===JSON.stringify(presets[k].slice(1))));
+}
+function snapshot(){
+  const [i,s,v,p,f,t]=state();
+  return [{name:"5 ASの部分導入",population:ids,installed:list(i),signed:list(s),verified:list(v),
+    policies:p.flatMap((m,j)=>(m===1?["legacy","pqOnly"]:[m===3?"dual":m?"pqOnly":"legacy"]).map(phase=>[ids[j],phase])),
+    losses:t,demands:[{receiver:64498,name:"192.0.2.0/24",paths:table[f][0]}]}];
+}
+el("save").onclick=()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="adoption.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+el("nodes").innerHTML=ids.map(row).join("");
+presets.forEach(([label],i)=>{const b=document.createElement("button");b.textContent=label;b.onclick=()=>loadPreset(i);el("presets").append(b)});
+document.addEventListener("change",render);loadPreset(0);
+</script>
+</html>

@@ -1,24 +1,31 @@
-# 他のネットワークへの拡張
+# 5つのネットワークプロトコルで何を保証できるか
 
-このリポジトリでは、経路上の全員に署名を求める方式と、必要な数の承認を集める方式をモデル化しました。[BGPsec](../NetworkPQC/BGP)と[投票証明書の交差条件](../NetworkPQC/Threshold/Quorum.lean)が現在の検証対象です。以下のDNSSEC、TLS、QUIC、IKEv2の行は、文献から抽出した次の検証課題です。
+**PQCの実装率だけから、ネットワークが耐量子性を備える割合は決まりません。** 経路を構成するAS、信頼の連鎖に必要な鍵、同じ接続で選んだ方式、交換が完了した時点を区別する必要があります。次の表はプロトコルごとの主定理への入口です。いずれも対象を限定した条件付きの保証です。
 
-## 方式ごとの違い
-
-| 対象 | 保護する判断 | PQC移行時の懸念 | 新たに必要なモデル |
+| 対象と解説 | Leanの入口 | 検証した条件 | 主な範囲外 |
 |---|---|---|---|
-| BGPsec・RPKI | 受信ASでの経路採用 | 途中での署名欠落、旧方式だけでの受理、方式別の権限差、広告長 | [採用済み](model.md)。現在の実装は通常のeBGP、単一プレフィックスを対象とする |
-| 投票型の承認 | 相反する証明書を許さない | 非対応IDが多い状態、移行前後の共通メンバー不足 | [台数と重なりを証明済み](thresholds.md)。重み付き投票、複数ビュー、実際の合意プロトコルには追加の規則が必要 |
-| DNSSEC | 得られたレコード集合を検証済みとしてキャッシュする | 応答増大、切詰めや再試行、鍵切替とキャッシュの期限 | DS・DNSKEY・RRSIGの委任、TTL、署名有効期限、否定応答、UDPとTCPの再試行を結ぶ状態機械 |
-| TLS 1.3 | セッション相手の認証と鍵確立 | 証明書と署名の増大、対応方式の合意、認証と鍵交換の移行時期の差 | 交渉とトランスクリプト、証明書選択、鍵導出と認証済み状態、再開時の方針 |
-| QUIC | アドレス検証前後のハンドシェイク | 大きな証明書列を1回で送れない、追加往復、未検証アドレス宛の送信制約 | 各経路の受信・送信累積バイト、パケット損失、Retry、アドレス検証状態 |
-| IKEv2/IPsec | 複数の交換後に確立したセキュリティ関連付け | 追加の鍵交換が完了する前に利用開始する、片側だけが方式変更を認識する | IKE_INTERMEDIATEとIKE_AUTHの順序、追加鍵交換の合意、鍵世代、再鍵交換 |
+| [BGPsec・RPKI](model.md) | [経路の由来](../NetworkPQC/BGP/MainResult.lean)・[導入率](../NetworkPQC/BGP/Adoption.lean) | 保護経路表から選ばれた経路の起点権限と広告意思。全受信接続の方針、候補経路と署名者の配置 | 実ルーターの実装、経路の鮮度、ネットワーク全体の収束 |
+| [DNSSEC](dnssec.md) | [migration](../NetworkPQC/DNSSEC/Main.lean) | 正の応答について、信頼点からの認可と、転送・署名・キャッシュを考慮した候補の存在 | 否定応答、CNAME、実際の再試行の完了 |
+| [TLS 1.3](tls.md) | [preserve_and_protect_iff](../NetworkPQC/TLS/Main.lean) | 同じ接続でのハイブリッド鍵交換とサーバー認証。受理方針の厳格化で失う接続数 | PSK、再開、0-RTT、暗号演算とトランスクリプトの実装 |
+| [QUIC](quic.md) | [minimum_input_iff](../NetworkPQC/QUIC/Budget.lean)・[offer_iff](../NetworkPQC/QUIC/Main.lean) | 未検証の相手への送信上限を各時点・各経路で満たす条件。TLSで選んだ応答の送信可否 | アドレス検証の実装、輻輳制御、実時間の遅延 |
+| [IKEv2](ikev2.md) | [strict_safe](../NetworkPQC/IKEv2/Assurance.lean)・[mem_plans_iff](../NetworkPQC/IKEv2/Planning.lean) | 初期IKE SAの追加鍵交換の順序と完了、鍵状態の保護と認証、往復数の予算 | 再鍵交換、Child SA、ESP、具体的な鍵導出 |
+| [固定メンバーの投票](thresholds.md) | [both_iff](../NetworkPQC/Threshold/Participation.lean) | 矛盾する承認の防止と、誠実な必須票だけで定足数を満たせる条件 | 重み付き投票、複数ビュー、合意の終了 |
+
+## 導入割合を比較する前に
+
+[実装・使用・必須](adoption.md)の分子と分母を固定します。BGPsecとDNSSECでは[同じ集合モデル](../NetworkPQC/Core/Adoption.lean)で署名者と検証者を区別できます。TLSでは[鍵交換と認証の2軸](../NetworkPQC/TLS/Deployment.lean)を同じ試行で照合します。QUICの送信上限は経路ごとのバイト数、IKEv2の完了条件は相手と合意した交換列に依存します。
+
+- **BGPsecとDNSSEC**　母集団中の使用者数を固定しても、必要な署名者が経路や委任の途中にいなければ、保護した候補がなくなります。署名の生成を停止できるサイト数と、検証側の必須設定は別々に評価します。
+- **TLS**　100件中、鍵交換が80件、認証が75件で条件を満たすとき、同じ接続での達成数は55〜75件です。単発のPQC署名検証だけを数えると、認証経路に残る従来署名を見落とします。
+- **QUIC**　選んだTLS候補が両方の条件を満たしても、アドレス検証前に応答を送り切れるとは限りません。追加の受信で利用可能な送信量が変わります。
+- **IKEv2**　追加鍵交換を1つ合意しても、途中で止まれば利用を許可しません。通常の初期交換と認証が各1往復なら、実方式の追加数だけ必要な往復が増えます。
 
 ## 設計の根拠
 
 - [RFC 4035 §5](https://www.rfc-editor.org/rfc/rfc4035.html#section-5) のDNSSEC検証では、信頼点から対象の鍵・レコード集合までの検証が中心です。Goertzen & Stebilaの [PQCrypto 2023論文](https://www.douglas.stebila.ca/research/papers/PQCrypto-GoeSte23/)は、要求に基づく分割をシミュレーションで評価しています。そこで得られた性能を全DNS応答の保証とみなすことはできません。
-- [RFC 8446 §§4.2, 4.4](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4) のTLS 1.3では、認証署名と鍵交換の選択・検証を別々に追う必要があります。Kampanakisの [NIST第5回PQC標準化会議資料](https://csrc.nist.gov/csrc/media/Events/2024/fifth-pqc-standardization-conference/documents/papers/the-impact-of-data-heavy-post-quantum.pdf)は、ハンドシェイク後も含むデータ転送完了への影響を調べています。評価には接続開始から最初のバイトまでの時間と転送完了までの時間の両方が関係します。
+- [RFC 9846 §§4.3, 4.5](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5) のTLS 1.3では、認証署名と鍵交換の選択・検証を別々に追う必要があります。Kampanakisの [NIST第5回PQC標準化会議資料](https://csrc.nist.gov/csrc/media/Events/2024/fifth-pqc-standardization-conference/documents/papers/the-impact-of-data-heavy-post-quantum.pdf)は、ハンドシェイク後も含むデータ転送完了への影響を調べています。評価には接続開始から最初のバイトまでの時間と転送完了までの時間の両方が関係します。
 - [RFC 9000 §8.1](https://www.rfc-editor.org/rfc/rfc9000.html#section-8.1) により、QUICでは未検証のアドレスへ送信できるデータは、そのアドレスから受信したバイト数の3倍までです。固定長の1メッセージを調べるBGPの容量式は流用できません。送受信を交互に実行する間の不変条件が必要です。
-- [RFC 9370](https://www.rfc-editor.org/rfc/rfc9370.html) はIKEv2で複数回の鍵交換を扱います。方式ごとの結果を保持する共通部分を再利用しても、鍵の合成、各鍵を使う時点、交渉結果の認証についての義務は別に残ります。
+- [RFC 9370](https://www.rfc-editor.org/rfc/rfc9370.html) はIKEv2で複数回の鍵交換を扱います。各鍵を使う時点、交渉結果と認証の対応を検査します。鍵の合成が保護を維持する性質は、暗号実装への仮定として明示します。
 
 ## 新しい検証対象を追加する手順
 

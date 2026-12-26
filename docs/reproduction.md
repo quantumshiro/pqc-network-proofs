@@ -31,7 +31,7 @@ python3 scripts/check.py
 1. `lake build` で [ルートモジュール](../NetworkPQC.lean) と依存先をビルドします。プロジェクトでは `autoImplicit = false` と `warningAsError = true` を指定しています。
 2. [`Tests/Audit.lean`](../Tests/Audit.lean) がプロジェクトの公開・非公開・自動生成された宣言の公理依存をたどります。許容するのは `propext`、`Classical.choice`、`Quot.sound` だけです。未証明の穴やネイティブ評価を公理として使った宣言など、ほかの公理への依存があると失敗します。表示される宣言数には自動生成された補題も含まれます。
 3. `NetworkPQC/` 以下のすべてのLeanファイルが監査対象になったかを照合します。新しいモジュールを作成しただけでインポートしていない場合も失敗します。
-4. [計算ツール](../Tools/Plan.lean)の正常入力とエラー入力をテストします。
+4. [配置計算](../Tools/Plan.lean)と[導入率集計](../Tools/Adoption.lean)の正常入力・エラー入力をテストします。導入率の検査には5 IDの266通りの台数の組と、[比較ページ](adoption-lab.html)内の288通りの判定の照合を含みます。[5プロトコルの合成例](../examples/Protocols.lean)も計算し、期待値を照合します。
 5. `lake env leanchecker --verbose NetworkPQC` でプロジェクトのカーネル検査を再実行します。ビルド済みの依存ライブラリ全体の独立再証明や、Leanカーネル自体の検証までは行いません。
 
 変更中は `python3 scripts/check.py --skip-replay` で最後の再検査だけ省けます。最終確認には通常のコマンドを使います。ビルドと監査が成功しても、外部ライブラリの前提が実ネットワークで満たされることや、[数理モデル](model.md)がすべての標準動作を含むことは別途確認が必要です。
@@ -59,6 +59,8 @@ OPENSSL=/opt/homebrew/opt/openssl@3/bin/openssl python3 scripts/interop.py
 - Leanで生成した署名をバイト列にしてから復号すると、コミットメントのハッシュ値、応答、ヒントの3成分が元と一致し、Leanでも検証できる。
 - 逆方向に、[Leanの参照送信者](../NetworkPQC/BGP/Sender.lean)が起点と中継で異なる鍵を使い1つのUPDATEを生成する。Pythonで双方の署名入力とUPDATEを独立に再構成して全バイトを照合し、各署名をOpenSSLで検証する。試行回数上限を0にした場合、署名列は生成されない。
 
+[使用記録のテスト](../Tests/Interop.lean)では、Leanで生成した2区間の署名入力を同じ試験用の鍵と乱数で再評価します。署名した2 ASと検証した1 ASが重複せずに記録されること、同じ広告の検証を繰り返しても受信者は1 ASと数えること、PQC検証失敗を成功件数に含めないことを確認します。さらに各区間の入力と出力がすべて照合できること、署名イベントを1件除くと照合が成立しないことも確認します。
+
 ECDSA側は[OpenSSLの署名・検証コマンド](https://docs.openssl.org/3.6/man1/openssl-dgst/)で検証済みの2件の組（公開鍵、署名入力、署名）をLeanへ渡し、完全に一致する場合に限って検証成功と扱います。任意のECDSA署名を検証する実装はLeanに含めていません。下表の長さはML-DSAのみを含む広告についての値です。併記した場合の長さはECDSAのDER表現により変わります。
 
 Lean側の鍵生成には公開された固定のテスト用シードを使います。実運用の鍵生成には使えません。OpenSSL側の秘密鍵をLeanへ読み込むことはありません。生成物は一時ディレクトリから外に送信しません。
@@ -72,6 +74,22 @@ Lean側の鍵生成には公開された固定のテスト用シードを使い�
 これは暗号実装と実験用の符号化を照合する実行テストです。運用中のBGPsecルーターとの相互運用、証明書の相互運用、標準プロファイルへの準拠を示すものではありません。
 
 ## 4. 計算と定理の確認
+
+5つのプロトコルの違いは、ビルド後に以下の1コマンドで比較できます。各行の条件と成否は同じ順序です。計算結果が想定と違う場合はエラーになります。
+
+```sh
+lake env lean --run examples/Protocols.lean
+```
+
+| 合成例 | 変える条件 | 計算結果 |
+|---|---|---|
+| BGPsec | 5 ASで同じ実装・使用・必須率のまま役割を変更 | 受信方針と署名者が両方そろう、署名者が不足、受信方針に例外がある、の3通り |
+| DNSSEC | 中間の署名サイト、TCP再試行の可否 | 経路上の署名が欠けると失敗。拡大した応答に対し再試行が可能だと取得できる例も確認 |
+| TLS | サーバー選好と発行者署名 | 局所でPQCを必須にした場合の失敗と、従来の発行者署名だけが残る場合を確認 |
+| QUIC | 検証前に受信したバイト数 | 3,820バイトの合成応答は1,273バイト受信で不足、1,274バイトで上限内 |
+| IKEv2 | 往復数、認証方式、追加交換の完了数 | 1つの追加交換を必須にした例では2往復で不足、3往復で成立。認証条件も別に必要 |
+
+配置やサイズなどの条件を指定する場合は、[導入率の計算](adoption-methods.md)と以下の例を使えます。
 
 ```sh
 lake env lean --run Tools/Plan.lean help
@@ -105,4 +123,25 @@ import NetworkPQC
 #check NetworkPQC.BGP.TraceRisk.charged_network
 #check NetworkPQC.Threshold.Ballots.protected_iff
 #check NetworkPQC.Threshold.arbitrary_handover_iff
+#check NetworkPQC.Adoption.secured_iff
+#check NetworkPQC.Adoption.three_planned_iff
+#check NetworkPQC.Adoption.three_arbitrary_iff
+#check NetworkPQC.Adoption.Coverage.attainable_iff
+#check NetworkPQC.Adoption.regression_iff
+#check NetworkPQC.Adoption.Sampling.tally_eq
+#check NetworkPQC.BGP.Rollout.inbound
+#check NetworkPQC.BGP.Rollout.planned_iff
+#check NetworkPQC.BGP.Rollout.arbitrary_iff
+#check NetworkPQC.BGP.Rollout.with_verifiers_iff
+#check NetworkPQC.BGP.Measurement.matched_safe
+#check NetworkPQC.BGP.Measurement.witnessed_users
+#check NetworkPQC.BGP.Transition.coordinated_iff
+#check NetworkPQC.Threshold.Participation.both_iff
+#check NetworkPQC.DNSSEC.migration
+#check NetworkPQC.TLS.Deployment.guaranteed_iff
+#check NetworkPQC.TLS.preserve_and_protect_iff
+#check NetworkPQC.QUIC.minimum_input_iff
+#check NetworkPQC.QUIC.offer_iff
+#check NetworkPQC.IKEv2.strict_safe
+#check NetworkPQC.IKEv2.within_budget_iff
 ```

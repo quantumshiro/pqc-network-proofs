@@ -1,5 +1,6 @@
 import NetworkPQC.BGP.Sender
 import NetworkPQC.BGP.Ingress
+import NetworkPQC.BGP.Receipts
 
 /-!
 Executable cross-checks only. The public seed and randomness below are
@@ -43,6 +44,20 @@ def signFixture (dir : System.FilePath) (a : MLDSA.ParameterSet) (s : Session)
   let [j2, j1] := u.work s.receiver .pq | throw (IO.userError "Test signing did not complete")
   requireIO (Packet.receive (ML.crypto a) .pqOnly db s frame.bytes == some frame)
     "Lean rejected its generated UPDATE"
+  -- Re-evaluate the two actual signing inputs under the same test tickets.
+  -- The verifier has its own event. Recorded activity is not a policy.
+  let log : Measurement.Log Bytes Bytes :=
+    ⟨[⟨{asn := 64496}, j1.msg⟩, ⟨{asn := 64497}, j2.msg⟩], [⟨s, db, u⟩]⟩
+  let usage := Measurement.observe {64496,64497,64498,64499} {64496,64497,64498}
+    [(64498,.pqOnly)] (ML.Sender.signer a request) (ML.crypto a) log
+  requireIO (decide (usage.Valid ∧ usage.counts = ⟨3,3,2,1⟩ ∧
+    usage.signers = {64496,64497} ∧ usage.verifiers = {64498}))
+    "Usage disagrees with local ML-DSA operations"
+  requireIO (Measurement.witnessed (ML.crypto a) (ML.Sender.signer a request) log s.receiver net)
+    "Exact signing log did not corroborate the received PQ block"
+  requireIO (!(Measurement.witnessed (ML.crypto a) (ML.Sender.signer a request)
+    {log with signatures := log.signatures.take 1} s.receiver net))
+    "An incomplete signing log was treated as a complete match"
   let emptyRequest : ML.Sender.Requests := fun h m =>
     (request h m).map fun t => { t with attempts := 0 }
   requireIO ((Export.build (ML.Sender.signer a emptyRequest) .pq net s.receiver path).isNone)
@@ -95,6 +110,13 @@ def dualCase (dir : System.FilePath) (a : MLDSA.ParameterSet) (s : Session)
     "Dual policy accepted an invalid PQ block"
   requireIO ((Packet.receive c .pqOnly db s wrongPacket.bytes).isNone)
     "PQ policy accepted an invalid PQ block"
+  let obs : Measurement.Log Bytes Bytes := ⟨[],[⟨s,db,both⟩, ⟨s,db,both⟩]⟩
+  let replay := Measurement.observe {64496,64497,64498} {64496,64497,64498}
+    [(64498,.legacy)] (fun _ _ _ => none) c obs
+  requireIO (decide (replay.Valid ∧ replay.counts = ⟨3,1,0,0⟩))
+    "Repeated optional checks inferred signing or enforcement"
+  requireIO (!(Measurement.Checking.success c ⟨s,db,wrong⟩))
+    "Failed PQ verification counted as use"
   let onlyPQ : Update Bytes :=
     { both with classical := some [⟨4, sig2.drop 1⟩, ⟨3, sig1⟩] }
   requireIO (!(admit c .dual db s onlyPQ) && admit c .pqOnly db s onlyPQ)
