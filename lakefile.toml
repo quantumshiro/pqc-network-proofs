@@ -1,0 +1,20 @@
+name = "networkPQC"
+version = "0.1.0"
+defaultTargets = ["NetworkPQC"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+[[require]]
+name = "VCVio"
+git = "https://github.com/Verified-zkEVM/VCVio.git"
+rev = "72d5a06854a24492ca40b65f7c91b65c7023057a"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "NetworkPQC"
