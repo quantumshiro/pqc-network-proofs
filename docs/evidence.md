@@ -40,6 +40,13 @@
 - VCVioのQuang Dao、Oleksandr Vovkotrubによる[演算条件の整理](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/Extern/MLDSA/Laws.lean)を参考にしました。[具体的な演算の定義](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/LatticeCrypto/MLDSA/Concrete/Instance.lean)に純粋Lean版のSHAKEを渡し、公開された補題で正当性の条件を満たしています。依存先の[サンプリング処理](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/LatticeCrypto/MLDSA/Concrete/Sampling.lean)は反復に上限を置くため、定理はこの固定バージョンで定義した関数を対象とします。FIPS 204との全入力での同値性は主張しません。
 - [OpenSSL ML-DSAのインターフェース](https://docs.openssl.org/3.6/man7/EVP_SIGNATURE-ML-DSA/)でコンテキスト指定を確認しました。[相互運用テスト](../scripts/interop.py)は異なる実装でテスト鍵の署名を検証します。数学的証明の前提として実行結果を取り込みません。
 
+### 方式を替えた場合の比較
+
+- [FIPS 205 表2](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf#page=53)の全12方式と、[draft-ietf-cose-falcon-07 表1](https://datatracker.ietf.org/doc/html/draft-ietf-cose-falcon-07#table-1)の2種類の固定長を加えました。[長さの照合](../NetworkPQC/PQC/Reference.lean)はVCVioの [SLH-DSA](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/HashSig/SLHDSA/Params.lean)と [Falcon](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/LatticeCrypto/Falcon/Params.lean)を参照します。FN-DSAとFalconで署名が相互運用できるという主張は含みません。
+- SLH-DSAはVCVioの[バイト列検証](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/HashSig/SLHDSA/External/Wire.lean)と[符号化](https://github.com/Verified-zkEVM/VCVio/blob/72d5a06854a24492ca40b65f7c91b65c7023057a/HashSig/SLHDSA/Concrete/Codec.lean)を使います。[送信者の証明](slh-sender.md)と[OpenSSLの試験](interop-slh.md)は署名関数の機能と相互運用を扱います。
+- [RFC 8205 §4.2](https://www.rfc-editor.org/rfc/rfc8205.html#section-4.2)の署名ブロックを中継する条件から、経路全体で使える方式の共通部分を調べました。[対応数と共通方式の関係](algorithms.md)は本リポジトリで証明した有限集合の性質です。停止させる系統の範囲や、全員で同じ方式を必要とする範囲は運用側の指定です。
+- 他の方式の参照資料は[DNSSEC](dnssec-algorithms.md)、[TLS](tls-algorithms.md)、[QUIC](quic-algorithms.md)、[IKEv2](ikev2-algorithms.md)、[SSH](ssh-algorithms.md)の計算箇所に併記しました。HQCは[仕様 v5.1](https://pqc-hqc.org/doc/hqc_specifications_v5.1.pdf#page=44)の長さを使い、仮想の転送条件で試算しています。
+
 ## 4. 多数のノードと部分導入
 
 | 資料 | 今回の使い方 |

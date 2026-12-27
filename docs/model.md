@@ -103,6 +103,8 @@ IPv6でも末尾の可変部分は高々16バイトです。したがって、�
 
 ## 6. 実際のML-DSAと確率保証
 
+以下の暗号実験はML-DSAが対象です。[方式ごとの比較](algorithms.md)では、[SLH-DSAの送信](slh-sender.md)と[受信](interop-slh.md)もVCVioに接続しました。[設定した方式で受理したバイト列の定理](../NetworkPQC/BGP/Algorithms/Verifier.lean)は、ML-DSA・SLH-DSAの各プロファイルについて、署名記録などの仮定から安全性と方式別の区間上限を導きます。以下のML-DSA固有の確率上界をSLH-DSAへ転用していません。
+
 [ML-DSA接続部](../NetworkPQC/BGP/MLDSA.lean)は依存ライブラリVCVioの鍵・署名の符号化、SHAKE、署名検証を使います。FIPS 204の純粋署名でコンテキストを付け、方式ごとに `networkPQC/BGPsec/ML-DSA-44/v1` の数字を切り替えます。検証前に公開鍵長と署名長を検査します。署名ループに試行回数上限を設け、失敗時に暗号実験が返す空列は検証に通りません。
 
 - [`primitive_laws`](../NetworkPQC/BGP/PrimitiveLaws.lean) はVCVioの補題を組み合わせ、純粋Lean版のSHAKEを使うときも署名の正当性に必要な13の性質が成立することを示します。これはSHAKEの暗号学的な安全性を主張する定理ではありません。

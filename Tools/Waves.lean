@@ -2,7 +2,8 @@ import Lean.Data.Json
 import Lean.Elab.Deriving.FromToJson
 import Lean.Util.SCC
 import NetworkPQC.BGP.Guard
-import NetworkPQC.BGP.Profiles
+import NetworkPQC.BGP.Algorithms.Cost
+import NetworkPQC.PQC.Requirements
 import NetworkPQC.Migration.Budget
 
 /-! Offline planner. The solver proposes an order and supplies graph
@@ -13,14 +14,33 @@ open Lean NetworkPQC NetworkPQC.Migration NetworkPQC.Migration.Certificate
 
 namespace WavesCLI
 
+open NetworkPQC.PQC
+
+/-- The legacy numbers are local shorthands for ML-DSA choices.
+All other inputs require an exact name. -/
+def parseSuite (j : Json) : Except String Sig := do
+  if let Json.str s := j then
+    if let some a := Sig.parse s then return a
+  else if let .ok n := (fromJson? j : Except String Nat) then
+    match n with
+    | 44 => return .ml44
+    | 65 => return .ml65
+    | 87 => return .ml87
+    | _ => pure ()
+  throw "署名方式名が不明です。--catalog の名前、または数値44・65・87を指定してください。"
+
+instance : FromJson Sig := ⟨parseSuite⟩
+instance : ToJson Sig := ⟨fun a => .str a.name⟩
+
 structure Link where
   source : Nat
   receiver : Nat
   hops : Nat
-  suite : Nat
+  suite : Sig
   extra : Nat
   extended : Bool
   dual : Bool
+  fromSuite? : Option Sig := none
   deriving FromJson, ToJson
 
 structure Rule where
@@ -62,16 +82,11 @@ def Link.cost (a : Link) : Except String (Test Nat × Sizes) := do
     throw "BGPsecのAS番号は1以上4294967295以下で指定してください。"
   if a.source == a.receiver then throw "BGPsecの送受信者が同じです。"
   if a.hops == 0 then throw "BGPsecの経路には1区間以上が必要です。"
-  let pq ← match a.suite with
-  | 44 => pure Profiles.ml44
-  | 65 => pure Profiles.ml65
-  | 87 => pure Profiles.ml87
-  | _ => throw "suite には44、65、87のいずれかを指定してください。"
-  let other := Profiles.v4 + a.extra
-  let bytes := fun w => forecast other w a.hops
-  let test := Waves.sized a.source a.receiver other a.hops 72 pq a.extended a.dual
-  return (test,⟨a.source,a.receiver,bytes [72],bytes [pq],bytes [72,pq],
-    limit a.extended,test.leftOnly⟩)
+  let w : Algorithms.Work :=
+    ⟨a.source,a.receiver,a.hops,a.extra,a.extended,a.dual,a.fromSuite?⟩
+  let test := w.entry a.suite
+  return (test,⟨a.source,a.receiver,w.single (Algorithms.initial w.previous),
+    w.single a.suite.bytes,w.overlap a.suite,limit a.extended,test.leftOnly⟩)
 
 abbrev Graph := Std.HashMap Nat (List Nat)
 
@@ -183,14 +198,104 @@ def process (raw : String) : Except String (List Report) := do
 
 def flag (b : Bool) := if b then "可能" else "不可"
 
+structure Profile where
+  name : String
+  family : String
+  draft : Bool
+  signature : Nat
+  publicKey : Nat
+  capacity : List Nat
+  deriving ToJson
+
+def profile (a : Sig) : Profile :=
+  let family := match a.family with
+    | .ml => "ML-DSA"
+    | .slh => "SLH-DSA"
+    | .fn => "FN-DSA"
+  ⟨a.name,family,a.draft,a.bytes,a.pkBytes,BGP.Profiles.row a.bytes⟩
+
+def catalog := (toJson (Sig.all.map profile)).compress
+
+structure Trial where
+  suite : Sig
+  draft : Bool
+  result : Report
+  deriving ToJson
+
+structure Thresholds where
+  eligible : List Sig
+  basic : Option Nat
+  oneName : Option Nat
+  oneFamily : Option Nat
+  coordinatedFamily : Option Nat
+  deriving ToJson
+
+/-- Use only FIPS 204 and 205 targets when counting alternatives.
+All nodes in the policy inventory are required to agree on one name.
+Choices are counted *after* the schedule, budget and freeze tests. -/
+def thresholds (trials : List Trial) (roles : Nat) (partialWaves : Bool) : Thresholds :=
+  let eligible := trials.filterMap fun t => do
+    let p ← t.result.plan
+    guard (!t.draft && (if partialWaves then p.interleaved else p.possible))
+    return t.suite
+  let b := eligible.toFinset
+  let bound := quota standards.card roles
+  ⟨eligible,bound b.card,bound (b.card - 1),bound (residual b),
+    if (b.image Sig.family).card > 1 then some 2 else none⟩
+
+structure Comparison where
+  name : String
+  population : Nat
+  trials : List Trial
+  atomic : Thresholds
+  interleaved : Thresholds
+  deriving ToJson
+
+def compareAll (s : Scenario) : Except String Comparison := do
+  if s.feeds.isEmpty then
+    let _ ← analyze s
+    let empty := thresholds [] s.nodes.length false
+    return ⟨s.name,s.nodes.length,[],empty,empty⟩
+  let trials ← Sig.all.mapM fun a => do
+    let r ← analyze {s with feeds := s.feeds.map fun l => {l with suite := a}}
+    return (⟨a,a.draft,r⟩ : Trial)
+  let n := s.nodes.length
+  return ⟨s.name,n,trials,thresholds trials n false,thresholds trials n true⟩
+
+def compareInput (input : String) : Except String (List Comparison) := do
+  (← readScenarios input).mapM fun s => (compareAll s).mapError (s.name ++ "　" ++ ·)
+
+def describe (t : Thresholds) (mode : String) : String :=
+  let count := fun v : Option Nat => (v.map toString).getD "不可"
+  let names := if t.eligible.isEmpty then "なし" else String.intercalate "、" (t.eligible.map (·.name))
+  String.intercalate "\n" [
+    s!"  {mode}で予算内の方式　{names}",
+    s!"    各拠点の最低対応数　停止なし {count t.basic}　1方式停止 {count t.oneName}　1系統停止 {count t.oneFamily}　事前調整で1系統停止 {count t.coordinatedFamily}"]
+
+def renderComparison (c : Comparison) : String := Id.run do
+  if c.trials.isEmpty then return s!"{c.name}　BGPsec接続がなく、比較対象外です。"
+  let mut lines := #[s!"{c.name}（{c.population}拠点）",
+    "  切替先　最大の共存時サイズ　最小同時数　先行数　予算内で一括反映／部分反映"]
+  for t in c.trials do
+    let name := t.suite.name ++ (if t.draft then "（草案）" else "")
+    let maxBytes := t.result.sizes.foldl (fun n v => max n v.dual) 0
+    let state := match t.result.plan with
+      | none => s!"開始時の不成立 {t.result.failedBefore.length}件、完了時の不成立 {t.result.failedAfter.length}件"
+      | some p => s!"{p.width}　{p.required.length}　{flag p.possible}／{flag p.interleaved}"
+    lines := lines.push s!"  {name}　{maxBytes} B　{state}"
+  lines := lines.push "  対応数の母集団はFIPS 204・205の15方式。全拠点で同じ方式を使い、停止後に計画を選びます。"
+  lines := lines.push (describe c.atomic "一括反映")
+  lines := lines.push (describe c.interleaved "部分反映")
+  return String.intercalate "\n" lines.toList
+
 def shortList {α : Type} [ToString α] (xs : List α) :=
   if xs.length ≤ 20 then toString xs else s!"{xs.take 20} ほか{xs.length - 20}件"
 
 def summary (r : Report) : String := Id.run do
   let mut rows := [s!"{r.name}（全{r.population}台）"]
   for v in r.sizes.take 12 do
-    let mix := if v.bridge then "併記可" else "併記不可"
-    rows := s!"  {v.source}→{v.receiver}　従来 {v.old} / PQ {v.pq} / 併記 {v.dual} B　上限 {v.limit} B　{mix}" :: rows
+    let mix := if v.bridge then "移行中も配送可" else "片側だけの切替不可"
+    rows := s!"  {v.source}→{v.receiver}　切替前 {v.old} / 切替後 {v.pq} / 共存時 {v.dual} B　上限 {v.limit} B　{mix}" :: rows
   if r.sizes.length > 12 then rows := "  残りの接続は --json で確認できます。" :: rows
   match r.plan with
   | none =>
@@ -214,14 +319,14 @@ format independently at every tick, outside the batch scheduling model. -/
 def guardReport (w : Timing) (rows : List Report) : String := Id.run do
   let mut lines := #[s!"切替時刻 {w.earliest}〜{w.latest}　配送遅延 {w.fast}〜{w.slow}　時刻は整数",
     s!"両方の受信方針に届き得る送信区間 [{w.start}, {w.stop})　{w.width}刻み",
-    "各接続を独立に計算。毎刻1件を想定し、区間外は従来のみからPQのみに移ります。"]
+    "各接続を独立に計算。毎刻1件を想定し、区間外は切替前と切替後の方式をそれぞれ使います。"]
   for r in rows do
     unless r.sizes.isEmpty do
       lines := lines.push r.name
       for v in r.sizes do
         let note :=
           if v.old > v.limit || v.pq > v.limit then "切替前後のサイズ条件が不成立"
-          else if w.width = 0 then "併記・保留ともに不要"
+          else if w.width = 0 || v.dual = v.old then "併記・保留ともに不要"
           else if v.bridge then "区間中は併記。保留0件"
           else s!"最低{w.width}件を保留"
         lines := lines.push s!"  {v.source}→{v.receiver}　{note}"
@@ -234,7 +339,7 @@ def labTable : Except String String := do
   let mut cases : Array Plan := #[]
   for mask in [:16] do
     let links := (List.range 4).map fun j =>
-      Link.mk (64496+j) (64497+j) 1 44 (if j < 2 then 1550 else 0) true (mask.testBit j)
+      Link.mk (64496+j) (64497+j) 1 .ml44 (if j < 2 then 1550 else 0) true (mask.testBit j) none
     for target in ids do
       let r ← analyze ⟨"lab",ids,[target],[],5,5,links,[]⟩
       let some plan := r.plan | throw "Missing lab plan."
@@ -243,13 +348,16 @@ def labTable : Except String String := do
   for extra in [1550,0] do
     for ext in [false,true] do
       for both in [false,true] do
-        let (_,v) ← (Link.mk 64496 64497 1 44 extra ext both).cost
+        let (_,v) ← (Link.mk 64496 64497 1 .ml44 extra ext both none).cost
         sizes := sizes.push v
   return (Json.mkObj [("plans",toJson cases),("sizes",toJson sizes)]).compress
 
 def help := String.intercalate "\n" [
   "lake env lean --run Tools/Waves.lean [--json] examples/waves.json",
   "lake env lean --run Tools/Waves.lean --guard 10 13 1 4 examples/waves.json",
+  "lake env lean --run Tools/Waves.lean --compare examples/algorithms.json",
+  "  --catalog で17方式の署名長・公開鍵長・容量をJSON出力します。",
+  "  --compare FILE は全接続の切替先だけを一括変更して比較します。--compare-json FILE は詳細をJSON出力します。",
   "  --guard 切替下限 切替上限 遅延下限 遅延上限 FILE　BGPsecの接続別に必要な併記・保留期間を計算します。",
   "  各接続の移行前後と、片側だけが切り替わった場合の許容条件から計算します。",
   "  frozen は対象到達まで切替を保留するIDです。事前に併記を有効化した接続は保留中も併記します。"]
@@ -262,7 +370,34 @@ private def checked {α : Type} (a : Except String α) : IO α :=
   | .ok v => pure v
   | .error msg => throw (IO.userError msg)
 
+def checkComparison : IO Unit := do
+  let page ← IO.FS.readFile "docs/algorithms-lab.html"
+  ensure (page.contains ("id=\"catalog\">" ++ catalog ++ "</script>")) "stale algorithm catalogue"
+  for a in Sig.all do
+    ensure ((← checked (parseSuite (toJson a))) == a) "name round trip"
+  for j in [toJson (66 : Nat), .str "44", .str "ml-dsa-44", .str "SLH-DSA-128s",
+      .str "SLH-DSA-SHA2-128S",.str "Falcon-512",.str "FN-DSA-512 ",.bool true,.null] do
+    if let .ok _ := parseSuite j then throw (IO.userError "accepted invalid suite")
+  let text ← IO.FS.readFile "examples/algorithms.json"
+  let results ← checked (process text)
+  ensure (results.map (fun r => r.plan.map (·.width)) ==
+    [some 3, some 1, some 3, some 3, some 3]) "profile widths"
+  let rows ← checked (compareInput text)
+  ensure (rows.all (fun r => r.trials.map (·.suite) == Sig.all)) "missing profiles"
+  let some first := rows.head? | throw (IO.userError "missing comparison")
+  ensure (first.atomic.basic == some 14 && first.atomic.oneName == some 14 &&
+    first.atomic.oneFamily == some 15 && first.atomic.coordinatedFamily == some 2 &&
+    first.interleaved.basic == some 15 && first.interleaved.oneFamily.isNone &&
+    first.interleaved.coordinatedFamily.isNone) "quota"
+  let bad := text.replace "ML-DSA-44" "bogus"
+  if let .ok _ := compareInput bad then throw (IO.userError "accepted invalid fromSuite")
+  let badTarget := text.replace "ML-DSA-87" "bogus"
+  if let .ok _ := compareInput badTarget then throw (IO.userError "accepted invalid suite")
+  let mixed ← checked (compareInput (← IO.FS.readFile "examples/waves.json"))
+  ensure (mixed.map (·.trials.length) == [17,17,17,17,17,0,17]) "non-BGP scenario"
+
 def selfTest : IO Unit := do
+  checkComparison
   let timing ← checked (parseTiming ["10","13","1","4"])
   ensure (timing.start == 6 && timing.stop == 12 && timing.width == 6) "guard"
   for invalid in [["1","0","1","2"],["0","0","2","1"],["-1","2","1","2"],[]] do
@@ -285,7 +420,7 @@ def selfTest : IO Unit := do
   let some f := a.feeds.head? | throw (IO.userError "missing link")
   for invalid in [{a with nodes := []},{a with nodes := a.nodes ++ a.nodes},
       {a with frozen := [1]},{a with targets := [1]},{a with targets := [64496,64496]},
-      {a with feeds := [{f with hops := 0}]},{a with feeds := [{f with suite := 66}]},
+      {a with feeds := [{f with hops := 0}]},
       {a with feeds := [{f with source := f.receiver}]},{a with feeds := [{f with receiver := 0}]},
       {a with nodes := 0 :: a.nodes, feeds := [{f with source := 0}]},
       {a with nodes := 4294967296 :: a.nodes, feeds := [{f with receiver := 4294967296}]}] do
@@ -322,6 +457,17 @@ def main (args : List String) : IO UInt32 := do
   if args == ["--help"] then
     IO.println help
     return 0
+  if args == ["--catalog"] then
+    IO.println catalog
+    return 0
+  if let [opt,file] := args then
+    if opt == "--compare" || opt == "--compare-json" then
+      match compareInput (← IO.FS.readFile file) with
+      | .error msg => IO.eprintln msg; return 1
+      | .ok rows =>
+        if opt == "--compare-json" then IO.println (toJson rows).compress
+        else IO.println (String.intercalate "\n\n" (rows.map renderComparison))
+        return 0
   if args == ["--lab"] then
     match labTable with
     | .ok table => IO.println table; return 0

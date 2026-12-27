@@ -124,12 +124,15 @@ $$
 | `targets`、`frozen` | 対象と保留。それぞれ重複のない母集団の部分集合。重なれば解なし |
 | `maxBatch`、`maxEarly` | 1回の上限と対象到達までの累計上限 |
 | `checks` | 第2節の汎用条件。`left`、`right` と4個の真偽値を指定 |
-| `feeds` | BGPsecのサイズから生成する条件。下記の7欄を指定 |
+| `feeds` | BGPsecのサイズから生成する条件。基本の7欄と任意の `fromSuite` を指定 |
 
-`feeds` の `source` と `receiver` は異なる1〜4,294,967,295のAS番号、`hops` は正の区間数、`suite` はML-DSAのパラメータを示す44・65・87のいずれかです。実際の割り当てや所有権は確認しません。`extra` は固定部分47 Bに加えるバイト数、`extended` は受信方向での上限拡張、`dual` は送信側の併記許可です。署名サイズは[固定したVCVioのパラメータ](../NetworkPQC/BGP/Profiles.lean)から得ます。`suite` はBGPsecの登録番号には対応しません。
+`feeds` の `source` と `receiver` は異なる1〜4,294,967,295のAS番号、`hops` は正の区間数、`suite` は切替先の[17方式の名前](algorithms.md)を指定します。従来の数値44・65・87もML-DSAの略記として使えます。実際の割り当てや所有権は確認しません。`extra` は固定部分47 Bに加えるバイト数、`extended` は受信方向での上限拡張、`dual` は送信側の併記許可です。切替前の `fromSuite` は省略すると従来署名72 B、指定するとその方式の署名長になります。切替前と後が同一方式なら1ブロックを維持します。方式名と数値はBGPsecの登録番号ではありません。
+
+署名長は[VCVioとも照合した一覧](../NetworkPQC/PQC/Reference.lean)を参照します。結果の `sizes.old`、`sizes.pq`、`sizes.dual` はそれぞれ切替前、切替後、共存時の必要バイト数です。`--compare` はすべての接続で同じ切替先を試し、予算内の候補集合から[共通方式の最低対応数](algorithms.md)も求めます。`--compare-json` では一括反映と部分反映の結果を取得できます。
 
 ```sh
 lake env lean --run Tools/Waves.lean --json examples/waves.json
+lake env lean --run Tools/Waves.lean --compare examples/algorithms.json
 python3 scripts/verify_waves.py --stress 10000
 ```
 
@@ -149,7 +152,7 @@ python3 scripts/verify_waves.py --stress 10000
 
 [`fits_iff` と `fits_interleaved_iff`](../NetworkPQC/Migration/Budget.lean) は、重複のない台帳と検査済みの候補について、二つの判定がそれぞれの制約を満たす計画の存在と同値であることを示します。JSONの読み書き、入力台帳の正確性、ソルバーの終了性、表示用の整形、ブラウザーのJavaScriptは証明外です。
 
-[別実装の検査](../scripts/verify_waves.py)では、4状態の表を直接適用して有効な部分集合を列挙します。部分集合間の遷移を動的計画法で比較し、4ノードの全有向グラフ4,096件、3ノードの全有向グラフと対象集合512件、境界291件を照合します。さらに、3種類のPQC署名長、1〜28区間、拡張や併記の有無を変え、実現できる各メッセージ上限の直前・一致・直後を含む2,064件を照合します。`--stress` の大規模な合成例では事前に最小値が分かる疎な構成を使います。
+[別実装の検査](../scripts/verify_waves.py)では、4状態の表を直接適用して有効な部分集合を列挙します。部分集合間の遷移を動的計画法で比較し、4ノードの全有向グラフ4,096件、3ノードの全有向グラフと対象集合512件、境界291件を照合します。さらに、17方式の相互の切替、同一方式、拡張や併記の有無、各メッセージ上限の直前・一致・直後を含む20,744件を照合します。従来方式からの移行では1〜28区間、FN-DSAの2方式では1〜95区間を使います。さらに5シナリオの85通りと、共通方式の集合を列挙した10通りの最低対応数も照合します。`--stress` の大規模な合成例では事前に最小値が分かる疎な構成を使います。
 
 ### 検査済みの計画から受信時の安全性まで
 

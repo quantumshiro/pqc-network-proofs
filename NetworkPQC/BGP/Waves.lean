@@ -133,8 +133,9 @@ def sized (src dst other hops old pq : ℕ) (extended dual : Bool) : Test ASN :=
 
 variable {f : Feed PK S}
 
-theorem contract_sized (ready : Ready f.crypto f.db f.session f.sign .dual .dual f.net f.path)
-    (width : Lane → ℕ) (uniform : ∀ l σ, f.crypto.size l σ = width l) :
+theorem contract_sized_verified (ready : Ready f.crypto f.db f.session f.sign .dual .dual f.net f.path)
+    (width : Lane → ℕ) (fixed : ∀ l pk m σ, m.lane = l →
+      f.crypto.verify pk m σ = true → f.crypto.size l σ = width l) :
     f.contract = sized f.session.peer f.session.receiver (overhead f.net f.extra)
       f.path.length (width .classical) (width .pq) f.session.extended f.allowDual := by
   have cost (p : Phase) : f.passes p =
@@ -144,10 +145,16 @@ theorem contract_sized (ready : Ready f.crypto f.db f.session f.sign .dual .dual
       ⟨ready.secure,ready.localAS,ready.prefixOk,ready.ingress,ready.hops,ready.noLoop,
         fun _ h => h,fun l _ => ready.signing l rfl,fun l _ => ready.trust l rfl⟩
     apply Bool.eq_iff_iff.mpr
-    rw [Feed.passes,Feed.packet,decide_eq_true_eq,← exact_cost hp f.extra width uniform]
+    rw [Feed.passes,Feed.packet,decide_eq_true_eq,← exact_cost_of_verified hp f.extra width fixed]
     exact round_trip_iff hp f.extra
   simp only [Feed.contract,Feed.bridge,cost,sized,profile]
   rfl
+
+theorem contract_sized (ready : Ready f.crypto f.db f.session f.sign .dual .dual f.net f.path)
+    (width : Lane → ℕ) (uniform : ∀ l σ, f.crypto.size l σ = width l) :
+    f.contract = sized f.session.peer f.session.receiver (overhead f.net f.extra)
+      f.path.length (width .classical) (width .pq) f.session.extended f.allowDual :=
+  contract_sized_verified ready width (fun l _ _ σ _ _ => uniform l σ)
 
 variable {fs : List (Feed PK S)} {U D : Finset ASN} {k : ℕ}
 

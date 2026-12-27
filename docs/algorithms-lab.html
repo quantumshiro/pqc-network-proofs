@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>署名方式を変えたときの通信量と導入条件 | PQC Network Proofs</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#102d40;--soft:#476274;--line:#d3e0e3;--green:#006957;--amber:#874405;--red:#a63438;--teal:#098373}
+body{margin:0;background:#f2f6f6;color:var(--ink);font:15px/1.62 system-ui,-apple-system,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1320px;margin:auto;padding:0 clamp(16px,3vw,44px) 40px}
+header,nav,.bar,.tools,.switches,.check{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}
+header{padding:20px 0 15px;border-bottom:1px solid var(--line);font-size:14px;letter-spacing:.035em}
+.brand{display:flex;gap:10px;align-items:center;font-weight:720}
+.brand svg{color:white;background:var(--ink);border-radius:9px;padding:6px}
+header span,.subtle,footer{font-size:13px;color:var(--soft)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,2.55vw,34px);line-height:1.42;margin:24px 0 6px;letter-spacing:.02em;text-wrap:balance}
+h2{font-size:17px;line-height:1.5}
+a{color:var(--green);text-underline-offset:3px}
+.lead{color:var(--soft);margin-bottom:19px}
+button,input,select{font:inherit;color:inherit;accent-color:var(--green)}
+button,select,input[type=number]{border:1px solid #b8cbd0;background:white;border-radius:7px;min-height:38px;padding:6px 10px;max-width:100%}
+button{cursor:pointer;font-weight:600;font-size:13px}
+button:hover,select:hover{border-color:var(--teal);background:#f3fcf8}
+:focus-visible{outline:3px solid #167eec;outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+nav{gap:5px}
+nav button{padding:8px 19px;font-size:15px}
+.tools{gap:7px}
+.layout{display:grid;grid-template-columns:278px minmax(0,1fr);gap:19px;align-items:start;margin:16px 0}
+aside,.panel,.tableframe{border:1px solid var(--line);border-radius:12px;background:white}
+aside{padding:18px}
+.panel{padding:17px 20px}
+aside h2+.subtle{margin-top:5px}
+label.field,fieldset{display:block;margin:14px 0 0;padding:0;border:none;min-width:0}
+legend,.field>span{font-size:13px;font-weight:650;display:block;margin-bottom:5px;padding:0}
+input[type=number],select{width:100%;font-size:14px}
+input:invalid{border-color:var(--red);background:#fff4ee}
+input[type=checkbox]{height:17px;width:17px;margin:0;flex:none}
+.check{font-size:13px;gap:7px;margin-top:13px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.details{color:var(--soft);font-size:13px;margin-top:10px}
+.switches{padding:2px;border-radius:7px;background:#edf3f5;gap:3px;flex-wrap:nowrap}
+.switches button{flex:1;padding:6px;line-height:1.4;background:transparent;border:1px solid transparent;min-height:34px}
+.switches button[aria-pressed=true]{background:white;color:var(--green);border:1px solid #a9cdc4;box-shadow:0 1px 2px #112d4012}
+[hidden]{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:15px 0 8px}
+.grid>div{background:#eff6f5;padding:11px 13px;border-radius:7px;display:flex;flex-direction:column;justify-content:space-between}
+.grid span{font-size:12px;font-weight:560;color:var(--soft)}
+.grid strong{font-size:clamp(20px,2vw,26px);line-height:1.45;color:var(--green)}
+.grid strong small{font-size:12px;font-weight:500;padding-left:3px}
+.note{font-size:13px;color:var(--soft)}
+#how{margin-top:8px;color:var(--ink)}
+.tabletop{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:18px 2px 9px;gap:6px}
+.tabletop .check{margin:0}
+.tableframe{overflow-x:auto;scrollbar-color:#9cb6b9 #f4f7f7}
+table{min-width:710px;width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid #e1e9ec;line-height:1.5}
+th:first-child{text-align:left}
+thead th{font-size:12px;color:var(--soft);background:#f9fbfb;font-weight:650}
+tbody th{font-size:13px;font-weight:610}
+tr:last-child td,tr:last-child th{border:0}
+tr:hover td,tr:hover th{background:#f4faf9}
+tbody tr.draft th,tbody tr.draft td{background:#fbf9f3}
+tbody th small{display:inline-block;font-size:11px;color:var(--amber);font-weight:550;margin-left:6px}
+.pill{font-size:12px;display:inline-block;border-radius:5px;font-weight:650;padding:3px 8px}
+.ok{color:var(--green);background:#e1f5ed}
+.warn{color:var(--amber);background:#fff0d9}
+.fail{color:var(--red);background:#fcebee}
+.quiet{color:var(--soft);background:#e8f0f4}
+.meter{position:relative;display:block;text-align:right;padding-bottom:5px;min-width:60px}
+.meter::before,.meter::after{content:"";position:absolute;bottom:0;left:0;height:3px;border-radius:4px;background:#e4eaed;width:100%}
+.meter::after{background:var(--teal);width:var(--w)}
+.meter.over::after{background:#dc8281}
+#warning{color:var(--red);font-size:14px;margin:12px 0 3px}
+#guide{padding:15px 2px 0}
+footer{border-top:1px solid var(--line);padding-top:16px;margin-top:22px}
+footer p+p{margin-top:6px}
+code{font-size:.94em;overflow-wrap:anywhere}
+@media(max-width:1120px){.layout{grid-template-columns:245px minmax(0,1fr);gap:13px}th,td{padding:9px 8px}.grid>div{padding:10px}.grid{gap:6px}.panel{padding:14px}aside{padding:14px}nav button{padding:7px 13px}}
+@media(max-width:980px){.layout{display:block}.panel{margin-top:15px}aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start;gap:20px}aside hr{display:none}#bgp-settings>.field:first-child{margin-top:0}.grid strong{font-size:22px}.lead{font-size:14px}}
+@media(max-width:640px){body{font-size:14px}header{padding:14px 0 11px}header span{display:none}h1{margin-top:17px}nav{width:100%}nav button{flex:1;white-space:nowrap;font-size:13px;padding:6px 5px}.tools{width:100%;justify-content:end}aside{display:block}.settings{margin-top:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid>div{padding:8px 11px}.grid span{font-size:12px}.panel{padding:13px}.tableframe{max-width:100%}th:first-child{position:sticky;left:0;background:white;box-shadow:1px 0 0 #d3e0e3;z-index:1}table{font-size:12px;min-width:610px}tbody th{font-size:12px}thead th{font-size:11px}.brand{font-size:13px}.tabletop{margin-top:14px}.details{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 19 5 12 19ZM4 6l8 5 7-6m-7 6v8" stroke="#91dec9" stroke-width="1.5" fill="none"/><g fill="white"><circle cx="4" cy="6" r="2.4"/><circle cx="19" cy="5" r="2.4"/><circle cx="12" cy="19" r="2.4"/><circle cx="12" cy="11" r="2.4"/></g></svg>PQC Network Proofs</div><span>方式比較　／　Lean 4 参照データ</span></header>
+<h1>署名方式を変えると、どこまで届く？</h1>
+<p class="lead">同じ通信条件で、署名と公開鍵の長さが切替や配送に与える影響を比較します。数値は合成例です。</p>
+<div class="bar">
+<nav aria-label="プロトコル">
+<button data-mode="bgp" aria-pressed="true">BGPsec</button>
+<button data-mode="dns" aria-pressed="false">DNSSEC</button>
+<button data-mode="tls" aria-pressed="false">TLS 1.3</button>
+<button data-mode="quic" aria-pressed="false">QUIC</button>
+</nav>
+<div class="tools"><button id="save">切替条件を保存</button><button id="csv">結果をCSV保存</button></div>
+</div>
+<noscript>この比較にはJavaScriptを有効にしてください。数値表は同梱の algorithms.md でも読めます。</noscript>
+<div class="layout">
+<aside>
+<div><h2 id="settings-title">切替条件</h2><p class="subtle" id="intro"></p><div id="preset-wrap">
+<label class="field"><span>例から選ぶ</span><select id="preset">
+<option value="eight">8区間で併記だけが上限超過</option>
+<option value="roll">ML-DSAからSLH-DSAへ</option>
+<option value="same">同じ長さで方式を変更</option>
+<option value="basic">通常上限で1区間</option>
+<option value="long">26区間の長い経路</option>
+<option value="manual" disabled>カスタム</option>
+</select></label>
+</div><p class="details" id="hint"></p></div>
+<div class="settings">
+<div id="bgp-settings">
+<label class="field"><span>切替前の署名</span><select id="old"><option value="">従来方式の想定値 72 B</option></select></label>
+<div class="split">
+<label class="field"><span>経路の区間数</span><input id="hops" type="number" min="1" max="10000" step="1" required value="8"></label>
+<label class="field"><span>追加属性（B）</span><input id="extra" type="number" min="0" max="1000000" step="1" required value="2000"></label>
+</div>
+<fieldset><legend>UPDATEの上限</legend><div class="switches" id="cap"><button data-value="4096" aria-pressed="false">4,096 B</button><button data-value="65535" aria-pressed="true">65,535 B</button></div></fieldset>
+<label class="check"><input id="dual" type="checkbox" checked>異なる2方式の併記を許可</label>
+<hr>
+<label class="field"><span>切替対象の拠点数</span><input id="roles" type="number" min="2" max="1000" step="1" required value="3"></label>
+<fieldset><legend>切替の見え方</legend><div class="switches" id="visibility"><button data-value="whole" aria-pressed="true">一括反映</button><button data-value="parts" aria-pressed="false">部分反映</button></div></fieldset>
+<p class="details" id="visibility-note"></p>
+</div>
+<div id="dns-settings" hidden>
+<fieldset><legend>DNSKEYの署名</legend><div class="switches" id="keys"><button data-value="normal" aria-pressed="true">通常</button><button data-value="overlap" aria-pressed="false">鍵の更新中</button></div></fieldset>
+<label class="field"><span>TCPで受け取れる上限（B）</span><input type="number" id="tcp" value="65535" min="0" max="65535" step="1" required></label>
+<p class="details">0ならTCP再試行なし。UDP応答の上限は1,232 Bです。</p>
+</div>
+<div id="auth-settings" hidden>
+<fieldset><legend>中間証明書</legend><div class="switches" id="certs"><button data-value="direct" aria-pressed="true">なし</button><button data-value="intermediate" aria-pressed="false">1枚</button></div></fieldset>
+<div id="tls-settings" hidden><label class="field"><span>認証メッセージの予算（B）</span><input id="tls-cap" type="number" value="16384" min="0" max="1000000" step="1" required></label>
+<p class="details">受信側の合計予算を変えて比較します。TLSの固定上限を表す値ではありません。</p></div>
+<div id="quic-settings" hidden>
+<label class="field"><span>鍵共有条件</span><select id="kem"></select></label>
+<label class="field"><span>追加で受け取る量（B）</span><input id="credit" type="number" value="0" min="0" max="1000000" step="1" required></label>
+<p class="details" id="kem-note"></p>
+</div>
+</div>
+<p id="warning" role="alert" hidden></p>
+</div>
+</aside>
+<div id="results">
+<section class="panel" aria-live="polite"><h2 id="headline"></h2><div class="grid" id="metrics"></div><p id="note" class="note"></p><p id="how"></p></section>
+<div class="tabletop"><h2>方式ごとの内訳</h2><label class="check"><input id="draft" type="checkbox" checked>FN-DSAの草案値も表示</label></div>
+<div class="tableframe" tabindex="0" role="region" aria-label="方式別比較表。狭い画面では左右にスクロールできます"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<p id="guide" class="note"></p>
+</div>
+</div>
+<footer>
+<p>集計はFIPS 204・205の15方式に限ります。FN-DSAの2方式にはIETF草案の固定長を使います。HQCは仮想的な長さの比較だけに使います。方式の強度、実装の処理時間、プロトコルへの正式な割当は評価していません。</p>
+<p>ブラウザーでの再計算は証明の対象外です。BGPsecは保存した条件を <code>lake env lean --run Tools/Waves.lean --compare ファイル名</code> で再検査できます。<a href="algorithms.md">式と前提</a>　<a href="dnssec-algorithms.md">DNSSEC</a>　<a href="tls-algorithms.md">TLS</a>　<a href="quic-algorithms.md">QUIC</a></p>
+</footer>
+</main>
+<script type="application/json" id="catalog">[{"capacity":[1,1,26,25],"draft":false,"family":"ML-DSA","name":"ML-DSA-44","publicKey":1312,"signature":2420},{"capacity":[1,1,19,19],"draft":false,"family":"ML-DSA","name":"ML-DSA-65","publicKey":1952,"signature":3309},{"capacity":[0,0,14,13],"draft":false,"family":"ML-DSA","name":"ML-DSA-87","publicKey":2592,"signature":4627},{"capacity":[0,0,8,8],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHA2-128s","publicKey":32,"signature":7856},{"capacity":[0,0,3,3],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHA2-128f","publicKey":32,"signature":17088},{"capacity":[0,0,4,4],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHA2-192s","publicKey":48,"signature":16224},{"capacity":[0,0,1,1],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHA2-192f","publicKey":48,"signature":35664},{"capacity":[0,0,2,2],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHA2-256s","publicKey":64,"signature":29792},{"capacity":[0,0,1,1],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHA2-256f","publicKey":64,"signature":49856},{"capacity":[0,0,8,8],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHAKE-128s","publicKey":32,"signature":7856},{"capacity":[0,0,3,3],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHAKE-128f","publicKey":32,"signature":17088},{"capacity":[0,0,4,4],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHAKE-192s","publicKey":48,"signature":16224},{"capacity":[0,0,1,1],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHAKE-192f","publicKey":48,"signature":35664},{"capacity":[0,0,2,2],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHAKE-256s","publicKey":64,"signature":29792},{"capacity":[0,0,1,1],"draft":false,"family":"SLH-DSA","name":"SLH-DSA-SHAKE-256f","publicKey":64,"signature":49856},{"capacity":[5,5,94,83],"draft":true,"family":"FN-DSA","name":"FN-DSA-512","publicKey":897,"signature":666},{"capacity":[3,2,50,46],"draft":true,"family":"FN-DSA","name":"FN-DSA-1024","publicKey":1793,"signature":1280}]</script>
+<script type="application/json" id="protocols">[{"answer":2626,"bgp":[1,1,26,25],"direct":{"certificate":4062,"flights":[{"clientHello":1506,"extraHello":1067,"extraInput":276,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":8476},{"clientHello":1539,"extraHello":1034,"extraInput":287,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":8509},{"clientHello":1955,"extraHello":618,"extraInput":696,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":9736},{"clientHello":2759,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":8476},{"clientHello":2563,"extraHello":1296,"extraInput":1455,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":12436},{"clientHello":4836,"extraHello":309,"extraInput":696,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":17836},{"clientHello":7559,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":23236}],"proof":2428,"records":1,"total":6490},"dnskey":5426,"draft":false,"ds":2690,"intermediate":{"certificate":8116,"flights":[{"clientHello":1506,"extraHello":2353,"extraInput":1691,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":12722},{"clientHello":1539,"extraHello":2320,"extraInput":1702,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":12755},{"clientHello":1955,"extraHello":1904,"extraInput":2111,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":13982},{"clientHello":2759,"extraHello":1100,"extraInput":341,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":12722},{"clientHello":2563,"extraHello":2582,"extraInput":2870,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":16682},{"clientHello":4836,"extraHello":1595,"extraInput":2111,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":22082},{"clientHello":7559,"extraHello":158,"extraInput":1211,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":27482}],"proof":2428,"records":1,"total":10544},"key":1312,"name":"ML-DSA-44","rollover":9217,"signature":2420},{"answer":3515,"bgp":[1,1,19,19],"direct":{"certificate":5591,"flights":[{"clientHello":1506,"extraHello":1067,"extraInput":1124,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":11022},{"clientHello":1539,"extraHello":1034,"extraInput":1135,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":11055},{"clientHello":1955,"extraHello":1904,"extraInput":1544,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":12282},{"clientHello":2759,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":11022},{"clientHello":2563,"extraHello":1296,"extraInput":2303,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":14982},{"clientHello":4836,"extraHello":1595,"extraInput":1544,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":20382},{"clientHello":7559,"extraHello":158,"extraInput":644,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":25782}],"proof":3317,"records":1,"total":8908},"dnskey":7595,"draft":false,"ds":3579,"intermediate":{"certificate":11174,"flights":[{"clientHello":1506,"extraHello":3639,"extraInput":3071,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":16861},{"clientHello":1539,"extraHello":3606,"extraInput":3082,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":16894},{"clientHello":1955,"extraHello":3190,"extraInput":3491,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":18121},{"clientHello":2759,"extraHello":2386,"extraInput":1721,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":16861},{"clientHello":2563,"extraHello":3868,"extraInput":4250,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":20821},{"clientHello":4836,"extraHello":2881,"extraInput":3491,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":26221},{"clientHello":7559,"extraHello":1444,"extraInput":2591,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":31621}],"proof":3317,"records":1,"total":14491},"key":1952,"name":"ML-DSA-65","rollover":12915,"signature":3309},{"answer":4833,"bgp":[0,0,14,13],"direct":{"certificate":7549,"flights":[{"clientHello":1506,"extraHello":2353,"extraInput":2259,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":14426},{"clientHello":1539,"extraHello":2320,"extraInput":2270,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":14459},{"clientHello":1955,"extraHello":1904,"extraInput":2679,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":15686},{"clientHello":2759,"extraHello":1100,"extraInput":909,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":14426},{"clientHello":2563,"extraHello":2582,"extraInput":3438,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":18386},{"clientHello":4836,"extraHello":1595,"extraInput":2679,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":23786},{"clientHello":7559,"extraHello":1444,"extraInput":1779,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":29186}],"proof":4635,"records":1,"total":12184},"dnskey":10193,"draft":false,"ds":4897,"intermediate":{"certificate":15090,"flights":[{"clientHello":1506,"extraHello":4925,"extraInput":4901,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":22351},{"clientHello":1539,"extraHello":4892,"extraInput":4912,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":22384},{"clientHello":1955,"extraHello":4476,"extraInput":5321,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":23611},{"clientHello":2759,"extraHello":3672,"extraInput":3551,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":22351},{"clientHello":2563,"extraHello":5154,"extraInput":6080,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":26311},{"clientHello":4836,"extraHello":4167,"extraInput":5321,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":31711},{"clientHello":7559,"extraHello":4016,"extraInput":4421,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":37111}],"proof":4635,"records":2,"total":19725},"key":2592,"name":"ML-DSA-87","rollover":17471,"signature":4627},{"answer":8062,"bgp":[0,0,8,8],"direct":{"certificate":8214,"flights":[{"clientHello":1506,"extraHello":3639,"extraInput":3621,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":18512},{"clientHello":1539,"extraHello":3606,"extraInput":3632,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":18545},{"clientHello":1955,"extraHello":3190,"extraInput":4041,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":19772},{"clientHello":2759,"extraHello":2386,"extraInput":2271,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":18512},{"clientHello":2563,"extraHello":3868,"extraInput":4800,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":22472},{"clientHello":4836,"extraHello":2881,"extraInput":4041,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":27872},{"clientHello":7559,"extraHello":2730,"extraInput":3141,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":33272}],"proof":7864,"records":1,"total":16078},"dnskey":8302,"draft":false,"ds":8126,"intermediate":{"certificate":16420,"flights":[{"clientHello":1506,"extraHello":6211,"extraInput":6506,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":27166},{"clientHello":1539,"extraHello":6178,"extraInput":6517,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":27199},{"clientHello":1955,"extraHello":7048,"extraInput":6926,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":28426},{"clientHello":2759,"extraHello":4958,"extraInput":5156,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":27166},{"clientHello":2563,"extraHello":6440,"extraInput":7685,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":31126},{"clientHello":4836,"extraHello":6739,"extraInput":6926,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":36526},{"clientHello":7559,"extraHello":5302,"extraInput":6026,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":41926}],"proof":7864,"records":2,"total":24284},"key":32,"name":"SLH-DSA-SHA2-128s","rollover":16249,"signature":7856},{"answer":17294,"bgp":[0,0,3,3],"direct":{"certificate":17446,"flights":[{"clientHello":1506,"extraHello":10069,"extraInput":10096,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":37936},{"clientHello":1539,"extraHello":10036,"extraInput":10107,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":37969},{"clientHello":1955,"extraHello":9620,"extraInput":10516,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":39196},{"clientHello":2759,"extraHello":8816,"extraInput":8746,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":37936},{"clientHello":2563,"extraHello":10298,"extraInput":11275,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":41896},{"clientHello":4836,"extraHello":9311,"extraInput":10516,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":47296},{"clientHello":7559,"extraHello":9160,"extraInput":9616,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":52696}],"proof":17096,"records":3,"total":34542},"dnskey":17534,"draft":false,"ds":17358,"intermediate":{"certificate":34884,"flights":[{"clientHello":1506,"extraHello":15213,"extraInput":16186,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":56206},{"clientHello":1539,"extraHello":15180,"extraInput":16197,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":56239},{"clientHello":1955,"extraHello":16050,"extraInput":16606,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":57466},{"clientHello":2759,"extraHello":13960,"extraInput":14836,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":56206},{"clientHello":2563,"extraHello":15442,"extraInput":17365,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":60166},{"clientHello":4836,"extraHello":15741,"extraInput":16606,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":65566},{"clientHello":7559,"extraHello":14304,"extraInput":15706,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":70966}],"proof":17096,"records":4,"total":51980},"key":32,"name":"SLH-DSA-SHA2-128f","rollover":34713,"signature":17088},{"answer":16430,"bgp":[0,0,4,4],"direct":{"certificate":16598,"flights":[{"clientHello":1506,"extraHello":9950,"extraInput":9482,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":36096},{"clientHello":1539,"extraHello":9928,"extraInput":9493,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":36129},{"clientHello":1955,"extraHello":9620,"extraInput":9902,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":37356},{"clientHello":2759,"extraHello":8697,"extraInput":8132,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":36096},{"clientHello":2563,"extraHello":10149,"extraInput":10661,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":40056},{"clientHello":4836,"extraHello":9311,"extraInput":9902,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":45456},{"clientHello":7559,"extraHello":7874,"extraInput":9002,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":50856}],"proof":16232,"records":3,"total":32830},"dnskey":16702,"draft":false,"ds":16494,"intermediate":{"certificate":33188,"flights":[{"clientHello":1506,"extraHello":15213,"extraInput":15290,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":53518},{"clientHello":1539,"extraHello":15180,"extraInput":15301,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":53551},{"clientHello":1955,"extraHello":14764,"extraInput":15710,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":54778},{"clientHello":2759,"extraHello":13960,"extraInput":13940,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":53518},{"clientHello":2563,"extraHello":15442,"extraInput":16469,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":57478},{"clientHello":4836,"extraHello":14455,"extraInput":15710,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":62878},{"clientHello":7559,"extraHello":13018,"extraInput":14810,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":68278}],"proof":16232,"records":4,"total":49420},"key":48,"name":"SLH-DSA-SHA2-192s","rollover":33033,"signature":16224},{"answer":35870,"bgp":[0,0,1,1],"direct":{"certificate":36038,"flights":[{"clientHello":1506,"extraHello":22929,"extraInput":23104,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":76960},{"clientHello":1539,"extraHello":22896,"extraInput":23115,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":76993},{"clientHello":1955,"extraHello":22480,"extraInput":23524,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":78220},{"clientHello":2759,"extraHello":21676,"extraInput":21754,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":76960},{"clientHello":2563,"extraHello":23131,"extraInput":24283,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":80920},{"clientHello":4836,"extraHello":22171,"extraInput":23524,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":86320},{"clientHello":7559,"extraHello":20734,"extraInput":22624,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":91720}],"proof":35672,"records":5,"total":71710},"dnskey":36142,"draft":false,"ds":35934,"intermediate":{"certificate":72068,"flights":[{"clientHello":1506,"extraHello":34503,"extraInput":35711,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":114782},{"clientHello":1539,"extraHello":34470,"extraInput":35722,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":114815},{"clientHello":1955,"extraHello":34054,"extraInput":36131,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":116042},{"clientHello":2759,"extraHello":33250,"extraInput":34361,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":114782},{"clientHello":2563,"extraHello":34732,"extraInput":36890,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":118742},{"clientHello":4836,"extraHello":33745,"extraInput":36131,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":124142},{"clientHello":7559,"extraHello":33574,"extraInput":35231,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":129542}],"proof":35672,"records":7,"total":107740},"key":48,"name":"SLH-DSA-SHA2-192f","rollover":71913,"signature":35664},{"answer":29998,"bgp":[0,0,2,2],"direct":{"certificate":30182,"flights":[{"clientHello":1506,"extraHello":19001,"extraInput":18981,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":64592},{"clientHello":1539,"extraHello":18979,"extraInput":18992,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":64625},{"clientHello":1955,"extraHello":18622,"extraInput":19401,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":65852},{"clientHello":2759,"extraHello":17748,"extraInput":17631,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":64592},{"clientHello":2563,"extraHello":19200,"extraInput":20160,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":68552},{"clientHello":4836,"extraHello":18313,"extraInput":19401,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":73952},{"clientHello":7559,"extraHello":16876,"extraInput":18501,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":79352}],"proof":29800,"records":4,"total":59982},"dnskey":30302,"draft":false,"ds":30062,"intermediate":{"certificate":60356,"flights":[{"clientHello":1506,"extraHello":28073,"extraInput":29551,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":96302},{"clientHello":1539,"extraHello":28040,"extraInput":29562,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":96335},{"clientHello":1955,"extraHello":28910,"extraInput":29971,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":97562},{"clientHello":2759,"extraHello":26820,"extraInput":28201,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":96302},{"clientHello":2563,"extraHello":28302,"extraInput":30730,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":100262},{"clientHello":4836,"extraHello":28601,"extraInput":29971,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":105662},{"clientHello":7559,"extraHello":27164,"extraInput":29071,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":111062}],"proof":29800,"records":6,"total":90156},"key":64,"name":"SLH-DSA-SHA2-256s","rollover":60217,"signature":29792},{"answer":50062,"bgp":[0,0,1,1],"direct":{"certificate":50246,"flights":[{"clientHello":1506,"extraHello":31931,"extraInput":33040,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":106768},{"clientHello":1539,"extraHello":31898,"extraInput":33051,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":106801},{"clientHello":1955,"extraHello":31482,"extraInput":33460,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":108028},{"clientHello":2759,"extraHello":30678,"extraInput":31690,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":106768},{"clientHello":2563,"extraHello":32160,"extraInput":34219,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":110728},{"clientHello":4836,"extraHello":31173,"extraInput":33460,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":116128},{"clientHello":7559,"extraHello":31022,"extraInput":32560,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":121528}],"proof":49864,"records":7,"total":100110},"dnskey":50366,"draft":false,"ds":50126,"intermediate":{"certificate":100484,"flights":[{"clientHello":1506,"extraHello":48649,"extraInput":50618,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":159502},{"clientHello":1539,"extraHello":48616,"extraInput":50629,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":159535},{"clientHello":1955,"extraHello":48200,"extraInput":51038,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":160762},{"clientHello":2759,"extraHello":47396,"extraInput":49268,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":159502},{"clientHello":2563,"extraHello":48878,"extraInput":51797,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":163462},{"clientHello":4836,"extraHello":47891,"extraInput":51038,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":168862},{"clientHello":7559,"extraHello":47740,"extraInput":50138,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":174262}],"proof":49864,"records":10,"total":150348},"key":64,"name":"SLH-DSA-SHA2-256f","rollover":100345,"signature":49856},{"answer":8062,"bgp":[0,0,8,8],"direct":{"certificate":8214,"flights":[{"clientHello":1506,"extraHello":3639,"extraInput":3621,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":18512},{"clientHello":1539,"extraHello":3606,"extraInput":3632,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":18545},{"clientHello":1955,"extraHello":3190,"extraInput":4041,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":19772},{"clientHello":2759,"extraHello":2386,"extraInput":2271,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":18512},{"clientHello":2563,"extraHello":3868,"extraInput":4800,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":22472},{"clientHello":4836,"extraHello":2881,"extraInput":4041,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":27872},{"clientHello":7559,"extraHello":2730,"extraInput":3141,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":33272}],"proof":7864,"records":1,"total":16078},"dnskey":8302,"draft":false,"ds":8126,"intermediate":{"certificate":16420,"flights":[{"clientHello":1506,"extraHello":6211,"extraInput":6506,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":27166},{"clientHello":1539,"extraHello":6178,"extraInput":6517,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":27199},{"clientHello":1955,"extraHello":7048,"extraInput":6926,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":28426},{"clientHello":2759,"extraHello":4958,"extraInput":5156,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":27166},{"clientHello":2563,"extraHello":6440,"extraInput":7685,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":31126},{"clientHello":4836,"extraHello":6739,"extraInput":6926,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":36526},{"clientHello":7559,"extraHello":5302,"extraInput":6026,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":41926}],"proof":7864,"records":2,"total":24284},"key":32,"name":"SLH-DSA-SHAKE-128s","rollover":16249,"signature":7856},{"answer":17294,"bgp":[0,0,3,3],"direct":{"certificate":17446,"flights":[{"clientHello":1506,"extraHello":10069,"extraInput":10096,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":37936},{"clientHello":1539,"extraHello":10036,"extraInput":10107,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":37969},{"clientHello":1955,"extraHello":9620,"extraInput":10516,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":39196},{"clientHello":2759,"extraHello":8816,"extraInput":8746,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":37936},{"clientHello":2563,"extraHello":10298,"extraInput":11275,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":41896},{"clientHello":4836,"extraHello":9311,"extraInput":10516,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":47296},{"clientHello":7559,"extraHello":9160,"extraInput":9616,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":52696}],"proof":17096,"records":3,"total":34542},"dnskey":17534,"draft":false,"ds":17358,"intermediate":{"certificate":34884,"flights":[{"clientHello":1506,"extraHello":15213,"extraInput":16186,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":56206},{"clientHello":1539,"extraHello":15180,"extraInput":16197,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":56239},{"clientHello":1955,"extraHello":16050,"extraInput":16606,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":57466},{"clientHello":2759,"extraHello":13960,"extraInput":14836,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":56206},{"clientHello":2563,"extraHello":15442,"extraInput":17365,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":60166},{"clientHello":4836,"extraHello":15741,"extraInput":16606,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":65566},{"clientHello":7559,"extraHello":14304,"extraInput":15706,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":70966}],"proof":17096,"records":4,"total":51980},"key":32,"name":"SLH-DSA-SHAKE-128f","rollover":34713,"signature":17088},{"answer":16430,"bgp":[0,0,4,4],"direct":{"certificate":16598,"flights":[{"clientHello":1506,"extraHello":9950,"extraInput":9482,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":36096},{"clientHello":1539,"extraHello":9928,"extraInput":9493,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":36129},{"clientHello":1955,"extraHello":9620,"extraInput":9902,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":37356},{"clientHello":2759,"extraHello":8697,"extraInput":8132,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":36096},{"clientHello":2563,"extraHello":10149,"extraInput":10661,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":40056},{"clientHello":4836,"extraHello":9311,"extraInput":9902,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":45456},{"clientHello":7559,"extraHello":7874,"extraInput":9002,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":50856}],"proof":16232,"records":3,"total":32830},"dnskey":16702,"draft":false,"ds":16494,"intermediate":{"certificate":33188,"flights":[{"clientHello":1506,"extraHello":15213,"extraInput":15290,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":53518},{"clientHello":1539,"extraHello":15180,"extraInput":15301,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":53551},{"clientHello":1955,"extraHello":14764,"extraInput":15710,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":54778},{"clientHello":2759,"extraHello":13960,"extraInput":13940,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":53518},{"clientHello":2563,"extraHello":15442,"extraInput":16469,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":57478},{"clientHello":4836,"extraHello":14455,"extraInput":15710,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":62878},{"clientHello":7559,"extraHello":13018,"extraInput":14810,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":68278}],"proof":16232,"records":4,"total":49420},"key":48,"name":"SLH-DSA-SHAKE-192s","rollover":33033,"signature":16224},{"answer":35870,"bgp":[0,0,1,1],"direct":{"certificate":36038,"flights":[{"clientHello":1506,"extraHello":22929,"extraInput":23104,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":76960},{"clientHello":1539,"extraHello":22896,"extraInput":23115,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":76993},{"clientHello":1955,"extraHello":22480,"extraInput":23524,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":78220},{"clientHello":2759,"extraHello":21676,"extraInput":21754,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":76960},{"clientHello":2563,"extraHello":23131,"extraInput":24283,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":80920},{"clientHello":4836,"extraHello":22171,"extraInput":23524,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":86320},{"clientHello":7559,"extraHello":20734,"extraInput":22624,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":91720}],"proof":35672,"records":5,"total":71710},"dnskey":36142,"draft":false,"ds":35934,"intermediate":{"certificate":72068,"flights":[{"clientHello":1506,"extraHello":34503,"extraInput":35711,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":114782},{"clientHello":1539,"extraHello":34470,"extraInput":35722,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":114815},{"clientHello":1955,"extraHello":34054,"extraInput":36131,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":116042},{"clientHello":2759,"extraHello":33250,"extraInput":34361,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":114782},{"clientHello":2563,"extraHello":34732,"extraInput":36890,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":118742},{"clientHello":4836,"extraHello":33745,"extraInput":36131,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":124142},{"clientHello":7559,"extraHello":33574,"extraInput":35231,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":129542}],"proof":35672,"records":7,"total":107740},"key":48,"name":"SLH-DSA-SHAKE-192f","rollover":71913,"signature":35664},{"answer":29998,"bgp":[0,0,2,2],"direct":{"certificate":30182,"flights":[{"clientHello":1506,"extraHello":19001,"extraInput":18981,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":64592},{"clientHello":1539,"extraHello":18979,"extraInput":18992,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":64625},{"clientHello":1955,"extraHello":18622,"extraInput":19401,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":65852},{"clientHello":2759,"extraHello":17748,"extraInput":17631,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":64592},{"clientHello":2563,"extraHello":19200,"extraInput":20160,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":68552},{"clientHello":4836,"extraHello":18313,"extraInput":19401,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":73952},{"clientHello":7559,"extraHello":16876,"extraInput":18501,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":79352}],"proof":29800,"records":4,"total":59982},"dnskey":30302,"draft":false,"ds":30062,"intermediate":{"certificate":60356,"flights":[{"clientHello":1506,"extraHello":28073,"extraInput":29551,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":96302},{"clientHello":1539,"extraHello":28040,"extraInput":29562,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":96335},{"clientHello":1955,"extraHello":28910,"extraInput":29971,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":97562},{"clientHello":2759,"extraHello":26820,"extraInput":28201,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":96302},{"clientHello":2563,"extraHello":28302,"extraInput":30730,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":100262},{"clientHello":4836,"extraHello":28601,"extraInput":29971,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":105662},{"clientHello":7559,"extraHello":27164,"extraInput":29071,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":111062}],"proof":29800,"records":6,"total":90156},"key":64,"name":"SLH-DSA-SHAKE-256s","rollover":60217,"signature":29792},{"answer":50062,"bgp":[0,0,1,1],"direct":{"certificate":50246,"flights":[{"clientHello":1506,"extraHello":31931,"extraInput":33040,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":106768},{"clientHello":1539,"extraHello":31898,"extraInput":33051,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":106801},{"clientHello":1955,"extraHello":31482,"extraInput":33460,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":108028},{"clientHello":2759,"extraHello":30678,"extraInput":31690,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":106768},{"clientHello":2563,"extraHello":32160,"extraInput":34219,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":110728},{"clientHello":4836,"extraHello":31173,"extraInput":33460,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":116128},{"clientHello":7559,"extraHello":31022,"extraInput":32560,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":121528}],"proof":49864,"records":7,"total":100110},"dnskey":50366,"draft":false,"ds":50126,"intermediate":{"certificate":100484,"flights":[{"clientHello":1506,"extraHello":48649,"extraInput":50618,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":159502},{"clientHello":1539,"extraHello":48616,"extraInput":50629,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":159535},{"clientHello":1955,"extraHello":48200,"extraInput":51038,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":160762},{"clientHello":2759,"extraHello":47396,"extraInput":49268,"fits":false,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":159502},{"clientHello":2563,"extraHello":48878,"extraInput":51797,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":163462},{"clientHello":4836,"extraHello":47891,"extraInput":51038,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":168862},{"clientHello":7559,"extraHello":47740,"extraInput":50138,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":174262}],"proof":49864,"records":10,"total":150348},"key":64,"name":"SLH-DSA-SHAKE-256f","rollover":100345,"signature":49856},{"answer":872,"bgp":[5,5,94,83],"direct":{"certificate":1893,"flights":[{"clientHello":1506,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":4361},{"clientHello":1539,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":4394},{"clientHello":1955,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":5621},{"clientHello":2759,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":4361},{"clientHello":2563,"extraHello":10,"extraInput":83,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":8321},{"clientHello":4836,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":13721},{"clientHello":7559,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":19121}],"proof":674,"records":1,"total":2567},"dnskey":2842,"draft":true,"ds":936,"intermediate":{"certificate":3778,"flights":[{"clientHello":1506,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":6310},{"clientHello":1539,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":6343},{"clientHello":1955,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":7570},{"clientHello":2759,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":6310},{"clientHello":2563,"extraHello":10,"extraInput":733,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":10270},{"clientHello":4836,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":15670},{"clientHello":7559,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":21070}],"proof":674,"records":1,"total":4452},"key":897,"name":"FN-DSA-512","rollover":4464,"signature":666},{"answer":1486,"bgp":[3,2,50,46],"direct":{"certificate":3403,"flights":[{"clientHello":1506,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":6549},{"clientHello":1539,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":6582},{"clientHello":1955,"extraHello":520,"extraInput":53,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":7809},{"clientHello":2759,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":6549},{"clientHello":2563,"extraHello":10,"extraInput":812,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":10509},{"clientHello":4836,"extraHello":211,"extraInput":53,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":15909},{"clientHello":7559,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":21309}],"proof":1288,"records":1,"total":4691},"dnskey":5248,"draft":true,"ds":1550,"intermediate":{"certificate":6798,"flights":[{"clientHello":1506,"extraHello":1067,"extraInput":829,"fits":false,"hypothetical":false,"label":"X25519MLKEM768","received":2550,"sent":10136},{"clientHello":1539,"extraHello":1034,"extraInput":840,"fits":false,"hypothetical":false,"label":"SecP256r1MLKEM768","received":2550,"sent":10169},{"clientHello":1955,"extraHello":618,"extraInput":1249,"fits":false,"hypothetical":false,"label":"SecP384r1MLKEM1024","received":2550,"sent":11396},{"clientHello":2759,"extraHello":0,"extraInput":0,"fits":true,"hypothetical":false,"label":"X25519MLKEM768 + SecP256r1MLKEM768 → X25519MLKEM768","received":3900,"sent":10136},{"clientHello":2563,"extraHello":1296,"extraInput":2008,"fits":false,"hypothetical":true,"label":"HQC-1 + 32 B","received":2691,"sent":14096},{"clientHello":4836,"extraHello":309,"extraInput":1249,"fits":false,"hypothetical":true,"label":"HQC-3 + 32 B","received":5250,"sent":19496},{"clientHello":7559,"extraHello":158,"extraInput":349,"fits":false,"hypothetical":true,"label":"HQC-5 + 32 B","received":7950,"sent":24896}],"proof":1288,"records":1,"total":8086},"key":1793,"name":"FN-DSA-1024","rollover":8380,"signature":1280}]</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), all=q=>Array.from(document.querySelectorAll(q));
+const numbers=new Intl.NumberFormat("ja-JP");
+const fmt=x=>typeof x==="number"?numbers.format(x):x;
+const put=(id,text)=>{el(id).textContent=text};
+const show=(id,visible)=>{el(id).hidden=!visible};
+const catalog=JSON.parse(el("catalog").textContent), protocols=JSON.parse(el("protocols").textContent);
+const profiles=catalog.map((a,i)=>({...a,...protocols[i]}));
+const standard=profiles.filter(a=>!a.draft);
+const groups=Array.from(new Set(standard.map(a=>a.family)));
+for (const s of profiles) el("old").add(new Option(s.name+(s.draft?"（草案）":""),s.name));
+profiles[0].direct.flights.forEach((v,i)=>{
+  const label=i===3?"2方式提示・X25519を選択":v.label+(v.hypothetical?"（仮想）":"");
+  el("kem").add(new Option(label,String(i)));
+});
+let mode="bgp", csvRows=[];
+const pick=id=>el(id).querySelector('[aria-pressed="true"]').dataset.value;
+function choose(id,value){
+  for(const x of el(id).children) x.setAttribute("aria-pressed",x.dataset.value===String(value));
+}
+function summary(title,metrics,note,how,guide){
+  put("headline",title);
+  el("metrics").innerHTML=metrics.map(([k,v,u])=>"<div><span>"+k+"</span><strong>"+fmt(v)+
+    "<small>"+(typeof v==="number"?u:"")+"</small></strong></div>").join("");
+  put("note",note);put("how",how);put("guide",guide);
+}
+function config(title,description,tip){
+  put("settings-title",title);put("intro",description);put("hint",tip);
+}
+const meter=(value,budget)=>({value,budget});
+function table(labels,rows){
+  const cols=["署名方式",...labels,"判定"];
+  csvRows=[cols];el("head").innerHTML="<tr>"+cols.map(x=>'<th scope="col">'+x+"</th>").join("")+"</tr>";
+  let body="";
+  for(const {a,values,label,style} of rows){
+    if(a.draft&&!el("draft").checked) continue;
+    const name=a.name+(a.draft?"（草案）":"");
+    csvRows.push([name,...values.map(x=>x.value??x),label]);
+    body+='<tr class="'+(a.draft?"draft":"")+'"><th scope="row">'+a.name+(a.draft?"<small>草案</small>":"")+"</th>";
+    for(const field of values){
+      if(typeof field!=="object"){body+="<td>"+fmt(field)+"</td>";continue}
+      const {value,budget}=field, pct=Math.min(100,100*value/Math.max(1,budget));
+      body+='<td><span class="meter'+(value>budget?" over":"")+'" style="--w:'+pct+'%">'+fmt(value)+"</span></td>";
+    }
+    body+='<td><span class="pill '+style+'">'+label+"</span></td></tr>";
+  }
+  el("rows").innerHTML=body;
+}
+const read=id=>el(id).valueAsNumber;
+function inputs(){
+  const old=profiles.find(a=>a.name===el("old").value);
+  return {old,previous:old?.signature??72,h:read("hops"),e:read("extra"),limit:Number(pick("cap")),
+    dual:el("dual").checked,roles:read("roles"),partial:pick("visibility")==="parts"};
+}
+function bgp(){
+  const {old,previous,h,e,limit,roles,dual,partial}=inputs();
+  const before=52+e+h*(28+previous);
+  config("切替条件","IPv4 /24の独立した広告を、隣り合う拠点の間で1件ずつ扱います。",
+    "切替前は1件 "+fmt(before)+" B。上流の鍵と署名は準備済みとします。");
+  put("visibility-note",partial?"一部の変更だけが先に見えても、すべての広告が届くことを求めます。":
+    "同時に切り替える拠点は、すべての変更が一度に見えると仮定します。");
+  const rows=profiles.map(a=>{
+    const same=a===old, one=52+e+h*(28+a.signature);
+    const mix=same?one:55+e+h*(50+previous+a.signature);
+    const capacity=Math.max(0,Math.floor((limit-52-e)/(28+a.signature)));
+    const ends=before<=limit&&one<=limit, bridge=same||(dual&&mix<=limit);
+    const width=ends?(bridge?1:roles):"—", ok=ends&&(bridge||!partial);
+    const label=before>limit?"切替前に超過":one>limit?"切替後に超過":same?"同一方式":bridge?"個別に可":partial?"途中で不成立":"全拠点同時";
+    return {a,ok,bridge,values:[a.signature,capacity,one,meter(mix,limit),width],label,style:!ok?"fail":same?"quiet":bridge?"ok":"warn"};
+  });
+  const viable=rows.filter(x=>x.ok&&!x.a.draft);
+  const b=viable.length, left=Math.min(...groups.map(g=>viable.filter(x=>x.a.family!==g).length));
+  const quota=n=>n>0?standard.length-Math.floor((n-1)/roles):"不可";
+  const msg=left>0?"1系統の停止に備えるには、対応数だけで保証するなら各拠点"+quota(left)+"方式、事前に両系統の共通方式をそろえるなら各拠点2方式が必要です。":
+    b>0?"使える候補は1系統だけです。この系統をまとめて停止すると、共通方式を事前に決めても代替が残りません。":
+    "この条件で全拠点の切替を完了できるFIPS 204・205の方式はありません。";
+  summary("共通方式を残すための最低対応数",[
+    ["切替可能な候補",b,"/ 15"],["停止なし",quota(b),"/ 15"],["1方式を停止",quota(b-1),"/ 15"],["1系統を停止",quota(left),"/ 15"]],
+    "最初の値は切替可能な方式数。残りは全"+roles+"拠点で対応方式の数しか分からない場合の、1拠点当たりの最低数です。",msg,
+    "最大区間は切替後の単独署名で計算。共存時は異なる2方式を載せた場合の必要量です。同一方式なら1ブロックを維持します。最小同時数は一括反映で必要な拠点数で、同一方式でも方針の切替を数えます。");
+  table(["署名 B","最大区間","切替後 B","共存時 B","最小同時"],rows);
+}
+function dns(){
+  const renew=pick("keys")==="overlap",tcp=read("tcp");
+  config("名前解決の条件","キャッシュに鍵がない状態で、2段の委任とAレコードを検証します。",
+    renew?"子ゾーンに新しいKSKを追加し、新旧のKSKでDNSKEY集合に署名します。":"子ゾーンのKSKとZSKを1本ずつ数え、DNSKEY集合にはKSKで署名します。");
+  const rows=profiles.map(a=>{
+    const size=renew?a.rollover:a.dnskey;
+    const ok=size<=tcp;
+    const label=size>65535?"形式上限超過":ok?"TCPで可":"TCP予算超過";
+    return {a,size,ok,values:[a.key,a.signature,a.answer,a.ds,meter(size,tcp)],label,style:ok?"ok":size>65535?"fail":"warn"};
+  });
+  const targets=rows.filter(r=>!r.a.draft);
+  const least=targets.reduce((x,y)=>x.size<y.size?x:y);
+  const n=targets.filter(r=>r.ok).length;
+  summary("委任先のDNSKEYを取得できる方式",[
+    ["取得可能",n,"/ 15"],["最小の応答",least.size,"B"],["TCP上限",tcp,"B"],
+    ["65,535 B超過",targets.filter(r=>r.size>65535).length,"方式"]],
+    "この例では子のDNSKEY応答が最大です。1,232 BのUDPだけで初回の検証を完了できる方式はありません。",
+    "最も小さいDNSKEY応答は"+least.a.name+"の"+fmt(least.size)+" B。"+(renew?"更新中は鍵3個と署名2個を含みます。":"通常時は鍵2個と署名1個を含みます。"),
+    "DNSKEY列は選んだ更新状態での応答全体です。AとDSも別々のDNS応答です。全応答に必要なデータの認可と署名サイトの利用可能性は別途前提としています。");
+  table(["公開鍵 B","署名 B","A B","DS B","DNSKEY B"],rows);
+}
+function tls(){
+  const kind=pick("certs"),cap=read("tls-cap");
+  config("認証条件","証明書とCertificateVerifyを送るときの合計を比較します。",
+    "発行者とサーバーは同じ方式です。信頼アンカーは送らず、証明書ごとに他のフィールドを256 B確保します。");
+  const rows=profiles.map(a=>{
+    const c=a[kind],ok=c.total<=cap;
+    return {a,c,ok,values:[a.key,c.certificate,c.proof,meter(c.total,cap),c.records],
+      label:ok?"予算内":"予算超過",style:ok?"ok":"fail"};
+  });
+  const targets=rows.filter(r=>!r.a.draft);
+  const one=targets.filter(r=>r.c.records===1).length;
+  const least=targets.reduce((x,y)=>x.c.total<y.c.total?x:y);
+  summary("証明書と署名を受け取るための予算",[
+    ["予算内",targets.filter(r=>r.ok).length,"/ 15"],["最小の合計",least.c.total,"B"],
+    ["1レコードに収容",one,"方式"],["最多レコード数",Math.max(...targets.map(r=>r.c.records)),"件"]],
+    "レコード数は認証メッセージを16,384 Bずつ詰めるモデルの最小値です。",
+    "ML-DSA-44では中間証明書が1枚増えると "+fmt(profiles[0].intermediate.total-profiles[0].direct.total)+" B 増えます。中間証明書の枚数を変えて比較できます。",
+    "証明書列と署名メッセージには、それぞれTLSの長さフィールドとハンドシェイクヘッダーを含めます。鍵交換、他のハンドシェイク、暗号化後のレコードヘッダーは含みません。");
+  table(["公開鍵 B","証明書列 B","署名メッセージ B","合計 B","レコード"],rows);
+}
+function quic(){
+  const index=Number(el("kem").value),kind=pick("certs"),add=read("credit");
+  const base=profiles[0][kind].flights[index],limit=(base.received+add)*3;
+  config("アドレス検証前の応答","受信したUDPペイロードの3倍までを送れる条件で比較します。",
+    "1データグラムの上限は1,350 B、控除は64 Bです。Initialは1,200 B以上にパディングします。");
+  put("kem-note",base.hypothetical?"HQCの鍵と暗号文に各32 Bを加えた試算です。TLSの交渉方式は定めていません。":
+    index===3?"X25519MLKEM768とSecP256r1MLKEM768を提示し、前者を選択します。":"この1方式だけを提示して選択します。");
+  const rows=profiles.map(a=>{
+    const auth=a[kind],f=auth.flights[index],ok=f.extraInput<=add;
+    return {a,ok,values:[auth.total,meter(f.sent,limit),f.extraInput,f.extraHello],
+      label:ok?"上限内":"受信不足",style:ok?"ok":"fail"};
+  });
+  const n=rows.filter(r=>!r.a.draft&&r.ok).length;
+  summary("鍵交換と認証を含むQUICの応答",[
+    ["3倍以内",n,"/ 15"],["ClientHello",base.clientHello,"B"],["初期受信量",base.received,"B"],["追加後の送信上限",limit,"B"]],
+    "必要な増分は追加受信がゼロの状態から測ります。「判定」と棒グラフには入力した追加受信量を反映します。",
+    "ML-DSA-44の応答は "+fmt(base.sent)+" B。初期状態から必要な追加受信は "+fmt(base.extraInput)+" B、ClientHelloだけを増やす場合は "+fmt(base.extraHello)+" B の増分が必要です。",
+    "受信増分はUDPバイト数の下限です。有効なパケットにする条件は別途必要です。Hello増分は応答を固定し、同じ分割方針でClientHelloだけを増やした場合です。輻輳制御や再送はこの画面では扱いません。");
+  table(["認証 B","全応答 B","受信増分 B","Hello増分 B"],rows);
+}
+function render(){
+  for(const name of ["bgp","dns","tls","quic"]) show(name+"-settings",mode===name);
+  show("preset-wrap",mode==="bgp");show("save",mode==="bgp");
+  show("auth-settings",mode==="tls"||mode==="quic");
+  const invalid=all("#"+mode+"-settings input[type=number]").find(x=>!x.validity.valid);
+  show("warning",!!invalid);show("results",!invalid);
+  el("save").disabled=el("csv").disabled=!!invalid;
+  if(invalid){
+    put("warning",invalid.min+"〜"+fmt(Number(invalid.max))+"の整数を入力してください。");return;
+  }
+  ({bgp,dns,tls,quic})[mode]();
+}
+const presets={
+  eight:[8,2000,65535,""],roll:[8,0,65535,"ML-DSA-44"],same:[5,0,65535,"SLH-DSA-SHA2-128s"],
+  basic:[1,1550,4096,""],long:[26,0,65535,""]
+};
+function preset(){
+  const [h,e,cap,old]=presets[el("preset").value];
+  el("old").value=old;el("hops").value=h;el("extra").value=e;el("roles").value=3;
+  el("dual").checked=true;choose("cap",cap);choose("visibility","whole");render();
+}
+el("preset").addEventListener("change",preset);
+for(const tab of all("nav button")) tab.onclick=()=>{
+  mode=tab.dataset.mode;
+  for(const t of all("nav button"))t.setAttribute("aria-pressed",t===tab);
+  document.querySelector(".tableframe").scrollLeft=0;render();
+};
+for(const x of all(".switches button")) x.onclick=()=>{
+  choose(x.parentElement.id,x.dataset.value);
+  if(mode==="bgp")el("preset").value="manual";render();
+};
+for(const x of all(".settings input,.settings select,#draft")) x.addEventListener("input",()=>{
+  if(mode==="bgp"&&x.id!=="draft")el("preset").value="manual";render();
+});
+function save(filename,type,contents){
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([contents],{type}));
+  link.download=filename;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1500);
+}
+el("save").onclick=()=>{
+  const {old,h,e,limit,roles,dual,partial}=inputs();
+  const nodes=Array.from({length:roles},(_,i)=>64496+i);
+  const feeds=nodes.slice(1).map(receiver=>({
+    source:receiver-1,receiver,hops:h,suite:"ML-DSA-44",extra:e,extended:limit===65535,dual,
+    ...(old?{fromSuite:old.name}:{})
+  }));
+  const name="BGPsec "+h+"区間 "+roles+"拠点・"+(partial?"部分反映":"一括反映")+"で比較";
+  const scenario={name,nodes,targets:nodes.slice(-1),frozen:[],maxBatch:roles,maxEarly:roles,feeds,checks:[]};
+  save("bgp-comparison.json","application/json",JSON.stringify([scenario],null,2)+"\n");
+};
+el("csv").onclick=()=>{
+  const fields=mode==="bgp"?["切替前","区間数","追加属性 B","上限 B","併記許可","拠点数","反映"]:
+    mode==="dns"?["状態","TCP上限 B"]:mode==="tls"?["中間証明書","認証予算 B"]:["中間証明書","鍵共有条件","追加受信 B"];
+  const values=mode==="bgp"?[el("old").value||"72 B",read("hops"),read("extra"),pick("cap"),el("dual").checked,read("roles"),pick("visibility")]:
+    mode==="dns"?[pick("keys"),read("tcp")]:mode==="tls"?[pick("certs"),read("tls-cap")]:
+      [pick("certs"),profiles[0].direct.flights[Number(el("kem").value)].label,read("credit")];
+  const quote=x=>'"'+String(x).replaceAll('"','""')+'"';
+  const out=csvRows.map((r,i)=>[...r,...(i===0?fields:values)].map(quote).join(",")).join("\r\n");
+  save(mode+"-comparison.csv","text/csv;charset=utf-8","\ufeff"+out+"\r\n");
+};
+render();
+</script>
+</body>
+</html>

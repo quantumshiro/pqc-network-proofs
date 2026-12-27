@@ -2,6 +2,7 @@ import NetworkPQC.Threshold.Counting
 import NetworkPQC.Threshold.Reserves
 import NetworkPQC.Threshold.Window
 import NetworkPQC.BGP.Profiles
+import NetworkPQC.PQC.Signature
 
 /-! Read-only planning calculator. Usage: lake env lean --run Tools/Plan.lean help -/
 
@@ -14,12 +15,13 @@ def help := String.intercalate "\n" [
   "  routes N P...    N台から選ぶ。各候補の必要IDを 1,2 3,4 のように指定",
   "  network N G...   各宛先に1経路ずつ必要。候補を | で区切り、宛先ごとに引用符で囲む",
   "  reserve N T G... 任意のT台が止まっても全宛先を守る最小配置。宛先の指定はnetworkと同じ",
-  "  window N T ML H B D K R E G...   予備と確率予算が両立する配置の台数。MLは44/65/87",
+  "  window N T ALG H B D K R E G...   予備と仮定した確率予算が両立する台数。ALGは署名方式名",
   "    H観測数、B許容総量、D残余、K固定鍵数、R追加1台の鍵数、Eは1位置の上界。B、D、Eは同じ単位",
   "  losses N T P...  任意のT台が抜けても少なくとも1候補が残るか判定",
   "  separate N K H T 対象ASの重複がないK経路に各H台が必要。T台離脱を許す計画",
   "  uniform N M H    N台中M台を一様に選ぶとき指定のH台をすべて含む確率",
-  "  bgp 44 pq 4 24 2 0   ML-DSA 44/65/87、pq/dual、IPv4/6、長さ、区間数、追加バイト",
+  "  bgp SLH-DSA-SHA2-128s pq 4 24 8 0   署名方式名、pq/dual、IPv4/6、長さ、区間数、追加バイト",
+  "  ML-DSAの略記は44/65/87。方式名一覧は Tools/Waves.lean --catalog で確認できます。",
   "  queue B C D W    1期間の処理量B、終了時上限C、前期残D、1件の作業量W",
   "経路は全区間の検証と長さ検査に通る候補に限定。固定済みのIDは除外し、空集合は - で指定。"]
 
@@ -116,15 +118,20 @@ def uniform (n m h : Nat) : Except String String := do
   let g := a.gcd b
   return s!"一様・非復元の抽出で指定した{h}台をすべて含む確率　{a/g}/{b/g}"
 
-def width : String → Except String Nat
-  | "44" => .ok Profiles.ml44
-  | "65" => .ok Profiles.ml65
-  | "87" => .ok Profiles.ml87
-  | _ => .error "方式は44、65、87から指定してください。"
+def suite : String → Except String PQC.Sig
+  | "44" => .ok .ml44
+  | "65" => .ok .ml65
+  | "87" => .ok .ml87
+  | a => match PQC.Sig.parse a with
+    | some s => .ok s
+    | none => .error "署名方式名が不明です。Tools/Waves.lean --catalog で確認できます。"
+
+def label (s : PQC.Sig) := s.name ++ (if s.draft then "（草案の固定長）" else "")
 
 def window (n t : Nat) (a : String) (obs : Nat) (b : Budget) (tokens : List String) :
     Except String String := do
-  let L := capacity true 44 [← width a]
+  let s ← suite a
+  let L := capacity true 44 [s.bytes]
   let (report, cost) ← reserve n t tokens
   let some low := cost | return report
   let summary := match b.maximum n obs L with
@@ -133,11 +140,12 @@ def window (n t : Nat) (a : String) (obs : Nat) (b : Budget) (tokens : List Stri
       if hi < low then s!"予算上限は{hi}台。経路の条件を同時に満たす配置はありません。"
       else s!"両条件を満たす配置が存在する範囲　{low}〜{hi}台"
   return String.intercalate "\n" [report,
-    s!"{obs}観測、検証位置の上限{L}。確率上界は指定単位で{b.base obs L}＋{b.slope obs L}×台数。",
-    summary, "仮定した確率上界の予算です。超過だけで実際の危険は判定できません。"]
+    s!"{label s}の署名長を仮定。{obs}観測、検証位置の上限{L}。確率上界は指定単位で{b.base obs L}＋{b.slope obs L}×台数。",
+    summary, "方式から得るのは長さのみです。確率の上界は外部入力で、超過だけで実際の危険は判定できません。"]
 
 def bgp (a mode ip : String) (bits hops extra : Nat) : Except String String := do
-  let w ← width a
+  let s ← suite a
+  let w := s.bytes
   let some afi := (match ip with
     | "4" => some AFI.ipv4 | "6" => some AFI.ipv6 | _ => none)
     | throw "IPの種類は4か6で指定してください。"
@@ -150,7 +158,7 @@ def bgp (a mode ip : String) (bits hops extra : Nat) : Except String String := d
     let ok := if size ≤ limit ext then "収容可" else "上限超過"
     s!"上限{limit ext}バイト　{ok}（最大{capacity ext base widths}区間）"
   return String.intercalate "\n" [
-    s!"ML-DSA-{a}、IPv{ip} /{bits}、{hops}区間で{size}バイト。dualの従来署名は72バイトで試算。",
+    s!"{label s}、IPv{ip} /{bits}、{hops}区間で{size}バイト。dualの従来署名は72バイトで試算。",
     row false, row true, "単一のUPDATEの試算です。各リンクで受信上限と署名方式を確認してください。"]
 
 def run (args : List String) : Except String String := do
@@ -212,6 +220,11 @@ def selfTest : IO Unit := do
     (["uniform", "10", "7", "3"], "7/24"),
     (["uniform", "10", "1", "3"], "0/1"),
     (["uniform", "0", "0", "0"], "1/1"),
+    (["bgp", "SLH-DSA-SHA2-128s", "pq", "4", "24", "8", "2000"], "65124バイト"),
+    (["bgp", "SLH-DSA-SHAKE-128s", "dual", "4", "24", "8", "2000"], "65879バイト"),
+    (["bgp", "FN-DSA-512", "pq", "4", "24", "94", "0"], "最大94区間"),
+    (["bgp", "ML-DSA-65", "pq", "4", "24", "2", "0"], "6726バイト"),
+    (["window","5","1","SLH-DSA-SHAKE-192s","2","620","100","2","2","1","1|2|3","2|3|4"], "検証位置の上限4"),
     (["bgp", "44", "dual", "4", "24", "26", "0"], "66147バイト"),
     (["bgp", "87", "pq", "6", "128", "1", "0"], "最大0区間"),
     (["queue", "2000000", "500000", "0", "796068"], "3件"),
@@ -225,6 +238,7 @@ def selfTest : IO Unit := do
     ["window","5","1","71","2","620","100","2","2","1","1|2|3"],
     ["reserve","4","5","1|2"], ["reserve","4","1"], ["reserve","2","1","1,2|3"],
     ["network","4"], ["network","4","1,2|"], ["losses","2","3"], ["uniform","10","11","3"], ["queue","1","-1","0","0"],
+    ["bgp","SLH-DSA-128s","pq","4","24","1","0"], ["bgp","ML-DSA-512","pq","6","64","1","0"],
     ["queue","1","1","0","0"], ["bgp","44","dual","4","33","2","0"]]
   for args in invalid do
     if let .ok _ := run args then throw (IO.userError s!"Accepted invalid request {args}")

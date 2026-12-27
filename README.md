@@ -6,6 +6,7 @@ Lean 4 proofs for the migration of network protocols to post-quantum cryptograph
 
 | 対象 | 検証内容 |
 |---|---|
+| [PQCの方式別比較](docs/algorithms.md) | 署名17方式、鍵交換、共通方式が残る最低対応数、1系統を停止できる条件 |
 | [プロトコル共通のモデル](NetworkPQC/Core) | 方式の切替、認証情報の更新、複数ノードの状態遷移、処理負荷 |
 | [実装率・使用率・必須率](docs/adoption.md) | 量子計算機を持つ攻撃者を想定した受理の安全性、保護経路を確保できる割合、部分導入で悪化する条件 |
 | [必要台数と配置](docs/thresholds.md) | 経路を維持できる最小配置、同時停止の許容数、投票型の承認に必要な参加者数 |
@@ -26,6 +27,27 @@ Lean 4 proofs for the migration of network protocols to post-quantum cryptograph
 ```sh
 lake env lean --run examples/Protocols.lean
 ```
+
+## PQCの方式を変えると何が変わるか
+
+3拠点を結ぶ2接続で、各接続が8区間のBGPsec広告を扱う合成例です。IPv4 /24を1件、追加属性2,000 B、上限65,535 B、切替前の署名は各区間72 Bとします。
+
+| 切替先 | 切替後 | 切替前後を併記 | 必要な切替 |
+|---|---:|---:|---|
+| ML-DSA-87 | 39,292 B | 40,047 B | 1拠点ずつ可能 |
+| SLH-DSA-128s | 65,124 B | 65,879 B | 3拠点を同時に反映 |
+| SLH-DSA-128f | 138,980 B | 139,735 B | 切替後も上限超過 |
+
+[この例の証明](NetworkPQC/Examples/Algorithms.lean)では、FIPS 204と205の15方式のうち一括反映で5方式が候補に残ります。ML-DSAかSLH-DSAのどちらかを一括停止しても共通の切替先を残すには、**事前に方式をそろえれば各拠点2方式、各拠点の対応数だけから保証するなら15方式すべて**が必要です。途中の変更が一部でも先に見える条件では、候補がML-DSAだけになり、1系統の停止には対応できません。
+
+[比較の条件と証明](docs/algorithms.md)　｜　[比較画面をダウンロード](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/docs/algorithms-lab.html)　｜　[比較結果のCSV](examples/algorithm-results.csv)
+
+```sh
+lake env lean --run Tools/Waves.lean --compare examples/algorithms.json
+lake env lean --run Tools/Algorithms.lean --csv
+```
+
+[DNSSECの鍵更新](docs/dnssec-algorithms.md)、[TLSの証明書チェーン](docs/tls-algorithms.md)、[QUICの応答上限](docs/quic-algorithms.md)、[IKEv2の断片化](docs/ikev2-algorithms.md)、[SSHの鍵交換と方式停止](docs/ssh-algorithms.md)にも、方式ごとの境界と再現例があります。FN-DSAは草案の長さ、HQCは仮想的な通信量の試算に限ります。
 
 ## 最初の検証対象となるBGPsecとRPKI
 
@@ -121,7 +143,7 @@ lake env lean --run Tools/Waves.lean --guard 10 13 1 4 examples/waves.json
 
 ### 受信バイト列と複数ノードの検証
 
-[送信から受信までの定理](NetworkPQC/BGP/Sender.lean)は、受信側の鍵登録や広告権限などが整ったとき、PQC単独広告を受理できることと、全区間の署名生成が成功して広告が上限に収まることが同値だと示します。
+[ML-DSAの送受信](NetworkPQC/BGP/Sender.lean)と[SLH-DSA全12方式の送受信](docs/slh-sender.md)に関する定理は、受信側の鍵登録や広告権限などが整ったとき、PQC単独広告を受理できることと、全区間の署名生成が成功して広告が上限に収まることが同値だと示します。
 
 [受信から選択までの定理](NetworkPQC/BGP/Ingress.lean)では、外部で与える宛先とピアの組に対して入力を検査し、失敗した場合はその組の古い候補を取り除きます。[バイト列からの受理定理](NetworkPQC/BGP/Reader.lean)は、追加属性なし・次ホップ1個などに限定した正規形式について、検査に合格した広告を符号化すると正確に読み戻せることと、受理したバイト列は必ずその形式になることの両方を示します。[複数ノードの確率定理](NetworkPQC/BGP/TraceRisk.lean)は、移行後に危険な経路が選ばれる事象を、信頼情報・記録の前提を失う事象と、鍵別の署名実験の成功確率の和で上から抑えます。鍵ごとの実験で観測結果の分布を再現できることが必要です。
 
@@ -138,7 +160,7 @@ python3 scripts/check.py
 
 検査は `lake build`、全モジュールの公理依存監査、Leanカーネルによる証明の再検査を順に行います。キャッシュ取得に失敗しても、依存ソースを取得できれば通常のビルドが可能です。
 
-ML-DSAの双方向署名テストと従来方式との併用テストを行う場合は、ML-DSAの3方式、コンテキスト指定、ECDSA P-256に対応したOpenSSLを用意します。
+ML-DSAの双方向署名テスト、従来方式との併用テスト、[SLH-DSAの相互運用テスト](docs/interop-slh.md)を行う場合は、ML-DSAの3方式、SLH-DSAの12方式、コンテキスト指定、ECDSA P-256に対応したOpenSSLを用意します。
 
 ```sh
 python3 scripts/check.py --interop

@@ -1,0 +1,181 @@
+[
+  {
+    "name": "8区間・3拠点でまとめて切替",
+    "nodes": [
+      64496,
+      64497,
+      64498
+    ],
+    "targets": [
+      64498
+    ],
+    "frozen": [],
+    "maxBatch": 3,
+    "maxEarly": 3,
+    "feeds": [
+      {
+        "source": 64496,
+        "receiver": 64497,
+        "hops": 8,
+        "suite": "SLH-DSA-SHA2-128s",
+        "extra": 2000,
+        "extended": true,
+        "dual": true
+      },
+      {
+        "source": 64497,
+        "receiver": 64498,
+        "hops": 8,
+        "suite": "SLH-DSA-SHA2-128s",
+        "extra": 2000,
+        "extended": true,
+        "dual": true
+      }
+    ],
+    "checks": []
+  },
+  {
+    "name": "同じ経路を1拠点ずつ切替",
+    "nodes": [
+      64496,
+      64497,
+      64498
+    ],
+    "targets": [
+      64498
+    ],
+    "frozen": [],
+    "maxBatch": 1,
+    "maxEarly": 3,
+    "feeds": [
+      {
+        "source": 64496,
+        "receiver": 64497,
+        "hops": 8,
+        "suite": "ML-DSA-87",
+        "extra": 2000,
+        "extended": true,
+        "dual": true
+      },
+      {
+        "source": 64497,
+        "receiver": 64498,
+        "hops": 8,
+        "suite": "ML-DSA-87",
+        "extra": 2000,
+        "extended": true,
+        "dual": true
+      }
+    ],
+    "checks": []
+  },
+  {
+    "name": "PQC間で移行",
+    "nodes": [
+      64496,
+      64497,
+      64498
+    ],
+    "targets": [
+      64498
+    ],
+    "frozen": [],
+    "maxBatch": 3,
+    "maxEarly": 3,
+    "feeds": [
+      {
+        "source": 64496,
+        "receiver": 64497,
+        "hops": 8,
+        "suite": "SLH-DSA-SHA2-128s",
+        "extra": 0,
+        "extended": true,
+        "dual": true,
+        "fromSuite": "ML-DSA-44"
+      },
+      {
+        "source": 64497,
+        "receiver": 64498,
+        "hops": 8,
+        "suite": "SLH-DSA-SHA2-128s",
+        "extra": 0,
+        "extended": true,
+        "dual": true,
+        "fromSuite": "ML-DSA-44"
+      }
+    ],
+    "checks": []
+  },
+  {
+    "name": "長さが同じ方式に移行",
+    "nodes": [
+      64496,
+      64497,
+      64498
+    ],
+    "targets": [
+      64498
+    ],
+    "frozen": [],
+    "maxBatch": 3,
+    "maxEarly": 3,
+    "feeds": [
+      {
+        "source": 64496,
+        "receiver": 64497,
+        "hops": 5,
+        "suite": "SLH-DSA-SHAKE-128s",
+        "extra": 0,
+        "extended": true,
+        "dual": true,
+        "fromSuite": "SLH-DSA-SHA2-128s"
+      },
+      {
+        "source": 64497,
+        "receiver": 64498,
+        "hops": 5,
+        "suite": "SLH-DSA-SHAKE-128s",
+        "extra": 0,
+        "extended": true,
+        "dual": true,
+        "fromSuite": "SLH-DSA-SHA2-128s"
+      }
+    ],
+    "checks": []
+  },
+  {
+    "name": "通常上限で3区間",
+    "nodes": [
+      64496,
+      64497,
+      64498
+    ],
+    "targets": [
+      64498
+    ],
+    "frozen": [],
+    "maxBatch": 3,
+    "maxEarly": 3,
+    "feeds": [
+      {
+        "source": 64496,
+        "receiver": 64497,
+        "hops": 3,
+        "suite": "FN-DSA-1024",
+        "extra": 0,
+        "extended": false,
+        "dual": true
+      },
+      {
+        "source": 64497,
+        "receiver": 64498,
+        "hops": 3,
+        "suite": "FN-DSA-1024",
+        "extra": 0,
+        "extended": false,
+        "dual": true
+      }
+    ],
+    "checks": []
+  }
+]

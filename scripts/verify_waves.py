@@ -57,32 +57,61 @@ def scenarios():
                    subset(nodes, frozen), batch=batch, early=early)
 
 
+# A second table, independent of Lean reduction and of the formula
+# computing SLH-DSA signature lengths in the catalogue.
+PROFILES = {
+    "ML-DSA-44": (1312, 2420), "ML-DSA-65": (1952, 3309), "ML-DSA-87": (2592, 4627),
+    **{f"SLH-DSA-{family}-{suffix}": lengths for family in ("SHA2", "SHAKE")
+       for suffix, lengths in [
+           ("128s", (32, 7856)), ("128f", (32, 17088)), ("192s", (48, 16224)),
+           ("192f", (48, 35664)), ("256s", (64, 29792)), ("256f", (64, 49856))]},
+    "FN-DSA-512": (897, 666), "FN-DSA-1024": (1793, 1280),
+}
+LEGACY = {q: f"ML-DSA-{q}" for q in (44, 65, 87)}
+
+
 def sizes(feed):
-    # Count the fixed header, path, blocks, and per-hop fields directly.
+    # Count the fixed header, path, blocks and per-hop fields directly.
     h, extra = feed["hops"], feed["extra"]
-    width = {44: 2420, 65: 3309, 87: 4627}[feed["suite"]]
+    dest = LEGACY.get(feed["suite"], feed["suite"])
+    src = LEGACY.get(feed.get("fromSuite"), feed.get("fromSuite"))
+    before = 72 if src is None else PROFILES[src][1]
     path = 47 + extra + 2 + 6 * h
-    old_block = 3 + h * (20 + 2 + 72)
-    pq_block = 3 + h * (20 + 2 + width)
+    old_block = 3 + h * (20 + 2 + before)
+    pq_block = 3 + h * (20 + 2 + PROFILES[dest][1])
     limit = 65535 if feed["extended"] else 4096
-    dual = path + old_block + pq_block
+    dual = path + old_block + (0 if src == dest else pq_block)
     return dict(source=feed["source"], receiver=feed["receiver"], limit=limit,
                 old=path + old_block, pq=path + pq_block, dual=dual,
-                bridge=feed["dual"] and dual <= limit)
+                bridge=(src == dest or feed["dual"]) and dual <= limit)
+
+
+def boundaries(link):
+    base = sizes(link)
+    extras = {0} | {base["limit"] - base[field] + delta
+                    for field in ("old", "pq", "dual") for delta in (-1, 0, 1)}
+    for extra in sorted(b for b in extras if b >= 0):
+        name = "-".join(str(link.get(k)) for k in ("fromSuite", "suite", "hops", "extended", "dual"))
+        s = case(f"bgp-{name}-{extra}", [64496, 64497], [], [64497])
+        s["feeds"] = [dict(link, extra=extra)]
+        yield s
 
 
 def profiles():
-    # Cover either side of, and equality at, each attainable byte limit.
-    for h, suite, ext, dual in product(range(1, 29), (44, 65, 87), (False, True), (False, True)):
-        link = dict(source=64496, receiver=64497, hops=h, suite=suite,
-                    extended=ext, dual=dual, extra=0)
-        base = sizes(link)
-        extras = {0} | {base["limit"] - base[field] + delta
-                        for field in ("old", "pq", "dual") for delta in (-1, 0, 1)}
-        for extra in sorted(b for b in extras if b >= 0):
-            s = case(f"bgp-{h}-{suite}-{ext}-{dual}-{extra}", [64496, 64497], [], [64497])
-            s["feeds"] = [dict(link, extra=extra)]
-            yield s
+    # Both sides of every byte limit for each algorithm, plus the legacy inputs.
+    # Include one hop beyond even the smallest signature's extended capacity.
+    for suite, ext, dual in product([*PROFILES, *LEGACY], (False, True), (False, True)):
+        for h in range(1, 96 if str(suite).startswith("FN-") else 29):
+            yield from boundaries(dict(source=64496, receiver=64497, hops=h, suite=suite,
+                                       extended=ext, dual=dual, extra=0))
+    # All ordered pairs include the unchanged case and different names with equal lengths.
+    for src, dest, ext, dual in product(PROFILES, PROFILES, (False, True), (False, True)):
+        yield from boundaries(dict(source=64496, receiver=64497, hops=1, suite=dest,
+                                   fromSuite=src, extended=ext, dual=dual, extra=0))
+    for src, dest in [(44, "ML-DSA-44"), ("ML-DSA-65", 65), (65, 87)]:
+        yield from boundaries(dict(source=64496, receiver=64497, hops=3, suite=dest,
+                                   fromSuite=src, extended=True, dual=False, extra=0))
+
 
 
 def stress_case(n):
@@ -196,6 +225,56 @@ def verify(s, report, stress):
     expect("interleaved", plan["interleaved"], interleaved)
 
 
+def quotas(eligible, roles):
+    """Enumerate all realizable intersections for the small example catalogues.
+
+    Offers outside this set only fill the stated quota. No use of the
+    closed form for the number of missing participant-algorithm pairs.
+    """
+    total = sum(not name.startswith("FN-") for name in PROFILES)
+    result = dict(eligible=eligible, basic=None, oneName=None, oneFamily=None,
+                  coordinatedFamily=None)
+    choices = [frozenset(subset(eligible, m)) for m in range(1 << len(eligible))]
+    for d in range(total + 1):
+        offers = [x for x in choices if len(x) <= d <= len(x) + total - len(eligible)]
+        shared = {frozenset(eligible)}
+        for _ in range(roles):
+            shared = {c & a for c in shared for a in offers}
+        diverse = [len({a.split("-")[0] for a in c}) >= 2 for c in shared]
+        tests = dict(basic=all(shared), oneName=all(len(c) > 1 for c in shared),
+                     oneFamily=all(diverse), coordinatedFamily=any(diverse))
+        for key, ok in tests.items():
+            if ok and result[key] is None:
+                result[key] = d
+    return result
+
+
+def comparisons():
+    src = ROOT / "examples/algorithms.json"
+    cases = json.loads(src.read_text(encoding="utf-8"))
+    result = json.loads(subprocess.check_output(
+        ["lake", "env", "lean", "--run", "Tools/Waves.lean", "--compare-json", str(src)], cwd=ROOT))
+    expect("comparison count", len(result), len(cases))
+    for s, row in zip(cases, result):
+        expect("title", row["name"], s["name"])
+        expect("roles", row["population"], len(s["nodes"]))
+        expect("target profiles", [t["suite"] for t in row["trials"]], list(PROFILES))
+        eligible = {"atomic": [], "interleaved": []}
+        for t in row["trials"]:
+            a, report = t["suite"], t["result"]
+            verify(dict(s, feeds=[dict(f, suite=a) for f in s["feeds"]]), report, False)
+            expect("draft", t["draft"], a.startswith("FN-"))
+            if not t["draft"] and report["plan"] is not None:
+                for k, flag in (("atomic", "possible"), ("interleaved", "interleaved")):
+                    if report["plan"][flag]:
+                        eligible[k].append(a)
+        for k, names in eligible.items():
+            expect(f"{s['name']} {k} quotas", row[k], quotas(names, len(s["nodes"])))
+    print(f"Waves: {len(cases) * len(PROFILES)} comparisons and {len(cases) * 2} quota reports passed.")
+
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stress", type=int, metavar="N", help="also check a sparse graph of N ≥ 2 nodes")
@@ -222,6 +301,7 @@ def main():
     print(f"Waves: {count} cases passed (4096 four-node graphs, 64 × 8 three-node "
           f"graph/target combinations, {generic - 4608} boundary cases, "
           f"{count - generic} BGPsec size profiles).")
+    comparisons()
     if args.stress:
         print(f"Waves: sparse {args.stress}-node case passed (minimum width 2).")
 

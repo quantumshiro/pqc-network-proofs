@@ -10,7 +10,7 @@
 | Mathlib | [v4.37.0](https://github.com/leanprover-community/mathlib4/tree/b19a33db3379b26e9dd8e640ee93c4f0548fca0a) |
 | VCVio | [72d5a068](https://github.com/Verified-zkEVM/VCVio/tree/72d5a06854a24492ca40b65f7c91b65c7023057a) |
 | 検査スクリプト | Python 3.14.6。標準ライブラリだけを使用 |
-| 任意の署名テスト | OpenSSL 4.1.0と3.6.3を使用。3種のML-DSAとコンテキストの指定、ECDSA P-256を使用 |
+| 任意の署名テスト | OpenSSL 4.1.0と3.6.3を使用。ML-DSA 3方式、SLH-DSA 12方式、コンテキスト指定、ECDSA P-256を使用 |
 
 [公開鍵と署名の長さの証明](../NetworkPQC/BGP/Codec.lean)はVCVio内の非公開の補助定理も `import all` で読み込みます。依存先を更新する場合は全検査をやり直してください。
 
@@ -32,8 +32,9 @@ python3 scripts/check.py
 2. [`Tests/Audit.lean`](../Tests/Audit.lean) がプロジェクトの公開・非公開・自動生成された宣言の公理依存をたどります。許容するのは `propext`、`Classical.choice`、`Quot.sound` だけです。未証明の穴やネイティブ評価を公理として使った宣言など、ほかの公理への依存があると失敗します。表示される宣言数には自動生成された補題も含まれます。
 3. `NetworkPQC/` 以下のすべてのLeanファイルが監査対象になったかを照合します。新しいモジュールを作成しただけでインポートしていない場合も失敗します。
 4. [配置計算](../Tools/Plan.lean)と[導入率集計](../Tools/Adoption.lean)の正常入力・エラー入力をテストします。導入率の検査には5 IDの266通りの台数の組と、[比較ページ](adoption-lab.html)内の288通りの判定の照合を含みます。[6プロトコルの合成例](../examples/Protocols.lean)も計算し、期待値を照合します。
-5. [切替計算](../Tools/Waves.lean)では不正な入力と改変した証明書の拒否、[切替比較ページ](waves-lab.html)に埋め込んだ80通りの表と8通りのサイズ条件を確認します。[独立した列挙検査](../scripts/verify_waves.py)では6,963件について、最小台数、必要な集合、上限と保留、反映途中の条件、BGPsecのメッセージ長を照合します。
-6. `lake env leanchecker --verbose NetworkPQC` でプロジェクトのカーネル検査を再実行します。ビルド済みの依存ライブラリ全体の独立再証明や、Leanカーネル自体の検証までは行いません。
+5. [切替計算](../Tools/Waves.lean)では不正な入力と改変した証明書の拒否、[切替比較ページ](waves-lab.html)に埋め込んだ80通りの表と8通りのサイズ条件を確認します。[独立した列挙検査](../scripts/verify_waves.py)では25,643件について、最小台数、必要な集合、上限と保留、反映途中の条件、BGPsecのメッセージ長を照合します。
+6. [方式比較](algorithms.md)の5入力 × 17方式を独立に検査し、10通りの導入条件を集合の列挙と照合します。[方式比較画面](algorithms-lab.html)のパラメータと各プロトコルのデータ、[238行のCSV](../examples/algorithm-results.csv)をLeanの出力と照合します。ブラウザー上での入力処理と表示は証明の対象外です。
+7. `lake env leanchecker --verbose NetworkPQC` でプロジェクトのカーネル検査を再実行します。ビルド済みの依存ライブラリ全体の独立再証明や、Leanカーネル自体の検証までは行いません。
 
 変更中は `python3 scripts/check.py --skip-replay` で最後の再検査だけ省けます。最終確認には通常のコマンドを使います。ビルドと監査が成功しても、外部ライブラリの前提が実ネットワークで満たされることや、[数理モデル](model.md)がすべての標準動作を含むことは別途確認が必要です。
 
@@ -43,6 +44,8 @@ python3 scripts/check.py
 openssl version
 python3 scripts/check.py --interop
 ```
+
+`--interop` はML-DSAとSLH-DSAの両方を実行します。片方だけを検査する場合は、ビルド後に `python3 scripts/interop.py` または `python3 scripts/interop_slh.py` を使います。
 
 OpenSSLの実行ファイルを選ぶには環境変数 `OPENSSL` を指定します。macOSで別のOpenSSLを使った検査例を示します。
 
@@ -72,9 +75,20 @@ Lean側の鍵生成には公開された固定のテスト用シードを使い�
 | ML-DSA-65 | 6,726バイト | 成功 | 成功 |
 | ML-DSA-87 | 9,362バイト | 成功 | 成功 |
 
+[SLH-DSAの検査](interop-slh.md)では全12方式で、OpenSSLの50署名、受信上限以内の38広告と上限を超えた12件を検査します。最長の各広告をVCVioで検証し、同じ長さの別方式・改変署名などが拒否されることも確認します。送信側の正当性と経路上の条件は[SLH-DSA送信者の定理](slh-sender.md)を参照してください。
+
 これは暗号実装と実験用の符号化を照合する実行テストです。運用中のBGPsecルーターとの相互運用、証明書の相互運用、標準プロファイルへの準拠を示すものではありません。
 
 ## 4. 計算と定理の確認
+
+方式を変更する場合は[入力形式と読み方](algorithms.md)を参照してください。最初の2コマンドは同じ経路の単独と併記を、続くコマンドは5つの配置例とプロトコル横断の結果を表示します。
+
+```sh
+lake env lean --run Tools/Plan.lean bgp SLH-DSA-SHA2-128s pq 4 24 8 2000
+lake env lean --run Tools/Plan.lean bgp SLH-DSA-SHA2-128s dual 4 24 8 2000
+lake env lean --run Tools/Waves.lean --compare examples/algorithms.json
+lake env lean --run Tools/Algorithms.lean --csv
+```
 
 6つのプロトコルの違いは、ビルド後に以下の1コマンドで比較できます。各行の条件と成否は同じ順序です。計算結果が想定と違う場合はエラーになります。
 
@@ -124,6 +138,12 @@ import NetworkPQC
 #check NetworkPQC.BGP.migration_from_roots
 #check NetworkPQC.BGP.Packet.receive_iff
 #check NetworkPQC.BGP.ML.Sender.transmit_iff
+#check NetworkPQC.BGP.SLH.Sender.transmit_iff
+#check NetworkPQC.BGP.Algorithms.receive_safe
+#check NetworkPQC.BGP.Algorithms.Campaign.guaranteed_iff
+#check NetworkPQC.BGP.Algorithms.Line.work_iff
+#check NetworkPQC.PQC.Common.planned_groups_iff
+#check NetworkPQC.PQC.family_quota
 #check NetworkPQC.BGP.Placement.safe_simultaneous_iff
 #check NetworkPQC.BGP.Placement.Demand.robust_safe_iff
 #check NetworkPQC.BGP.Placement.Demand.reserve_spec

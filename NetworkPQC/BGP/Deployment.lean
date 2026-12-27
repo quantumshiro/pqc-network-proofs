@@ -84,10 +84,11 @@ def profile (emit : Phase) (w : Lane → Nat) : List Nat :=
   | .dual => [w .classical, w .pq]
   | .pqOnly => [w .pq]
 
-theorem exact_cost {c : Crypto PK S} {db : Snapshot PK} {s : Session}
+theorem exact_cost_of_segments {c : Crypto PK S} {db : Snapshot PK} {s : Session}
     {sign : Signer S} {emit useAt : Phase} {n : Prefix} {path : Path}
     (ready : Ready c db s sign emit useAt n path) (extra : Nat) (w : Lane → Nat)
-    (uniform : ∀ l σ, c.size l σ = w l) :
+    (sizes : ∀ l ss, (generate sign emit n s.receiver path extra).block l = some ss →
+      ∀ seg ∈ ss, c.size l seg.sig = w l) :
     (generate sign emit n s.receiver path extra).bytes c =
       forecast (overhead n extra) (profile emit w) path.length := by
   let u := generate sign emit n s.receiver path extra
@@ -104,8 +105,34 @@ theorem exact_cost {c : Crypto PK S} {db : Snapshot PK} {s : Session}
     change widthList (u.block .classical) _ ++ widthList (u.block .pq) _ = _
     rw [widths, widths]
     cases emit <;> rfl
-  exact (forecast_exact (generated_valid ready extra).1 w (fun l _ _ seg _ => uniform l seg.sig)).trans
+  exact (forecast_exact (generated_valid ready extra).1 w sizes).trans
     (congrArg (fun widths => forecast (overhead n extra) widths path.length) hprof)
+
+theorem exact_cost {c : Crypto PK S} {db : Snapshot PK} {s : Session}
+    {sign : Signer S} {emit useAt : Phase} {n : Prefix} {path : Path}
+    (ready : Ready c db s sign emit useAt n path) (extra : Nat) (w : Lane → Nat)
+    (uniform : ∀ l σ, c.size l σ = w l) :
+    (generate sign emit n s.receiver path extra).bytes c =
+      forecast (overhead n extra) (profile emit w) path.length :=
+  exact_cost_of_segments ready extra w (fun l _ _ seg _ => uniform l seg.sig)
+
+/-- For byte strings, malformed signatures can have arbitrary lengths.
+When all emitted blocks are checked, fixed lengths on successful
+verification suffice. -/
+theorem exact_cost_of_verified {c : Crypto PK S} {db : Snapshot PK} {s : Session}
+    {sign : Signer S} {emit : Phase} {n : Prefix} {path : Path}
+    (ready : Ready c db s sign emit emit n path) (extra : Nat) (w : Lane → Nat)
+    (fixed : ∀ l pk m σ, m.lane = l → c.verify pk m σ = true → c.size l σ = w l) :
+    (generate sign emit n s.receiver path extra).bytes c =
+      forecast (overhead n extra) (profile emit w) path.length := by
+  apply exact_cost_of_segments ready
+  intro l ss present
+  have used : emit.requires l = true := by
+    rw [generate_block] at present
+    split at present
+    · assumption
+    · contradiction
+  exact ((generated_valid ready extra).2 l used).segments present _ (fixed l)
 
 /-- Necessary and sufficient per-session bounds, expressed entirely in
 terms of the path, configurations, other attributes and signature widths. -/

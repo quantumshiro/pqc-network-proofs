@@ -22,6 +22,15 @@ import NetworkPQC.Examples.Certified
 import NetworkPQC.BGP.Sessions.Main
 import NetworkPQC.TLS.Resumption.Main
 import NetworkPQC.SSH.Main
+import NetworkPQC.BGP.Algorithms.Verifier
+import NetworkPQC.BGP.Algorithms.Line
+import NetworkPQC.BGP.SLHSender
+import NetworkPQC.Examples.Algorithms
+import NetworkPQC.DNSSEC.Algorithms.Main
+import NetworkPQC.QUIC.Algorithms.Main
+import NetworkPQC.TLS.Algorithms.Main
+import NetworkPQC.IKEv2.Algorithms.Main
+import NetworkPQC.SSH.Algorithms.Main
 
 /-!
 # NetworkPQC
@@ -49,4 +58,9 @@ distinguish observed PQ use, enforced admission and signing placement.
 'NetworkPQC.BGP.Waves.Feed.hold_budget_iff' characterizes send holds under uncertain timing.
 'NetworkPQC.TLS.Resumption.migration_iff' traces resumed connections back to a full handshake.
 'NetworkPQC.SSH.Fleet.minimum_service_iff' gives the SSH upgrade cost for all client/server pairs.
+'NetworkPQC.BGP.Algorithms.Campaign.guaranteed_iff' connects a common profile to a safe route.
+'NetworkPQC.PQC.Common.planned_groups_iff' covers coordinated provisioning across families.
+'NetworkPQC.BGP.Algorithms.receive_safe' covers raw ML-DSA and SLH-DSA advertisements.
+'NetworkPQC.BGP.SLH.Sender.transmit_iff' connects concrete signing to delivery.
+'NetworkPQC.Examples.Algorithms.family_threshold' compares count-only and coordinated policies.
 -/

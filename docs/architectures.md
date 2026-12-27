@@ -2,6 +2,8 @@
 
 **PQCの実装率だけから、ネットワークが耐量子性を備える割合は決まりません。** 経路を構成するAS、信頼の連鎖に必要な鍵、同じ接続で選んだ方式、交換が完了した時点を区別する必要があります。次の表はプロトコルごとの主定理への入口です。いずれも対象を限定した条件付きの保証です。
 
+[方式を変えた場合の比較](algorithms.md)には、同じネットワーク条件での容量と移行可否、各参加者が使える方式の共通部分、1系統を停止した後に選べる代替方式をまとめました。個別の定理は [BGPsec](algorithms.md)、[DNSSEC](dnssec-algorithms.md)、[TLS](tls-algorithms.md)、[QUIC](quic-algorithms.md)、[IKEv2](ikev2-algorithms.md)、[SSH](ssh-algorithms.md) にあります。
+
 | 対象と解説 | Leanの入口 | 検証した条件 | 主な範囲外 |
 |---|---|---|---|
 | [BGPsec・RPKI](model.md) | [経路の由来](../NetworkPQC/BGP/MainResult.lean)・[導入率](../NetworkPQC/BGP/Adoption.lean)・[接続台帳](bgp-sessions.md)・[切替順序](migration-waves.md) | 保護経路表から選ばれた経路の起点権限と広告意思。全受信接続の方針、候補経路と署名者の配置 | 実ルーターの実装、経路の鮮度、ネットワーク全体の収束 |
