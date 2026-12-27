@@ -1,0 +1,59 @@
+{
+  "format": "pqc-network-proofs/1",
+  "profile": "SLH-DSA-SHA2-128s",
+  "hops": 8,
+  "extra": 2000,
+  "extended": true,
+  "policy": "sender-first",
+  "visibility": "partial",
+  "capacity": 2,
+  "sites": [
+    {
+      "id": 1,
+      "earliest": 0,
+      "latest": 3,
+      "switchAt": 0
+    },
+    {
+      "id": 2,
+      "earliest": 0,
+      "latest": 3,
+      "switchAt": 2
+    },
+    {
+      "id": 3,
+      "earliest": 0,
+      "latest": 3,
+      "switchAt": 0
+    },
+    {
+      "id": 4,
+      "earliest": 0,
+      "latest": 3,
+      "switchAt": 1
+    },
+    {
+      "id": 5,
+      "earliest": 0,
+      "latest": 3,
+      "switchAt": 3
+    }
+  ],
+  "feeds": [
+    {
+      "source": 1,
+      "receiver": 2,
+      "delay": 2
+    },
+    {
+      "source": 3,
+      "receiver": 5,
+      "delay": 2
+    },
+    {
+      "source": 4,
+      "receiver": 5,
+      "delay": 2
+    }
+  ]
+}

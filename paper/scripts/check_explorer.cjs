@@ -110,12 +110,88 @@ async function test() {
       await pass(true);
       await capture();
     }
+    // Saved files use the CLI schema. Re-open through the file picker and
+    // check the proposed times separately from the planner's own schedule.
+    async function openDoc(doc,rejection=""){
+      await p.evaluate(()=>{window.previousFile=saved;fileMessage("")});
+      await p.setInputFiles("#planFile",{name:"test.json",mimeType:"application/json",
+        buffer:Buffer.from(typeof doc==="string"?doc:JSON.stringify(doc))});
+      await p.waitForFunction(()=>saved!==window.previousFile||!!fileIssue);
+      assert.equal(await p.evaluate(()=>fileIssue),rejection);
+      if(rejection)assert.equal(await p.evaluate(()=>saved===window.previousFile),true);
+      else await p.waitForSelector("#comparison");
+    }
+    const result=()=>p.getAttribute("#comparison","data-result");
+    const roundtrip=async doc=>{
+      await openDoc(doc);
+      assert.equal(await result(),"optimal");
+      const output=await p.evaluate(()=>toPlan(selected.p,selected.current));
+      assert.deepEqual(output,doc);
+    };
+    for (const doc of exports)await roundtrip(doc);
+    const star=JSON.parse(read("star.json")), bridge=JSON.parse(read("bridge.json"));
+    await openDoc(star);
+    await click('[data-k="3"]');assert.equal(await result(),"slower");
+    await click('[data-k="1"]');assert.equal(await result(),"invalid");
+    await click("#restore");assert.equal(await result(),"optimal");
+    await fill("#delay",3);assert.equal(await result(),"invalid");
+    await fill("#delay",-1);assert.equal(await result(),"pending");
+    await click("#restore");assert.equal(await result(),"optimal");
+    await p.selectOption("#n","3");assert.equal(await result(),"pending");
+    await click("#restore");assert.deepEqual(await value(),[0,0,1,3]);
+    const shifted=structuredClone(star);
+    shifted.sites[3].switchAt=2;
+    await openDoc(shifted);
+    assert.equal(await result(),"invalid");await pass(true);
+    assert.deepEqual(JSON.parse(await download("#download")),star);
+    const slow={...star,capacity:3};
+    await openDoc(slow);assert.equal(await result(),"slower");
+    assert.deepEqual(await value(),[0,0,0,2]);
+    const external=structuredClone(bridge), ids=[4294967294,1,230,2841021374];
+    for(const entry of external.sites)entry.id=ids[entry.id-64496];
+    for(const link of external.feeds){
+      link.source=ids[link.source-64496];link.receiver=ids[link.receiver-64496];
+    }
+    external.pairedSenders=[ids[0]];
+    await roundtrip(external);await capture();
+    await p.selectOption("#n","3");await click("#restore");
+    assert.deepEqual(await p.evaluate(()=>config().ids),ids);
+    await openDoc(star);
+    await fill('[data-site="0"][data-field="1"]',7);
+    await fill('[data-edge="3"]',2);
+    const clipped=await capture();
+    assert.deepEqual(clipped.editor,{deadline:3,delay:2,latest:[7,null,null,null],delays:[2,null,null]});
+    await roundtrip(clipped);
+    await fill("#deadline",9);await fill("#delay",1);
+    assert.deepEqual(await p.evaluate(()=>[config().due[0],...config().feeds.map(f=>f[2])]),[7,2,1,1]);
+    const stale=structuredClone(clipped);stale.editor.delays[1]=90;
+    await openDoc(stale);
+    assert.deepEqual(await p.evaluate(()=>toPlan(selected.p,selected.current)),star);
+    for(const [doc,code] of [
+      ["{","read"],[" ".repeat(65537),"size"],[[star],"format"],[{...star,profile:"constructor"},"format"],
+      [{...star,sites:star.sites.slice(0,2)},"scope"],[{...star,sites:Array(3).fill(star.sites[0])},"sites"],
+      [{...star,capacity:5},"limits"],[{...star,extra:-1},"limits"],[{...star,pairedSenders:[]},"senders"],
+      [{...star,feeds:[star.feeds[0],star.feeds[0]]},"feeds"],
+      [{...star,feeds:[{source:64496,receiver:64496,delay:0}]},"feeds"],
+      [{...star,feeds:[{source:64496,receiver:1,delay:0}]},"feeds"]
+    ]) {
+      await openDoc(doc,code);
+      assert.deepEqual(await p.evaluate(()=>toPlan(selected.p,selected.current)),star);
+    }
+    await select("star");
+    assert.equal(await p.isVisible("#comparison"),false);
+    assert.equal(await p.isVisible("#importError"),false);
     for(const width of [320,375,768,820,821,980,1280,1500]){
       await p.setViewportSize({width,height:860});
       for(const lang of ["en","ja"]){
         await click("#"+lang);
         await select("star");
         assert.equal(await p.locator("html").getAttribute("lang"),lang);
+        await openDoc(external);
+        await fill("#extra",1657);
+        assert.equal(await result(),"invalid");
+        assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+        await click("#restore");assert.equal(await result(),"optimal");
         for(const name of ["star","overlap","line","cycle","provision","ml"]){
           await select(name);
           const dims=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);

@@ -1,8 +1,9 @@
 import Lean
 import Checks
 import Provision
+import Bounds
 
-/-! Check every declaration owned by the five proof supplements, including
+/-! Check every declaration owned by the six proof supplements, including
 private definitions and generated lemmas. Only the standard Lean foundations
 are permitted. The CLI, test drivers and this inspection code are separate. -/
 
@@ -10,7 +11,7 @@ open Lean in
 run_elab do
   let env ← getEnv
   let allowed := [`propext, `Classical.choice, `Quot.sound]
-  let modules := [`Checks, `Policy, `Windows, `Bridge, `Provision]
+  let modules := [`Checks, `Policy, `Windows, `Bridge, `Provision, `Bounds]
   let mut total := 0
   let mut thms := 0
   let mut found : NameSet := {}

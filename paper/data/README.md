@@ -2,9 +2,9 @@
 
 [English paper](../report-en.md#sec-study) · [日本語の説明](../report-ja.md#sec-policy) · [Reproduction / 再現手順](../README.md#reproduce)
 
-All files here use synthetic inputs. The CSVs enumerate the same 4,096 directed graphs on four labeled sites with no self feeds. They are **three studies of one graph set**. Each includes the empty graph and graphs with both directions of a pair. The counts give no estimate of deployment frequency on the Internet.
+All files here use synthetic inputs. The three per-graph CSVs enumerate the same 4,096 directed graphs on four labeled sites with no self feeds. They are **three studies of one graph set**. Each includes the empty graph and graphs with both directions of a pair. The counts give no estimate of deployment frequency on the Internet.
 
-3つのCSVは同じ4,096グラフを異なる条件で調べたものです。観測された経路でも、別々に抽出した標本でもありません。各拠点は1回ずつ変更し、接続のない拠点も作業枠に数えます。
+グラフ別の3つのCSVは同じ4,096グラフを異なる条件で調べたものです。観測された経路でも、別々に抽出した標本でもありません。各拠点は1回ずつ変更し、接続のない拠点も作業枠に数えます。
 
 ## Graph ID · グラフを指定する
 
@@ -47,6 +47,26 @@ assert not (int(r["ok_0"]) >> 2) & 1  # B alone
 assert (int(r["ok_1"]) >> 7) & 1      # A, B and C
 ```
 
+<a name="bounds"></a>
+
+## Completion bounds · 最短性の判定
+
+[lower-bounds.csv](lower-bounds.csv) is a separate summary by site count and capacity. Its inputs have zero release indices, two ticks of delay, partial visibility and the sender-first rule. Each row covers every acyclic graph at that size. The reference calculation enumerates actual times. The [Lean replay](../BoundReplay.lean) computes a lower bound without such enumeration.
+
+| Column | Meaning |
+|---|---|
+| `sites`, `capacity` | Number of sites and simultaneous switches permitted per index. |
+| `numbered` | Forward edge masks evaluated on a fixed topological order. |
+| `dags` | Labeled directed acyclic graphs after exact multiplicity adjustment. |
+| `critical_tight` | Cases where the longest path alone gives the exact optimum. |
+| `capacity_tight` | Cases where the maximum of that path and the total slot bound gives the optimum. |
+| `grouped_tight` | Cases where grouping senders gives the optimum. |
+| `gap_1`, `gap_2plus`, `max_gap` | Counts by shortfall from the optimum and largest shortfall in the row. |
+
+`numbered` is the number of comparisons per capacity, before weighting. For each forward mask the exact label weight is the factorial of the site count divided by the number of permissible topological orders. The [study script](../scripts/bounds_study.py) also checks the weighted totals by inclusion and exclusion. See the [derivation](../report-en.md#sec-census) and the [unbounded family](../report-en.md#fig-forest).
+
+この表では拠点数と同時切替上限ごとに有向非巡回グラフを集計します。`numbered` は番号順に調べたグラフの数です。`dags` 以下の件数はトポロジカル順序の重複を除いてラベル付きの件数に換算しています。`grouped_tight` は[組ごとの下限](../report-ja.md#sec-bound)と最短時刻が一致した件数です。今回の最大差は1刻みですが、規模や遅延が変われば[差はいくらでも大きくなります](../report-ja.md#fig-forest)。
+
 <a name="plan"></a>
 
 ## Submit a schedule · 日程の検査
@@ -69,12 +89,52 @@ make -C paper verify FILE=data/bridge.json
 | `pairedSenders` | Optional array of distinct site IDs only for `bridge-first`. Omission allows every sender to pair. An empty array allows none. No sender pairs above the message limit. |
 | `visibility`, `capacity` | `atomic` or `partial` and a nonnegative integer batch bound. Zero cannot serve a nonempty site list. |
 | `sites` | Nonempty list of distinct `id` values from 1 to 4294967294, with inclusive `earliest`, `latest` and proposed `switchAt`. A global deadline is applied by lowering each `latest`. |
+| `editor` | Optional screen settings for blank delay and window controls. Lean ignores these hints. The planner uses them only if they reproduce every effective delay and deadline in the file. |
 | `feeds` | Ordered `source` and `receiver` from the site list and a nonnegative upper bound `delay`. At most one entry per ordered pair. The CLI accepts a self feed. The interactive grid omits self feeds. |
 
 A switch at index `i` takes effect at tick `i+1`. Times and lengths are nonnegative integers. On an empty feed list the endpoint test is vacuously true. The site constraints still apply. In a nonempty file the reported lengths are for the common workload. Each independently prepared feed is assumed ready under the stated local rules.
 
 The underlying [Lean CLI](../CheckPlan.lean) returns **0** when all plans pass, **1** when at least one well-formed plan fails, and **2** for a malformed request, such as an unknown endpoint. GNU Make itself may turn any nonzero recipe exit into status 2. Inspect `accepted` in the JSON array to identify schedule failures. The parser and browser are outside the proof. [`schedule_iff` and `optimal_iff`](../Windows.lean) apply to the compiled constraints.
 
-For a feasible plan with up to four sites, `optimal` states whether any feasible plan could finish sooner. The checker tests all sites against the same local bounds capped at one index earlier than the submitted maximum. Index zero is already minimal. A valid but slower schedule returns `accepted=true` and `optimal=false`. Infeasible schedules and inputs with more than four sites return `optimal=null`. The four-site cutoff limits CLI runtime. The proof covers any finite list.
+### Understanding a verdict · 結果を読む
 
-時刻・長さは非負整数です。時刻 `i` の変更は次の時点から有効です。保存時には各拠点の `latest` に共通期限と個別期限の小さい方を入れます。入力に接続がない場合は、広告長の成否は問わず拠点の作業条件だけを検査します。`accepted` は指定日程の可否、`lastSwitch` はその日程の最終時刻です。成立した4拠点以下の日程では、`optimal` も確認できます。上限を超える拠点数や不成立の日程では `null` になります。実際の鍵の配備状況やネットワークの状態は、入力の前提に含まれます。
+`accepted` concerns the proposed indices. `lowerBound` is a necessary lower bound on the final index of **any** feasible plan under these constraints. It still has meaning on a rejected submission, but cannot establish that another plan exists. `lastSwitch` is the maximum submitted index. The browser and JSON reader operate outside the formal proof. Once the inputs have been translated, [`faults_iff` and `mem_faults`](../Windows.lean) cover feasibility and the diagnostics.
+
+| `optimalityCheck` | `optimal` | Interpretation |
+|---|---|---|
+| `rank` | `true` or `false` | At most four sites. [Rank search](../Windows.lean) tests whether a plan can finish earlier. |
+| `bound` | `true` | Five or more sites. A feasible plan attained the [proved lower bound](../Bounds.lean). |
+| `unresolved` | `null` | A feasible plan finished later than the bound. It might still be optimal. |
+| `infeasible` | `null` | The proposed schedule failed. See `firstIssue`. |
+
+`firstIssue` is null exactly when the plan is accepted. A rejected plan reports one witness. A single change might leave other issues unresolved.
+
+| `kind` | What to inspect · 確認箇所 |
+|---|---|
+| `endpoint` | The steady-state message exceeds `limitBytes`. 移行前または移行後の長さが上限を超えます。 |
+| `capacity` | `count` sites share one index. その時刻の同時切替数を減らすか上限を見直します。 |
+| `window` | `switchAt` falls outside the inclusive interval. 拠点の切替時刻と許容時間帯を確認します。 |
+| `precedence` | The cutover order or strict separation fails. `earlier` から `later` の順に必要な間隔を確保します。 |
+| `delay` | A last old message can arrive too late. `minimumGap` は必要な間隔、`shortBy` は不足分です。 |
+
+時刻・長さは非負整数です。時刻 `i` の変更は次の時点から有効です。接続がない場合は拠点の作業条件だけを検査します。`accepted` は指定日程の可否です。`optimal=true` は最短、`false` は短縮可能、`null` は未判定です。失敗した日程を直しても、別の制約に抵触することがあります。実際の鍵の配備やルーターの動作は入力の前提です。
+
+### Try large inputs · 大規模な例を再現する
+
+Run in a full checkout with the Lean dependencies installed. A dash reads standard input. Silent Make keeps the JSON array on standard output and build messages on standard error.
+
+```sh
+python3 paper/scripts/make_plan.py line 5000 | make -s -C paper verify FILE=-
+python3 paper/scripts/make_plan.py forest 3 | make -s -C paper verify FILE=-
+make -s -C paper verify FILE=data/contention.json
+```
+
+| Input | Sites | `lowerBound` | `lastSwitch` | `optimalityCheck` |
+|---|---:|---:|---:|---|
+| `line 5000` | 5,000 | 4,999 | 4,999 | `bound` |
+| `forest 3` | 12 | 13 | 17 | `unresolved` |
+| [contention.json](contention.json) | 5 | 2 | 3 | `unresolved` |
+
+The last two plans are optimal by separate arguments in the paper. The general-purpose bound misses both. The [generator](../scripts/make_plan.py) uses consecutive synthetic site IDs starting at one. Each line edge needs one tick. In `forest Q` each of Q receivers has its own Q senders, the delay bound is Q squared and capacity is one.
+
+後の2例は[本文](../report-ja.md#sec-bound)で最短だと分かりますが、汎用の下限だけでは判定できません。数値は実機の性能測定値ではありません。

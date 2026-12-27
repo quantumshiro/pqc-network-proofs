@@ -44,6 +44,7 @@ check: all
 	python3 scripts/markdown.py
 	python3 scripts/policy_study.py
 	python3 scripts/windows_study.py
+	python3 scripts/bounds_study.py
 	python3 scripts/provision_study.py
 	python3 check.py
 	python3 scripts/check_links.py
@@ -52,24 +53,24 @@ check: all
 # checker. The full audit and both replays run separately under reproduce.
 dependencies:
 	@mkdir -p build
-	cd .. && lake build NetworkPQC
+	cd .. && lake build NetworkPQC >&2
 
 build/Bridge.olean: build/Policy.olean build/Windows.olean
-build/Provision.olean: build/Bridge.olean
+build/Provision.olean build/Bounds.olean: build/Bridge.olean
 
 build/%.olean: %.lean $(CORE_INPUTS) | dependencies
-	cd .. && $(PROOFENV) $(LEAN) --root=paper -o paper/$@ paper/$<
+	cd .. && $(PROOFENV) $(LEAN) --root=paper -o paper/$@ paper/$< >&2
 
-proof: build/Checks.olean build/Provision.olean
+proof: build/Checks.olean build/Provision.olean build/Bounds.olean
 	cd .. && $(PROOFENV) $(LEAN) paper/Audit.lean
-	cd .. && $(PROOFENV) lake env leanchecker --verbose Checks Policy Windows Bridge Provision
+	cd .. && $(PROOFENV) lake env leanchecker --verbose Checks Policy Windows Bridge Provision Bounds
 
-# FILE may be absolute or relative to the paper directory.
-verify: build/Bridge.olean
-	@case "$$FILE" in /*) plan="$$FILE" ;; *) plan="$$PWD/$$FILE" ;; esac; \
+# FILE may be -, absolute or relative to the paper directory. Use -s for JSON output.
+verify: build/Bounds.olean
+	@case "$$FILE" in -|/*) plan="$$FILE" ;; *) plan="$$PWD/$$FILE" ;; esac; \
 	cd .. && $(PROOFENV) $(LEAN) --run paper/CheckPlan.lean "$$plan"
 
-browser: build/Bridge.olean
+browser: build/Bounds.olean
 	node scripts/readers.cjs
 	node scripts/check_reader.cjs
 	node scripts/check_explorer.cjs
@@ -77,6 +78,7 @@ browser: build/Bridge.olean
 reproduce: proof
 	python3 scripts/policy_study.py --lean
 	python3 scripts/windows_study.py --lean --compiled
+	python3 scripts/bounds_study.py --lean
 	python3 scripts/provision_study.py --lean
 	python3 scripts/check_plans.py
 
@@ -86,4 +88,4 @@ archive: check
 clean:
 	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-ja main.tex
 	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-en english.tex
-	rm -f build/Checks.olean build/Windows.olean build/Policy.olean build/Bridge.olean build/Provision.olean build/figures-en.* build/figures-ja.*
+	rm -f build/Checks.olean build/Windows.olean build/Policy.olean build/Bridge.olean build/Provision.olean build/Bounds.olean build/figures-en.* build/figures-ja.*

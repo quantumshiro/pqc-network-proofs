@@ -8,6 +8,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from make_plan import example
+
 PAPER = Path(__file__).resolve().parents[1]
 BUILD = PAPER / "build"
 
@@ -24,8 +26,8 @@ def run_plan(path, expected=0):
 
 
 def main():
-    example = PAPER / "data/star.json"
-    a = json.loads(example.read_text(encoding="utf-8"))
+    star_file = PAPER / "data/star.json"
+    a = json.loads(star_file.read_text(encoding="utf-8"))
     cases = [a]
     failures = [dict(policy="paired"), dict(capacity=1), dict(extra=2412),
                 dict(extended=False), dict(hops=9)]
@@ -63,8 +65,15 @@ def main():
     large = dict(deepcopy(zero), capacity=5)
     large["sites"].append(dict(id=64500, earliest=0, latest=0, switchAt=0))
     cases.extend([slow, zero, large])
-    optima = [True if ok else None for ok in expected] + [False, True, None]
+    optima = [True if ok else None for ok in expected] + [False, True, True]
     expected.extend([True, True, True])
+    contention = json.loads((PAPER / "data/contention.json").read_text(encoding="utf-8"))
+    if contention != example("contention"):
+        raise ValueError("The five-site example has changed")
+    extended = [contention, example("line", 5000)] + [example("forest", q) for q in (2, 3, 8, 64)]
+    cases.extend(extended)
+    expected.extend([True]*len(extended))
+    optima.extend([None, True, None, None, None, None])
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "plans.json"
         path.write_text(json.dumps(cases), encoding="utf-8")
@@ -73,7 +82,21 @@ def main():
             raise ValueError("Changed acceptance on submitted schedules")
         if [x["optimal"] for x in got] != optima:
             raise ValueError("Changed optimality verdicts")
+        for j, kind in [(1,"precedence"), (2,"capacity"), (3,"endpoint"), (7,"delay"), (8,"window")]:
+            if got[j]["firstIssue"]["kind"] != kind:
+                raise ValueError(f"Wrong witness at request {j}")
+        if got[7]["firstIssue"]["shortBy"] != 1 or got[2]["firstIssue"]["count"] != 2:
+            raise ValueError("Wrong count or time difference")
+        checks = [(2, 3, "unresolved"), (4999, 4999, "bound")]
+        checks.extend((q*q+2*q-2, 2*q*q-1, "unresolved") for q in (2, 3, 8, 64))
+        for row, test in zip(got[-len(extended):], checks):
+            if (row["lowerBound"], row["lastSwitch"], row["optimalityCheck"]) != test:
+                raise ValueError(f"Wrong completion result {row}")
         for i, (v, r) in enumerate(zip(cases, got)):
+            if (r["firstIssue"] is None) != expected[i]:
+                raise ValueError(f"Unexpected nonempty or empty diagnostic list at {i}")
+            if r["accepted"] and r["lowerBound"] > r["lastSwitch"]:
+                raise ValueError(f"Bound exceeds an accepted deadline at {i}")
             s, e, h = profiles[v["profile"]], v["extra"], v["hops"]
             if (r["beforeBytes"], r["afterBytes"], r["pairedBytes"]) != (
                     52+e+100*h, 52+e+(28+s)*h, 55+e+(122+s)*h):
@@ -88,7 +111,13 @@ def main():
             path.write_text(json.dumps(plan), encoding="utf-8")
             if "pairedSenders" not in run_plan(path, expected=2):
                 raise ValueError("Invalid paired sender specification")
-    print("Checked ten invalid variants, 17 profile sizes, six placements, three optimality controls and four input errors.")
+        for plan, message in [(dict(a, feeds=a["feeds"]*2), "one feed per pair"),
+                              (dict(a, sites=a["sites"]*2), "distinct site IDs")]:
+            path.write_text(json.dumps(plan), encoding="utf-8")
+            if message not in run_plan(path, expected=2):
+                raise ValueError("Duplicate identifier was accepted")
+    print("Checked 17 profiles, six placements, five diagnostic categories and six input errors.")
+    print("Verified a 5,000-site line, five-site contention and four disjoint-receiver examples.")
 
 
 if __name__ == "__main__":

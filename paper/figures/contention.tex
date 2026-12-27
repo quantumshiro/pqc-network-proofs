@@ -1,0 +1,27 @@
+\begin{tikzpicture}[x=1cm,y=1cm,
+  slot/.style={rounded corners=2pt,minimum width=17mm,minimum height=6.6mm,draw=Deep,fill=Deep!8,font=\figfont\bfseries}]
+  \node[vertex] (A) at (.45,2.15) {A};
+  \node[vertex] (B) at (3.06,2.15) {B};
+  \node[vertex] (C) at (.45,1.16) {C};
+  \node[vertex] (D) at (.45,.17) {D};
+  \node[vertex] (E) at (3.06,.665) {E};
+  \draw[flow] (A) -- (B);
+  \draw[flow] (C) -- (E);
+  \draw[flow] (D) -- (E);
+  \draw[Rule] (4.02,-.25) -- (4.02,2.54);
+  \foreach \i in {0,...,3}{
+    \fill[Ink!3] ({7.05+2.11*\i},-.04) rectangle ({9.05+2.11*\i},1.78);
+    \node[font=\ffsmall] at ({8.05+2.11*\i},2.16) {$\tau=\i$};
+  }
+  \node[anchor=east,font=\figfont\bfseries] at (6.83,1.36) {$H=2$};
+  \node[anchor=east,font=\figfont\bfseries] at (6.83,.40) {$H=3$};
+  \node[slot,draw=Accent,fill=Accent!10,text=Accent] at (8.05,1.36) {A C D};
+  \node[slot] at (12.27,1.36) {B E};
+  \node[slot] at (8.05,.40) {A C};
+  \node[slot] at (10.16,.40) {D};
+  \node[slot] at (12.27,.40) {B};
+  \node[slot] at (14.38,.40) {E};
+  \node[anchor=east,labeltext] at (6.83,2.16) {上限2拠点};
+  \node[text=Accent,font=\ffsmall] at (10.16,1.36) {$3>k$};
+  \node[font=\ffsmall,text=Grey] at (1.75,1.73) {$D_{xy}=2$};
+\end{tikzpicture}

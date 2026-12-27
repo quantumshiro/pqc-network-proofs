@@ -1,0 +1,63 @@
+\clearpage
+\section{Certifying a finish time without enumerating orders}\label{sec:bound}
+A planner may already have a timetable for thousands of sites. Testing its feasibility takes the local checks in Section~\ref{sec:windows}. Proving that no plan finishes earlier is harder. We use a necessary condition from cumulative scheduling, where the total work in a time interval cannot exceed its capacity \cite{baptiste}. We apply it to senders identified by the failed mixed cells.
+
+\subsection{Counting senders that share a lower bound}
+Initialize $b(x)=r_x$ and assume $k\ge 1$. For each receiver $y$, keep the feeds with $P_{01}=0$. Let $d$ be their required gap from \tabref{tab:arcs}. The input lists each ordered pair once, with its largest gap. At a visit to $y$, group its distinct senders by the pair $(a,d)$ of current bound $a=b(x)$ and gap. For every nonempty group $X$, raise $b(y)$ to at least
+\begin{equation}\label{eq:pack}
+ a+\left\lfloor\frac{\card X-1}{k}\right\rfloor+d .
+\end{equation}
+Also apply \eqref{eq:pack} to all the retained senders together with $a=d=0$. After visiting the sites, treat completion as a common destination with gap zero from every site, including isolated ones. Take the maximum of the resulting group bounds and the all-site count with $a=d=0$. Call this value $B$.
+
+\begin{result}[Completion bound]\label{thm:bound}
+For any visit order, every feasible plan finishes at or after $B$. A feasible schedule finishing at $B$ is optimal.
+\end{result}
+\begin{argument}
+Inductively, every feasible schedule switches each member of $X$ at or after $a$. The first $j$ indices from $a$ hold at most $jk$ switches. Thus some sender switches no earlier than $a+\lfloor(\card X-1)/k\rfloor$. Its receiver must wait another $d$ indices. The same argument applies to the final groups.
+\end{argument}
+
+The checker visits sites once in the order of their submitted indices. This order affects the strength of the bound, never its validity. The Lean proofs are \code{completion_le} and \code{tight} in \code{paper/Bounds.lean}. If a feasible plan finishes later than $B$, the comparison alone leaves optimality open.
+
+\subsection{The shortfall can grow without bound}
+Take $q\ge2$ disjoint groups of $q$ senders, each group feeding its own receiver. Use the sender-first rule, partial visibility, zero releases, $k=1$ and delay $q^2$. The last of the $q^2$ senders cannot switch before $q^2-1$. Its receiver therefore forces $H\ge2q^2-1$. Number the groups from one. Giving group $i$ the consecutive indices $(i-1)q$ through $iq-1$ and its receiver index $q^2+iq-1$ attains equality.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/forest}
+\caption{An optimal plan for three groups of three senders. Each arrow spans nine indices from the last sender in $X_i$ to receiver $R_i$. The computed bound is 13. Completion requires 17.}\label{fig:forest}
+\end{figure}
+
+Each receiver sees only $q$ senders and gets a bound of at most $q^2+q-1$. At most $q$ receivers can share a positive bound, so $B\le q^2+2q-2$. The optimum exceeds $B$ by at least $(q-1)^2$. Lean proves the exact deadline and this gap in \code{Forest.finish_iff} and \code{Forest.shortfall}.
+
+\clearpage
+\subsection{How often does the bound certify an optimum?}\label{sec:census}
+We designed the bound using the four-site examples. To examine it on larger graphs we kept the conditions of Section~\ref{sec:timed} and varied the site count $m$ from four to six. All feeds require a gap of two, all release indices are zero and $k$ ranges from one to $m$. Only acyclic graphs have finite optima. In a topological visit order, each bound depends only on finalized predecessor bounds. Induction along the graph therefore gives the same $B$ for every such order.
+
+\begin{table}[htbp]
+\caption{Labeled acyclic graphs paired with a batch limit. Columns three through five count cases where the indicated lower bound equals the optimum. The final column counts cases missed by \eqref{eq:pack}.}\label{tab:bounds}
+\centering\small
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule
+Sites & Cases & Longest path & Path and slots & Grouped & Missed\\
+\midrule
+4 & 2,172 & 1,955 & 2,030 & 2,172 & 0\\
+5 & 146,405 & 133,361 & 134,175 & 146,045 & 360\\
+6 & 22,689,018 & 20,793,675 & 20,976,500 & 22,627,218 & 61,800\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The first baseline is the weight of the longest path. The second takes its maximum with $\lfloor(m-1)/k\rfloor$. For six sites the grouped calculation certifies 1,650,718 additional cases. Every miss in the table is by one index. The family in \figref{fig:forest} shows why this error cannot be extrapolated to larger systems or different delays. The counts weight graphs equally within each size and do not estimate operational frequencies.
+
+\subsection{Counting labeled graphs exactly}
+Number vertices in a topological order and enumerate all $2^{m(m-1)/2}$ subsets of forward edges. For each subset $G$, count its topological orders $L(G)$ by testing permutations. Give the subset weight $m!/L(G)$ in the table. Indeed, each numbered graph has $m!$ assignments of distinct labels. A particular labeled graph occurs once for each of its topological orders. The weight cancels this multiplicity, including for graphs with symmetries. We use exact fractions and check the totals independently by inclusion and exclusion over nonempty source sets \cite{robinson}.
+
+For each size, the reference calculation enumerates switch times from 0 to $2(m-1)$. Spacing sites by two in a topological order proves this range sufficient. For each assignment record the largest set of forward edges it supports. Taking minima over supersets yields the exact optimum on every subgraph. Python and Lean agree on $B$ for all 201,984 numbered graph and capacity pairs. The counts and the optimum enumeration are computational checks. The general lower bound is a Lean theorem. See \code{lower-bounds.csv} for results by $k$.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/contention}
+\caption{A five-site miss. Finishing by index two forces three senders into just two slots at index zero. The lower row attains the true optimum of three.}\label{fig:contention}
+\end{figure}
+
+In \figref{fig:contention}, B and E each get bound two. With $k=2$ they can switch together. Their senders A, C and D compete for the same two places at index zero. Grouping separately at each receiver misses that conflict. A feasible submission finishing at three therefore receives an undetermined optimality verdict from the large-instance check.

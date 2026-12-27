@@ -21,6 +21,7 @@ These are two presentations of the same research. The English manuscript leads w
 | Can three deployment rates predict coverage? | [Placement and outages](report-en.md#sec-placement) | [実装率・使用率・必須率](report-ja.md#sec-adoption) |
 | Which changes must be simultaneous? | [Components](report-en.md#sec-order) · [Byte budgets](report-en.md#sec-wire) | [最小同時切替数](report-ja.md#sec-schedule)・[署名長](report-ja.md#sec-capacity) |
 | Is a schedule possible by the deadline? | [Certificate](report-en.md#sec-windows) · [Four sites](report-en.md#sec-timed) | [時間帯と遅延](report-ja.md#sec-windows)・[4拠点の計算](report-ja.md#sec-timed) |
+| How can I verify thousands of sites? | [Lower bound](report-en.md#sec-bound) · [Four to six sites](report-en.md#sec-census) | [最短性の判定](report-ja.md#sec-bound)・[下限の精度と限界](report-ja.md#sec-census) |
 | What changes at 65,535 bytes? | [Boundary](report-en.md#sec-bridge) · [Which senders need both blocks](report-en.md#sec-provision) | [1バイトの差](report-ja.md#sec-bridge)・[併記拠点の配置](report-ja.md#sec-provision) |
 | What if a family is unavailable? | [Profile selection](report-en.md#sec-case) | [方式の組合せ](report-ja.md#sec-case)・[系統をまたぐ停止](report-ja.md#sec-overlap) |
 | What transfers to other protocols? | [DNSSEC, TLS, QUIC, IKEv2 and SSH](report-en.md#sec-protocols) | [他の5プロトコルとの比較](report-ja.md#sec-protocols) |
@@ -43,6 +44,10 @@ These are two presentations of the same research. The English manuscript leads w
 | Two cycles · 2つの閉路 | Move permission to pair from A to B alone. | A and C still conflict. 同じ1拠点でも可否が変わる。 |
 | Two cycles · 2つの閉路 | Apply the minimum set for one possible loss. | A, B and C suffice with replanning. 台数しか分からなければ4拠点必要。 |
 
+**Open saved JSON** restores a single three- or four-site plan and compares the saved times with the earliest schedule. Adjust the inputs to see which saved times cease to work. **Restore file settings** resets to the last valid file. The editor preserves numeric IDs when saving. The plan JSON records the effective latest time at each site, after applying H. With older files it uses the largest effective latest time as H and the first feed's delay as D. It preserves the other effective bounds as overrides.
+
+**保存したJSONを開く** で3〜4拠点の日程を読み戻せます。現在の条件で保存時刻が使えるかを表示し、画面上部の最短案と比較できます。読み込みは端末内で行います。保存するのは再計算した案です。元の条件に戻すには「読込時の条件に戻す」を押します。画面で扱うのは自己接続のない単独の計画で64 KiBまでです。日程の配列や自己接続にはLeanの検査コマンドが使えます。
+
 The matrix sends from rows to columns. A site switching at index `i` uses the new rule from tick `i+1`. Even isolated sites must switch. The results count delivery of the specified independent advertisements. A pre-cutover receiver can still accept classical-only evidence. The provisioning panel changes the order after a loss. A downloaded JSON contains one concrete schedule for the currently selected senders.
 
 行が送信側、列が受信側です。時刻0から数え、切替の次の時点で新設定を使います。併記を許可した送信拠点が新旧両署名を実際に送れるのは、上限に収まる場合です。実装・使用・必須の3率は [導入率の画面](../docs/adoption-lab.html) で別に調べられます。併記拠点の割合からPQCの安全性は判定できません。
@@ -59,23 +64,34 @@ make -C paper verify
 make -C paper verify FILE="$HOME/Downloads/bgpsec-plan.json"
 ```
 
-`make -C paper verify` checks [the included example](data/star.json) by default. Use the last command with your downloaded file. Relative paths start from `paper/`. The Lean checker evaluates the submitted indices. For up to four sites it also rules out an earlier finish by searching bounded ranks independently of the browser. For larger site sets it returns `optimal: null`. The checker says nothing about the software that supplied the file or the readiness of a live router.
+`make -C paper verify` checks [the included example](data/star.json) by default. Use the last command with your downloaded file. Relative paths start from `paper/`. The Lean checker evaluates the submitted indices. For up to four sites it also rules out an earlier finish by searching bounded ranks independently of the browser. For larger site sets it compares the submitted finish with a certified lower bound. Equality proves optimality. A gap gives `optimal: null`. The checker says nothing about the software that supplied the file or the readiness of a live router.
 
-実行場所はリポジトリのルートです。初回は依存の取得とビルドに時間がかかります。2行目は同梱例、3行目は保存した日程の検査です。`accepted` は保存した時刻の可否です。成立する日程なら、4拠点までは最終切替をさらに早められないかも調べます。`optimal` が `true` なら最短、`false` なら短縮可能、`null` なら最短性は未判定です。
+実行場所はリポジトリのルートです。初回は依存の取得とビルドに時間がかかります。2行目は同梱例、3行目は保存した日程の検査です。`accepted` は保存した時刻の可否です。4拠点までは順序を列挙し、5拠点以上でも下限と一致すれば最短だと証明できます。`optimal` が `true` なら最短、`false` なら短縮可能、`null` なら最短性は未判定です。
+
+[Examples and JSON fields / 出力の見方と違反理由](data/README.md#plan)
+
+```sh
+python3 paper/scripts/make_plan.py line 5000 | make -s -C paper verify FILE=-
+python3 paper/scripts/make_plan.py forest 3 | make -s -C paper verify FILE=-
+```
+
+The 5,000-site line reaches its lower bound of 4,999. For three disjoint groups of three senders the bound is 13 and the final index is 17. The [proof for this family](Bounds.lean) explains why 17 is optimal even though the automatic test is inconclusive.
+
+最初の例は5,000拠点の直列で、時刻4,999が最短です。後の例は送信側3拠点の組が3組あり、下限は13、最短時刻は17です。汎用の検査では未判定ですが、この場合に限った証明で17が最短だと分かります。
 
 <a name="reproduce"></a>
 
 ## Reproduce · 再現する
 
-Use the **current full checkout** for the supplementary files. The manuscript's source links pin the [research core](https://github.com/quantumshiro/pqc-network-proofs/tree/39f25af3c2aaab86f2883d990d6c40246568d181). The five proof supplements and graph studies accompany this edition. They are absent from that older core revision.
+Use the **current full checkout** for the supplementary files. The manuscript's source links pin the [research core](https://github.com/quantumshiro/pqc-network-proofs/tree/39f25af3c2aaab86f2883d990d6c40246568d181). The six proof supplements and graph studies accompany this edition. They are absent from that older core revision.
 
 研究本体の参照先は固定版です。論文で加えた補足証明を再検査する場合は、この原稿が入った版のリポジトリ全体を使ってください。
 
 | Command from the repository root | Scope · 対象 |
 |---|---|
 | `make -C paper` | Build both PDFs. `en` or `ja` builds one edition. PDFのみならLean不要。 |
-| `make -C paper check` | Recompute the three CSVs in Python. Check the figures, Markdown, labels, citations, fonts, links and tables against the PDFs and data. |
-| `make -C paper proof` | Build the research core, audit all five supplementary modules and replay them with `leanchecker`. |
+| `make -C paper check` | Recompute the four CSVs in Python. Check the figures, Markdown, labels, citations, fonts, links and tables against the PDFs and data. |
+| `make -C paper proof` | Build the research core, audit all six supplementary modules and replay them with `leanchecker`. |
 | `make -C paper reproduce` | Run `proof` and cross-check the exhaustive studies and JSON checker against independent cases. |
 | `python3 scripts/check.py --interop` | Audit and replay the 165 research modules. Run the core tests and OpenSSL interoperability tests. |
 | `python3 scripts/emit_slh.py --native --all` | Produce SLH-DSA test signatures in Lean and verify them with OpenSSL. |
@@ -106,7 +122,8 @@ make -C paper check
 |---|---|
 | [Checks.lean](Checks.lean) | `atomic`, `partialVisibility`, `coordinated`, `arbitrary`. Length boundaries and failure scenarios. |
 | [Policy.lean](Policy.lean) | `delivery_eq`, `eight_iff`, `eight_blocked`. Sender-first admission and the last old message. |
-| [Windows.lean](Windows.lean) | `certificate_iff`, `order_iff`, `schedule_iff`, `optimal_iff`. Order search, feasibility of the supplied indices and earliest completion. |
+| [Windows.lean](Windows.lean) | `certificate_iff`, `order_iff`, `schedule_iff`, `optimal_iff`, `faults_iff` and `mem_faults`. Order search, feasibility of the supplied indices and earliest completion. |
+| [Bounds.lean](Bounds.lean) | `completion_le`, `tight`, `Forest.finish_iff`, `Forest.shortfall`. Certify a finish time or exhibit an unbounded gap. |
 | [Bridge.lean](Bridge.lean) | `bridge_eq`, `preserves`, `bridge_iff`. Combining two cutover rules and the piecewise deadline. |
 | [Provision.lean](Provision.lean) | `placement_iff`, `outage_iff`, `arbitrary_iff`, `fixed_iff` and `check_iff`. Targeted, arbitrary and fixed-order guarantees. |
 | [Audit.lean](Audit.lean) | Declaration-level axiom audit. The [JSON reader](CheckPlan.lean) and test harnesses remain outside this proof count. |

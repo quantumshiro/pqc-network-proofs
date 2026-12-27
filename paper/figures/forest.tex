@@ -1,0 +1,21 @@
+\begin{tikzpicture}[x=.73cm,y=1cm]
+  \node[anchor=east,font=\ffsmall] at (-.62,2.28) {切替時刻};
+  \node[anchor=east,font=\figfont\bfseries] at (-.62,1.56) {送信側};
+  \node[anchor=east,font=\figfont\bfseries] at (-.62,.46) {受信側};
+  \foreach \i in {0,...,17}{
+    \fill[Ink!4] (\i-.46,.08) rectangle (\i+.46,1.92);
+    \node[font=\ffsmall] at (\i,2.28) {\i};
+  }
+  \foreach \start/\last/\who/\when in {0/2/1/11,3/5/2/14,6/8/3/17}{
+    \draw[Deep,fill=Deep!10,rounded corners=2pt] (\start-.45,1.24) rectangle (\last+.45,1.88);
+    \node[font=\figfont\bfseries,text=Deep] at (\start+1,1.56) {$X_{\who}$};
+    \draw[flow] (\last,1.24) -- (\when-.43,.77);
+    \draw[Ink,fill=Ink,rounded corners=2pt] (\when-.45,.14) rectangle (\when+.45,.78);
+    \node[text=white,font=\ffsmall] at (\when,.46) {$R_{\who}$};
+  }
+  \node[anchor=west,labeltext] at (9,1.63) {最大遅延は9刻み};
+  \draw[Accent,densely dashed] (13,1.4) -- (13,-.26);
+  \draw[Accent,thick,{Stealth[length=1.7mm]}-{Stealth[length=1.7mm]}] (13,-.25) -- (17,-.25);
+  \node[anchor=east,text=Accent,font=\ffsmall] at (12.91,-.27) {下限は時刻13};
+  \node[text=Accent,font=\ffsmall] at (15,-.58) {4刻み};
+\end{tikzpicture}

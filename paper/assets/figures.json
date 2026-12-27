@@ -20,11 +20,23 @@
         "source": "da6d7ee44bb00509e238af68a448835bef61c4d344dc93019e5e236114125d1f",
         "width": 1235
       },
+      "contention": {
+        "height": 274,
+        "png": "2e31f9e86bf23fad626cab7e53904688903c168a36d706899ab0a6fc3702e7a1",
+        "source": "a4a2f85ea26d046eb97449a12c990737362f2902c69d37f660a5988974069747",
+        "width": 1359
+      },
       "deadlines": {
         "height": 423,
         "png": "2e92e0f380118cf9657e09e9828d35f4b291540c9b6331b9d77cf237bcb8a57b",
         "source": "055c24bae2c811e43f3553698171ed3c7394aa63c5831d9305b9f1f61f65ca6d",
         "width": 1290
+      },
+      "forest": {
+        "height": 319,
+        "png": "edde54d94a8f4a76a4a187926c7f0ccfa4fcf172f09e6fd003b2695926c2a78a",
+        "source": "d27019b27b6bd0821c7c34cbac75e9fd33cc55f65629eb0e7e3dee28b290da00",
+        "width": 1317
       },
       "overlap": {
         "height": 384,
@@ -57,7 +69,7 @@
         "width": 1320
       }
     },
-    "preamble": "ac82cd72e687de6df331e756d1767c50f7448fb2e756177829ccb6aa103fabb5"
+    "preamble": "960043143c2fbeb4901d9202f92e4a0956ba33dd925b71a64f7cf454151747e6"
   },
   "ja": {
     "figures": {
@@ -85,11 +97,23 @@
         "source": "dc27a1d6b197bb96db79ae767745ad5d1504502884043f722e0b92e2cb13e1ef",
         "width": 1231
       },
+      "contention": {
+        "height": 274,
+        "png": "31885e7da373adde2ae76e95ccf690ab9f50fab0f75a2c186af3705460a1b2b2",
+        "source": "1064f9c784352d67a78b32d5f14c48b9aba2359daca3bcc2e062ed384feab389",
+        "width": 1359
+      },
       "deadlines": {
         "height": 421,
         "png": "70a936abac39f2507a94196601c84834da422c52c460a21bd9dca7cb24d979b0",
         "source": "859626ceb2855de840dbe489354a1771e8c668553d74148212cf60ee02078b36",
         "width": 1290
+      },
+      "forest": {
+        "height": 322,
+        "png": "7b19dcedb05b8585bc9fc877146f1bfe208424705b067919c9af9bbb8d37b9c7",
+        "source": "3d4425ddc5584f3e83e4c6810a6deaecdbece8c6228b211e1eb6dd6ec127bef9",
+        "width": 1288
       },
       "overlap": {
         "height": 383,
@@ -134,7 +158,7 @@
         "width": 1331
       }
     },
-    "preamble": "119fb65570fc7f5e584f96e2d4168121bfb0f42e777bca2ce5398fae678629e1"
+    "preamble": "c9808438791577c7dcf51187a5ce0cc0083d8d8e3381b6009597acf9682aaa58"
   },
   "style": "5b8e6cf70d592100525d745adf7a9b342bd4bb496354095b29115cd89c0f00c3"
 }

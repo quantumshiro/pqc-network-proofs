@@ -22,7 +22,7 @@ COMMON = (
     "paper/*.lean", "paper/README.md", "paper/assets/*.json",
     "paper/assets/*/*.png", "paper/data/*.csv", "paper/data/*.json",
     "paper/data/README.md", "paper/references.bib",
-    "paper/scripts/*_study.py", "docs/*-lab.html", "docs/migration-waves.md",
+    "paper/scripts/*_study.py", "paper/scripts/make_plan.py", "docs/*-lab.html", "docs/migration-waves.md",
     "examples/*.csv", "examples/*.json", "output/pdf/pqc-network-proofs-*.pdf",
 )
 SOURCES = (

@@ -566,6 +566,116 @@ theorem optimal_iff (scope : Scoped tests ids.toFinset) :
       have := minimal s ok
       omega
 
+/-! The order search compares many possible schedules. Checking one supplied
+schedule only needs the original feeds, the time windows and the occupancy
+of the indices that actually occur. Keep a histogram of those indices. -/
+
+section Counts
+variable {A K : Type} [BEq K] [Hashable K]
+
+private def increment (key : A → K) (h : Std.HashMap K ℕ) (v : A) :=
+  h.insert (key v) (h.getD (key v) 0 + 1)
+
+def histogram (key : A → K) (vs : List A) : Std.HashMap K ℕ :=
+  vs.foldl (increment key) ∅
+
+variable [LawfulBEq K]
+
+private theorem count_ticks (key : A → K) (vs : List A) (h : Std.HashMap K ℕ) (i : K) :
+    (vs.foldl (increment key) h).getD i 0 =
+      h.getD i 0 + (vs.filter fun v => key v == i).length := by
+  induction vs generalizing h with
+  | nil => simp
+  | cons v vs ih =>
+    rw [List.foldl_cons, ih]
+    by_cases same : key v = i
+    · simp [increment, same, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+    · simp [increment, same, Std.HashMap.getD_eq_getD_getElem?, Std.HashMap.getElem?_insert]
+
+theorem histogram_eq (key : A → K) (vs : List A) (i : K) :
+    (histogram key vs).getD i 0 = (vs.filter fun v => key v == i).length := by
+  simp [histogram, count_ticks]
+
+end Counts
+
+theorem occupancy_eq (nodup : ids.Nodup) (i : ℕ) :
+    (histogram t ids).getD i 0 = (batch ids.toFinset t i).card := by
+  rw [histogram_eq, ← List.toFinset_card_of_nodup (nodup.filter _)]
+  simp [List.toFinset_filter, batch]
+
+/-- A list of local constraints violated by the submitted schedule. A
+batch can be identified from any of its sites. -/
+inductive Fault (V : Type)
+  | endpoint (e : Test V)
+  | capacity (index actual : ℕ)
+  | window (v : V)
+  | precedence (earlier later : V)
+  | delay (e : Test V)
+
+def faults (tests : List (Test V)) (ids : List V) (D : Test V → ℕ) (expose : Bool)
+    (k : ℕ) (r due t : V → ℕ) : List (Fault V) :=
+  let counts := histogram t ids
+  let load := fun v => counts.getD (t v) 0
+  (tests.filter (fun e => !(e.before && e.after))).map Fault.endpoint ++
+  (ids.filter (fun v => !decide (load v ≤ k))).map (fun v => .capacity (t v) (load v)) ++
+  (ids.filter (fun v => !decide (r v ≤ t v ∧ t v ≤ due v))).map Fault.window ++
+  ((needs tests).filter (fun p => !decide (t p.2 ≤ t p.1 ∧
+    (expose = true → p.1 ≠ p.2 → t p.2 < t p.1)))).map (fun p => .precedence p.2 p.1) ++
+  (tests.filter (fun e => !decide (e.rightOnly = false → t e.left + D e ≤ t e.right))).map Fault.delay
+
+theorem faults_eq (nodup : ids.Nodup) :
+    (faults tests ids D expose k r due t).isEmpty =
+      checkSchedule tests ids.toFinset D expose k r due t := by
+  apply Bool.eq_iff_iff.mpr
+  have ord : (∀ p ∈ needs tests, t p.2 ≤ t p.1 ∧
+        (expose = true → p.1 ≠ p.2 → t p.2 < t p.1)) ↔
+      Ordered (needs tests) t ∧ (expose = true → Separated (needs tests) t) := by
+    constructor
+    · exact fun h => ⟨fun _ _ dep => (h _ dep).1,fun ex _ _ dep => (h _ dep).2 ex⟩
+    · exact fun ⟨h,s⟩ ⟨x,y⟩ dep => ⟨h dep,fun ex => s ex dep⟩
+  have ok : Strict (comparisons ids.toFinset t) t := fun _ h => (mem_filter.mp h).2
+  have arc : (∀ e ∈ compile tests D expose (comparisons ids.toFinset t), t e.src + e.lag ≤ t e.dst) ↔
+      Ordered (needs tests) t ∧ (expose = true → Separated (needs tests) t) ∧
+      (∀ e ∈ tests, e.rightOnly = false → t e.left + D e ≤ t e.right) := by
+    change Respects (compile tests D expose (comparisons ids.toFinset t)) t ↔ _
+    rw [compiled_iff, and_iff_left ok]
+  have neg (b : Bool) : (!b) = false ↔ b = true := by cases b <;> decide
+  simp only [faults, List.isEmpty_iff, List.append_eq_nil_iff, List.map_eq_nil_iff,
+    List.filter_eq_nil_iff, Bool.not_eq_true, neg,
+    decide_eq_true_eq, occupancy_eq nodup, checkSchedule, Bool.and_eq_true,
+    endpoints, List.all_eq_true, arc, List.mem_toFinset, ord, and_assoc]
+
+theorem faults_iff (nodup : ids.Nodup) (scope : Scoped tests ids.toFinset) :
+    (faults tests ids D expose k r due t).isEmpty = true ↔
+      Plan tests ids.toFinset D expose k r due t := by
+  rw [faults_eq nodup, schedule_iff scope]
+
+/-- Meaning of each individual diagnostic. Precedence points from the
+prerequisite to its dependent site, in the opposite direction to needs. -/
+def Fault.applies (tests : List (Test V)) (U : Finset V) (D : Test V → ℕ) (expose : Bool)
+    (k : ℕ) (r due t : V → ℕ) : Fault V → Prop
+  | .endpoint e => e ∈ tests ∧ (e.before = false ∨ e.after = false)
+  | .capacity i n => (batch U t i).card = n ∧ k < n
+  | .window v => v ∈ U ∧ (t v < r v ∨ due v < t v)
+  | .precedence x y => (y,x) ∈ needs tests ∧
+      (t y < t x ∨ expose = true ∧ y ≠ x ∧ t y ≤ t x)
+  | .delay e => e ∈ tests ∧ e.rightOnly = false ∧ t e.right < t e.left + D e
+
+theorem mem_faults (nodup : ids.Nodup) (f : Fault V) :
+    f ∈ faults tests ids D expose k r due t ↔
+      Fault.applies tests ids.toFinset D expose k r due t f := by
+  cases f <;> simp [faults, Fault.applies, occupancy_eq nodup]
+  case capacity i n =>
+    constructor
+    · rintro ⟨v,⟨_,over⟩,rfl,rfl⟩
+      exact ⟨rfl,over⟩
+    · rintro ⟨rfl,over⟩
+      obtain ⟨v,hv⟩ := card_pos.mp (lt_of_le_of_lt (Nat.zero_le _) over)
+      obtain ⟨mem,eq⟩ := mem_filter.mp hv
+      exact ⟨v,⟨List.mem_toFinset.mp mem, by rwa [eq]⟩,eq,by rw [eq]⟩
+
+#print axioms faults_iff
+#print axioms mem_faults
 #print axioms optimal_iff
 #print axioms search_iff
 #print axioms schedule_iff

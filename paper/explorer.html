@@ -130,6 +130,17 @@ code{font: .82rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wr
 .code{padding:11px 13px;background:#eef3f4;border-radius:8px;margin-top:.5rem;white-space:pre-wrap}
 footer{margin:18px 0 34px;border-top:1px solid var(--line);padding-top:13px;font-size:.82rem;color:var(--muted)}
 noscript{padding:3rem}
+.import-control{font-size:.9rem;min-height:37px;flex-shrink:0}
+#importError{margin:0 0 14px;padding:9px 12px;background:var(--alert);color:var(--amber);border-radius:7px;font-size:.9rem}
+#comparison{padding:12px 14px;margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+#comparison .row{gap:6px}
+#comparison button{font-size:.8rem;padding:.28rem .6rem;min-height:32px}
+#comparison p{font-size:.85rem;margin-top:.4rem}
+#comparison[data-result="invalid"] #compareStatus{color:var(--amber)}
+#comparison[data-result="optimal"] #compareStatus{color:var(--green)}
+#compareStatus{font-weight:650}
+#compareDates,#idsNote{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media print{.import-control,#restore,#importError{display:none}}
 [hidden]{display:none!important}
 @media(max-width:1000px){
 .shell{padding:0 16px}.layout{gap:13px}.box{padding:16px}
@@ -168,7 +179,10 @@ header .shell{min-height:53px}.intro p{font-size:.87rem}.box{padding:14px}.contr
   <div><h1 data-en="When can every site switch?">全拠点をいつ切り替えられるか</h1>
    <p data-en="Explore the BGPsec examples. Change a feed, a signature profile or a deadline to recompute the earliest plan.">BGPsecの合成例です。接続・署名方式・期限を変えると、最短の計画を再計算します。</p>
   </div>
+  <button id="openPlan" class="import-control" data-en="Open saved JSON">保存したJSONを開く</button>
+  <input hidden id="planFile" type="file" accept=".json,application/json">
  </div>
+ <p id="importError" role="alert" hidden></p>
  <div class="presets" role="group" aria-label="Examples">
   <span data-en="Examples">例を選ぶ</span>
   <button data-preset="star" data-en="Three senders">3送信者が集中</button>
@@ -186,6 +200,7 @@ header .shell{min-height:53px}.intro p{font-size:.87rem}.box{padding:14px}.contr
       <option value="3" data-en="3 sites">3拠点</option><option value="4" selected data-en="4 sites">4拠点</option>
      </select>
     </div>
+    <p id="idsNote" class="hint" hidden></p>
     <div class="matrix-zone">
       <svg id="diagram" viewBox="0 0 232 194" role="img" aria-label="Feeds"></svg>
       <table class="matrix" id="adj" aria-label="Sender rows and receiver columns"></table>
@@ -236,6 +251,12 @@ header .shell{min-height:53px}.intro p{font-size:.87rem}.box{padding:14px}.contr
       <div class="big" id="headline"></div><p id="reason"></p>
     </div>
     <div id="ticks" class="timeline"></div>
+    <div id="comparison" hidden>
+     <div class="row wrap"><h3 data-en="Saved times under current conditions">保存した時刻と今の条件</h3><button id="restore" data-en="Restore file settings">読込時の条件に戻す</button></div>
+     <p id="compareDates"></p>
+     <p id="compareStatus" role="status"></p>
+     <p class="hint" data-en="The browser checks the saved times locally. Saving exports the earliest plan above. Use Lean for independent verification.">保存時刻は端末内で照合します。保存ボタンは上の最短案を書き出します。独立した検査にはLeanを使えます。</p>
+    </div>
     <p id="caution"></p>
     <div class="export"><button class="primary" id="download" data-en="Save plan for Lean">Lean検査用JSONを保存</button><button id="csv" data-en="Save comparison CSV">比較CSVを保存</button></div>
     <p class="help sub" id="saveHint"></p>
@@ -395,13 +416,77 @@ function coverage(p) {
   });
   return {byLoss,rows};
 }
+// A plan file contains the constraints consumed by Lean. The optional editor
+// hints preserve which controls were left blank, even when H clips local bounds.
+function viewDefaults(doc) {
+  const deadline=Math.max(...doc.sites.map(v=>v.latest));
+  const delay=doc.feeds[0]?.delay??0;
+  return {deadline,delay,
+    latest:doc.sites.map(v=>v.latest===deadline?null:v.latest),
+    delays:doc.feeds.map(f=>f.delay===delay?null:f.delay)};
+}
+function domain(x,hi,lo=0) {return Number.isSafeInteger(x)&&x>=lo&&x<=hi}
+function validView(doc,v) {
+  return v&&domain(v.deadline,1e7)&&domain(v.delay,1e6)&&
+    Array.isArray(v.latest)&&v.latest.length===doc.sites.length&&
+    v.latest.every((x,i)=>(x===null||domain(x,1e7))&&Math.min(x??Infinity,v.deadline)===doc.sites[i].latest)&&
+    Array.isArray(v.delays)&&v.delays.length===doc.feeds.length&&
+    v.delays.every((x,i)=>(x===null||domain(x,1e6))&&(x??v.delay)===doc.feeds[i].delay);
+}
 function toPlan(p,score) {
   if(!score||score.last>p.deadline) throw new Error("No admissible schedule");
-  return {format:"pqc-network-proofs/1",profile:p.profile,hops:p.hops,extra:p.extra,extended:p.limit===65535,
+  const key=i=>p.ids?.[i]??64496+i;
+  const doc={format:"pqc-network-proofs/1",profile:p.profile,hops:p.hops,extra:p.extra,extended:p.limit===65535,
     policy:p.policy,visibility:p.visibility,capacity:p.k,
-    ...(p.policy==="bridge-first"?{pairedSenders:range(p.n).filter(i=>p.pairMask&(1<<i)).map(i=>64496+i)}:{}),
-    sites:score.times.map((t,i)=>({id:64496+i,earliest:p.r[i],latest:Math.min(p.due[i],p.deadline),switchAt:t})),
-    feeds:p.feeds.map(([x,y,d])=>({source:64496+x,receiver:64496+y,delay:d}))};
+    ...(p.policy==="bridge-first"?{pairedSenders:range(p.n).filter(i=>p.pairMask&(1<<i)).map(key)}:{}),
+    sites:score.times.map((t,i)=>({id:key(i),earliest:p.r[i],latest:Math.min(p.due[i],p.deadline),switchAt:t})),
+    feeds:p.feeds.map(([x,y,d])=>({source:key(x),receiver:key(y),delay:d}))};
+  if(p.overrides) {
+    const editor={deadline:p.deadline,delay:p.delay,
+      latest:p.due.map(v=>Number.isFinite(v)?v:null),delays:p.overrides};
+    if(JSON.stringify(editor)!==JSON.stringify(viewDefaults(doc))) doc.editor=editor;
+  }
+  return doc;
+}
+function loadable(doc) {
+  if(doc?.format!=="pqc-network-proofs/1"||typeof doc.profile!=="string"||
+     !Object.prototype.hasOwnProperty.call(profiles,doc.profile)||
+     typeof doc.extended!=="boolean"||!["paired","sender-first","bridge-first"].includes(doc.policy)||
+     !["atomic","partial"].includes(doc.visibility)) throw Error("format");
+  if(!Array.isArray(doc.sites)||![3,4].includes(doc.sites.length)) throw Error("scope");
+  const n=doc.sites.length, ids=doc.sites.map(v=>v?.id);
+  if(new Set(ids).size!==n||ids.some(x=>!domain(x,4294967294,1))) throw Error("sites");
+  if(!domain(doc.hops,65535,1)||!domain(doc.extra,1e6)||!domain(doc.capacity,n,1)||
+     doc.sites.some(v=>!domain(v.earliest,1e7)||!domain(v.latest,1e7)||!domain(v.switchAt,1e7)))
+    throw Error("limits");
+  if(!Array.isArray(doc.feeds)||doc.feeds.length>n*(n-1)) throw Error("feeds");
+  const seen=new Set();
+  for(const f of doc.feeds) {
+    const x=ids.indexOf(f?.source),y=ids.indexOf(f?.receiver),key=x*4+y;
+    if(x<0||y<0||x===y||seen.has(key)||!domain(f.delay,1e6)) throw Error("feeds");
+    seen.add(key);
+  }
+  if(doc.pairedSenders!=null&&(doc.policy!=="bridge-first"||!Array.isArray(doc.pairedSenders)||
+     !doc.pairedSenders.every(x=>ids.includes(x))||new Set(doc.pairedSenders).size!==doc.pairedSenders.length))
+    throw Error("senders");
+  const view=validView(doc,doc.editor)?doc.editor:viewDefaults(doc);
+  return {doc,ids,view,times:doc.sites.map(v=>v.switchAt)};
+}
+// Assess precisely the submitted indices, independently of the search for
+// earlier solutions. A rejected schedule can still have a feasible replacement.
+function assess(p,times){
+  const s=sizesFor(p);
+  if(p.feeds.length&&(!s.ok||!s.after)) return {why:"length"};
+  for(const [i,t] of times.entries()) {
+    const last=Math.min(p.due[i],p.deadline);
+    if(t<p.r[i]||t>last) return {why:"window",i,lo:p.r[i],hi:last};
+    const used=times.filter(a=>a===t).length;
+    if(used>p.k) return {why:"capacity",t,used};
+  }
+  for(const [x,y,w] of lowerBounds(p,s)){
+    if(times[x]+w>times[y]) return {why:"feed",x,y,gap:times[x]+w-times[y]};
+  }
+  return {why:"pass",last:Math.max(...times)};
 }
 const byId=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString("en-US"), site=i=>"ABCD"[i], pair=(x,y)=>site(x)+" → "+site(y);
@@ -409,6 +494,81 @@ let en=location.hash==="#en"||new URLSearchParams(location.search).get('lang')==
 const tr=(ja,english)=>en?english:ja;
 const ui=[...document.querySelectorAll("[data-en]")].map(el=>[el,el.textContent]);
 let active="star", links=new Map(), win=[], selected=null, pairedSites=15;
+const standardIds=()=>[64496,64497,64498,64499];
+let saved=null,siteIds=standardIds(),fileIssue="";
+function fileMessage(code) {
+  fileIssue=code;
+  const error=byId("importError");
+  error.hidden=!code;
+  if(!code) return;
+  const descriptions={
+    format:tr("検査用JSONを1件選んでください。方式名と切替方針も確認してください。","Choose one plan JSON object with a supported profile and policy."),
+    scope:tr("画面は3～4拠点用です。他の規模にはLeanを使えます。","This grid accepts three or four sites. Use Lean for other sizes."),
+    sites:tr("拠点IDは1～4294967294で重複のない整数にします。","Site IDs must be distinct integers from 1 to 4294967294."),
+    limits:tr("時刻・長さ・同時切替上限が画面の入力範囲を外れています。","Times, lengths or capacity fall outside the editor ranges."),
+    feeds:tr("接続先・重複・遅延を確認してください。自分自身への接続にはLeanを使えます。","Check for missing sites, duplicate feeds or invalid delays. Use Lean for self feeds."),
+    senders:tr("併記拠点のIDと切替方針を確認してください。","Check the pairing permissions and site IDs."),
+    size:tr("画面で読み込めるのは64 KiBまでです。","The file exceeds the editor limit of 64 KiB.")
+  };
+  error.textContent=(descriptions[code]||tr("JSONを読めませんでした。","Could not read this JSON file."))+
+    tr("現在の入力はそのままです。"," Current inputs are unchanged.");
+}
+function restorePlan(snapshot){
+  const {doc,ids,view}=snapshot;
+  saved=snapshot;fileMessage("");active="";
+  siteIds=ids.slice();
+  if(ids.length===3) siteIds.push(standardIds().find(x=>!ids.includes(x)));
+  pairedSites=doc.pairedSenders==null?15:
+    ids.reduce((m,id,i)=>doc.pairedSenders.includes(id)?m|(1<<i):m,0);
+  for(const key of ["hops","extra","policy","profile","visibility"]) byId(key).value=String(doc[key]);
+  byId("limit").value=doc.extended?"65535":"4096";
+  byId("n").value=String(ids.length);
+  byId("deadline").value=String(view.deadline);
+  byId("delay").value=String(view.delay);
+  links=new Map(doc.feeds.map((f,i)=>[4*ids.indexOf(f.source)+ids.indexOf(f.receiver),String(view.delays[i]??"")]));
+  win=range(4).map(i=>[String(doc.sites[i]?.earliest??0),String(view.latest[i]??"")]);
+  build(doc.capacity);
+}
+function renderSaved(p,chosen) {
+  const box=byId("comparison"),note=byId("idsNote");
+  box.hidden=note.hidden=!saved;
+  if(!saved)return;
+  note.textContent="ID   "+p.ids.map((v,i)=>site(i)+" = "+v).join("   ·   ");
+  byId("compareDates").textContent=saved.times.map((t,i)=>site(i)+" = "+fmt(t)).join("   ·   ");
+  let text,status="pending";
+  if(p.n!==saved.ids.length) text=tr("保存時と拠点数が異なるため比較を保留します。","The site count has changed. Comparison is paused.");
+  else if(!chosen) text=tr("入力欄を修正すると比較を再開します。","Correct the highlighted field to resume the comparison.");
+  else{
+    const r=assess(p,saved.times);
+    status="invalid";
+    if(r.why==="pass"){
+      const gap=r.last-chosen.current.last;
+      status=gap?"slower":"optimal";
+      text=gap?tr("保存案も成立します。最終切替を "+fmt(gap)+" 刻み早められます。","The saved times work. The last switch can be "+fmt(gap)+" ticks earlier."):
+        tr("保存した時刻で成立し、最終切替も最短です。","The saved times work and finish as early as possible.");
+    }else {
+      text=tr("保存時刻では成立しません。","The saved times fail. ");
+      if(r.why==="length")text+=tr("広告長が上限を超えます。","An endpoint exceeds the message limit.");
+      if(r.why==="window")text+=tr(site(r.i)+" の許容時刻は "+fmt(r.lo)+" 以上、"+fmt(r.hi)+" 以下です。",site(r.i)+" needs an index of at least "+fmt(r.lo)+" and at most "+fmt(r.hi)+".");
+      if(r.why==="capacity")text+=tr("時刻 "+fmt(r.t)+" に "+r.used+" 拠点が集中し、上限の "+p.k+" 拠点を超えます。",r.used+" switches at index "+fmt(r.t)+" exceed the limit of "+p.k+".");
+      if(r.why==="feed")text+=tr(site(r.x)+" から "+site(r.y)+" までの間隔が "+fmt(r.gap)+" 刻み足りません。","The timing constraint from "+site(r.x)+" to "+site(r.y)+" is short by "+fmt(r.gap)+" ticks.");
+    }
+  }
+  box.dataset.result=status;
+  byId("compareStatus").textContent=text;
+}
+byId("openPlan").addEventListener("click",()=>byId("planFile").click());
+byId("planFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];
+  e.target.value="";
+  if(!file)return;
+  if(file.size>65536) {fileMessage("size");return}
+  let snapshot;
+  try{snapshot=loadable(JSON.parse(await file.text()))}
+  catch(error){fileMessage(error instanceof SyntaxError?"read":error.message);return}
+  restorePlan(snapshot);
+});
+byId("restore").addEventListener("click",()=>{if(saved)restorePlan(saved)});
 const presets={
   star:{n:4,edges:[[0,3],[1,3],[2,3]],k:2,delay:2,deadline:3},
   overlap:{n:3,edges:[[0,1],[1,2]],policy:"paired",visibility:"atomic",k:3,delay:0,deadline:2},
@@ -419,6 +579,7 @@ const presets={
 };
 const defaults={profile:"SLH-DSA-SHA2-128s",extra:2000,limit:65535,hops:8,policy:"sender-first",visibility:"partial"};
 function preset(name) {
+  saved=null;siteIds=standardIds();fileMessage("");
   active=name;
   pairedSites=name==="provision"?1:15;
   const spec={...defaults,...presets[name]};
@@ -440,6 +601,7 @@ function options(k) {
 }
 function translate(lang) {
   en=lang==="en";
+  fileMessage(fileIssue);
   document.documentElement.lang=lang;
   document.title=tr("BGPsecの切替計画","BGPsec migration planner")+" · PQC Network Proofs";
   for (const [el,ja] of ui) el.textContent=tr(ja,el.dataset.en);
@@ -498,7 +660,9 @@ function build(k) {
 function config() {
   const n=+byId("n").value, delay=+byId("delay").value;
   return {
-    n,limit:+byId("limit").value,hops:+byId("hops").value,extra:+byId("extra").value,
+    n,ids:siteIds.slice(0,n),
+    overrides:[...links.keys()].sort((a,b)=>a-b).map(id=>links.get(id)===""?null:+links.get(id)),
+    limit:+byId("limit").value,hops:+byId("hops").value,extra:+byId("extra").value,
     profile:byId("profile").value,policy:byId("policy").value,visibility:byId("visibility").value,
     k:+byId("k").value,deadline:+byId("deadline").value,delay,pairMask:pairedSites&((1<<n)-1),
     feeds:[...links.keys()].sort((a,b)=>a-b).map(id=>[Math.floor(id/4),id%4,links.get(id)===""?delay:+links.get(id)]),
@@ -576,6 +740,7 @@ function update() {
   const current=plan?.scores[p.k-1];
   const pass=!!current&&current.last<=p.deadline;
   selected=disabled?null:{p,plan,current,pass};
+  renderSaved(p,selected);
   renderPairing(p,plan);
   byId("resultBox").classList.toggle("blocked",!pass);
   byId("download").disabled=!pass;
@@ -669,7 +834,7 @@ byId("csv").addEventListener("click",()=>{
 });
 document.querySelector("main").addEventListener("input",e=>{
   const input=e.target;
-  if(!["INPUT","SELECT"].includes(input.tagName)) return;
+  if(!["INPUT","SELECT"].includes(input.tagName)||input.type==="file") return;
   active="";
   if(input.dataset.edge!==undefined) links.set(+input.dataset.edge,input.value);
   if(input.dataset.site!==undefined) win[+input.dataset.site][+input.dataset.field]=input.value;
