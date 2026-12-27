@@ -15,6 +15,13 @@ import NetworkPQC.DNSSEC.Main
 import NetworkPQC.TLS.Main
 import NetworkPQC.QUIC.Examples
 import NetworkPQC.IKEv2.Main
+import NetworkPQC.Migration.Budget
+import NetworkPQC.Examples.Waves
+import NetworkPQC.Examples.Transit
+import NetworkPQC.Examples.Certified
+import NetworkPQC.BGP.Sessions.Main
+import NetworkPQC.TLS.Resumption.Main
+import NetworkPQC.SSH.Main
 
 /-!
 # NetworkPQC
@@ -34,4 +41,12 @@ distinguish observed PQ use, enforced admission and signing placement.
 'NetworkPQC.QUIC.minimum_input_iff' characterizes the exact per-path byte budget.
 'NetworkPQC.QUIC.offer_iff' links that budget to the TLS server flight.
 'NetworkPQC.IKEv2.strict_safe' covers initial SA key and authentication requirements.
+'NetworkPQC.BGP.Sessions.Book.release_protected_iff' uses directed sessions and address families.
+'NetworkPQC.Migration.checkpoint_iff' characterizes minimum atomic batches and early adoption.
+'NetworkPQC.Migration.Certificate.verified' certifies an independently computed rollout.
+'NetworkPQC.BGP.Waves.window_minimum' links batch size to fixed BGPsec advertisements.
+'NetworkPQC.BGP.Waves.checked_rollout_iff' connects the certificate to BGPsec safety.
+'NetworkPQC.BGP.Waves.Feed.hold_budget_iff' characterizes send holds under uncertain timing.
+'NetworkPQC.TLS.Resumption.migration_iff' traces resumed connections back to a full handshake.
+'NetworkPQC.SSH.Fleet.minimum_service_iff' gives the SSH upgrade cost for all client/server pairs.
 -/

@@ -9,15 +9,19 @@ Lean 4 proofs for the migration of network protocols to post-quantum cryptograph
 | [プロトコル共通のモデル](NetworkPQC/Core) | 方式の切替、認証情報の更新、複数ノードの状態遷移、処理負荷 |
 | [実装率・使用率・必須率](docs/adoption.md) | 量子計算機を持つ攻撃者を想定した受理の安全性、保護経路を確保できる割合、部分導入で悪化する条件 |
 | [必要台数と配置](docs/thresholds.md) | 経路を維持できる最小配置、同時停止の許容数、投票型の承認に必要な参加者数 |
+| [最小同時切替台数](docs/migration-waves.md) | 設定変更の順序、対象までに必要な台数、配送遅延による併記・保留の最小期間 |
 | [BGPsec・RPKI](docs/model.md) | 経路の署名生成、受信、選択、起点の権限と経路の由来 |
+| [BGPsecの接続別移行](docs/bgp-sessions.md) | 送受信の方向とIPv4・IPv6の違い、従来署名を外せる最小変更件数 |
 | [DNSSEC](docs/dnssec.md) | 信頼点からの委任、署名サイトの位置、キャッシュの再検証、応答サイズとTCPによる再試行 |
 | [TLS 1.3](docs/tls.md) | 同じ接続でハイブリッド鍵交換とサーバー認証を満たす件数、受理条件の強化で失う接続数 |
+| [TLS 1.3の再開](docs/tls-resumption.md) | 元の認証を引き継ぐ条件、チケットの再発行、0-RTTの重複受理 |
 | [QUIC](docs/quic.md) | 経路ごとのアドレス検証前の送信上限、追加で受信すべき最小バイト数、TLSの選択との関係 |
 | [IKEv2](docs/ikev2.md) | 初期IKE SAでの追加鍵交換の完了、相手認証との関係、必要な往復数 |
+| [SSH](docs/ssh.md) | 方式の選択順、ホスト鍵の認証、再鍵交換の方向、全組を接続できる最小追加対応数 |
 
-[5プロトコルの比較](docs/architectures.md)には、それぞれが保証する性質、条件、対象外の範囲をまとめました。BGPsecでは実験用の署名形式とバイト列まで検証します。他の4つでは、PQC移行の判断に関わる部分に絞って状態や集合をモデル化しました。
+[6プロトコルの比較](docs/architectures.md)には、それぞれが保証する性質、条件、対象外の範囲をまとめました。BGPsecでは実験用の署名形式とバイト列まで検証します。他の5つでは、PQC移行の判断に関わる部分に絞って状態や集合をモデル化しました。
 
-[再現手順](docs/reproduction.md)でビルドすると、[5プロトコルの合成例](examples/Protocols.lean)を一度に実行できます。
+[再現手順](docs/reproduction.md)でビルドすると、[6プロトコルの合成例](examples/Protocols.lean)を一度に実行できます。
 
 ```sh
 lake env lean --run examples/Protocols.lean
@@ -72,6 +76,21 @@ lake env lean --run Tools/Plan.lean routes 4 1,2 3,4
 lake env lean --run Tools/Plan.lean reserve 5 1 '1|2|3' '2|3|4'
 lake env lean --run Tools/Plan.lean separate 100 10 3 2
 lake env lean --run Tools/Plan.lean help
+```
+
+## 何台を同時に切り替える必要があるか
+
+同時に変更しなければならない最小台数は、端点の混在可否から作る依存グラフの**最大の強連結成分の大きさ**です。開始・完了状態が有効で、各台を1回だけ変更し、同じ回の設定を一括で反映できる場合の結果です。反映途中の任意の状態も許容するには、相互依存する異なるノードがないことが必要です。
+
+5 ASの[合成例](NetworkPQC/Examples/Waves.lean)では、従来署名で1,702 B、PQC署名で4,050 B、併記で4,147 Bの広告を使います。上限4,096 Bの接続が2本続くと、先頭3台が相互に依存します。先頭から1本、2本と受信上限を拡張すると、最小同時切替台数は **3台 → 2台 → 1台** と変わります。
+
+[計画と安全性を結ぶ定理](NetworkPQC/BGP/Certified.lean)は、検査済みの切替順で全広告が受理され、切替後の由来の保証を維持できる条件を示します。[5 ASの具体的な計画](NetworkPQC/Examples/Certified.lean)は、依存関係の証拠と最初の3台の切替をLeanカーネルで検査します。
+
+[比較ページ](docs/waves-lab.html)を保存して開くと、接続ごとの上限・併記の可否・切替対象を変えられます。[判定条件と証明](docs/migration-waves.md)では、切替前に送った広告が切替後に届く場合も扱います。[接続台帳の検査](docs/bgp-sessions.md)では、IPv4とIPv6で方針が異なる場合に、従来署名を外すための変更先を計算します。
+
+```sh
+lake env lean --run Tools/Waves.lean examples/waves.json
+lake env lean --run Tools/Waves.lean --guard 10 13 1 4 examples/waves.json
 ```
 
 ## BGPsecの移行方針
@@ -134,6 +153,7 @@ python3 scripts/check.py --interop
 3. [移行手順と具体例](docs/rollout.md)で、部分導入、失効、容量不足、撤回後の再送を確認します。
 4. [必要台数と同時離脱数](docs/thresholds.md)で、BGPsecと投票型の承認の違いを調べます。
 5. [3つの導入割合と経路保護](docs/adoption.md)で、同じ導入率でも安全性や可用性が変わる原因を調べます。
-6. [他のネットワークアーキテクチャへの拡張](docs/architectures.md)で、再利用できる定理と新たに必要な前提を確認します。
+6. [接続単位の移行](docs/bgp-sessions.md)と[最小同時切替台数](docs/migration-waves.md)で、変更する場所と順序を検討します。
+7. [他のネットワークアーキテクチャへの拡張](docs/architectures.md)で、再利用できる定理と新たに必要な前提を確認します。
 
 [共通部分](NetworkPQC/Core)は経路プロトコルに依存しません。[BGP固有の実装](NetworkPQC/BGP)は、IPv4・IPv6ユニキャストの外部BGP（eBGP）を扱います。実験用の署名方式識別子とコンテキストを使っています。実運用の標準プロファイル、実ルーターのパーサーとの等価性、インターネット全体の収束性、転送経路、署名の鮮度、量子攻撃者に対するML-DSAそのものの安全性は証明範囲外です。

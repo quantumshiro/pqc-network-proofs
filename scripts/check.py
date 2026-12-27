@@ -33,7 +33,9 @@ def main():
         raise SystemExit("Not imported or no declarations in " + ", ".join(sorted(missing)))
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "Tools/Plan.lean", "--test")
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "Tools/Adoption.lean", "--test")
+    run("lake", "env", "lean", "-DwarningAsError=true", "--run", "Tools/Waves.lean", "--test")
     run("lake", "env", "lean", "-DwarningAsError=true", "--run", "examples/Protocols.lean")
+    run(sys.executable, "scripts/verify_waves.py")
     if not args.skip_replay:
         # Limit parallel kernel instances on small machines.
         env = os.environ.copy()

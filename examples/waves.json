@@ -1,0 +1,102 @@
+[
+  {
+    "name": "5 ASでの切替を1台ずつ実施",
+    "nodes": [64496, 64497, 64498, 64499, 64500],
+    "targets": [64498],
+    "frozen": [],
+    "maxBatch": 1,
+    "maxEarly": 3,
+    "feeds": [
+      {"source": 64496, "receiver": 64497, "hops": 1, "suite": 44, "extra": 1550, "extended": false, "dual": true},
+      {"source": 64497, "receiver": 64498, "hops": 1, "suite": 44, "extra": 1550, "extended": false, "dual": true},
+      {"source": 64498, "receiver": 64499, "hops": 1, "suite": 44, "extra": 0, "extended": false, "dual": true},
+      {"source": 64499, "receiver": 64500, "hops": 1, "suite": 44, "extra": 0, "extended": false, "dual": true}
+    ],
+    "checks": []
+  },
+  {
+    "name": "3台を一括反映",
+    "nodes": [64496, 64497, 64498, 64499, 64500],
+    "targets": [64498],
+    "frozen": [],
+    "maxBatch": 3,
+    "maxEarly": 3,
+    "feeds": [
+      {"source": 64496, "receiver": 64497, "hops": 1, "suite": 44, "extra": 1550, "extended": false, "dual": true},
+      {"source": 64497, "receiver": 64498, "hops": 1, "suite": 44, "extra": 1550, "extended": false, "dual": true},
+      {"source": 64498, "receiver": 64499, "hops": 1, "suite": 44, "extra": 0, "extended": false, "dual": true},
+      {"source": 64499, "receiver": 64500, "hops": 1, "suite": 44, "extra": 0, "extended": false, "dual": true}
+    ],
+    "checks": []
+  },
+  {
+    "name": "先頭の接続だけ拡張し、64496は保留",
+    "nodes": [64496, 64497, 64498, 64499, 64500],
+    "targets": [64498],
+    "frozen": [64496],
+    "maxBatch": 2,
+    "maxEarly": 2,
+    "feeds": [
+      {"source": 64496, "receiver": 64497, "hops": 1, "suite": 44, "extra": 1550, "extended": true, "dual": true},
+      {"source": 64497, "receiver": 64498, "hops": 1, "suite": 44, "extra": 1550, "extended": false, "dual": true},
+      {"source": 64498, "receiver": 64499, "hops": 1, "suite": 44, "extra": 0, "extended": false, "dual": true},
+      {"source": 64499, "receiver": 64500, "hops": 1, "suite": 44, "extra": 0, "extended": false, "dual": true}
+    ],
+    "checks": []
+  },
+  {
+    "name": "先頭の2接続を拡張し、64496と64497は保留",
+    "nodes": [64496, 64497, 64498, 64499, 64500],
+    "targets": [64498],
+    "frozen": [64496, 64497],
+    "maxBatch": 1,
+    "maxEarly": 1,
+    "feeds": [
+      {"source": 64496, "receiver": 64497, "hops": 1, "suite": 44, "extra": 1550, "extended": true, "dual": true},
+      {"source": 64497, "receiver": 64498, "hops": 1, "suite": 44, "extra": 1550, "extended": true, "dual": true},
+      {"source": 64498, "receiver": 64499, "hops": 1, "suite": 44, "extra": 0, "extended": false, "dual": true},
+      {"source": 64499, "receiver": 64500, "hops": 1, "suite": 44, "extra": 0, "extended": false, "dual": true}
+    ],
+    "checks": []
+  },
+  {
+    "name": "未拡張で64496は保留",
+    "nodes": [64496, 64497, 64498, 64499, 64500],
+    "targets": [64498],
+    "frozen": [64496],
+    "maxBatch": 3,
+    "maxEarly": 3,
+    "feeds": [
+      {"source": 64496, "receiver": 64497, "hops": 1, "suite": 44, "extra": 1550, "extended": false, "dual": true},
+      {"source": 64497, "receiver": 64498, "hops": 1, "suite": 44, "extra": 1550, "extended": false, "dual": true},
+      {"source": 64498, "receiver": 64499, "hops": 1, "suite": 44, "extra": 0, "extended": false, "dual": true},
+      {"source": 64499, "receiver": 64500, "hops": 1, "suite": 44, "extra": 0, "extended": false, "dual": true}
+    ],
+    "checks": []
+  },
+  {
+    "name": "片側だけの変更が許される依存関係",
+    "nodes": [10, 20, 30, 40],
+    "targets": [10],
+    "frozen": [40],
+    "maxBatch": 1,
+    "maxEarly": 3,
+    "feeds": [],
+    "checks": [
+      {"left": 10, "right": 20, "before": true, "leftOnly": false, "rightOnly": true, "after": true},
+      {"left": 20, "right": 30, "before": true, "leftOnly": false, "rightOnly": true, "after": true}
+    ]
+  },
+  {
+    "name": "完了状態でのサイズ超過",
+    "nodes": [64496, 64497],
+    "targets": [64497],
+    "frozen": [],
+    "maxBatch": 2,
+    "maxEarly": 2,
+    "feeds": [
+      {"source": 64496, "receiver": 64497, "hops": 1, "suite": 87, "extra": 0, "extended": false, "dual": true}
+    ],
+    "checks": []
+  }
+]

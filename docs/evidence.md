@@ -1,8 +1,8 @@
 # 文献と形式化の対応
 
-調査基準日は2026年12月26日です。対象はBGPsecの経路広告、資源公開鍵基盤（RPKI）、PQCの部分導入、複数署名、ネットワーク上のサイズ制約、分散承認です。プロトコル上の事実はRFCとIANA、署名長と署名入力はNIST規格、実装の定理は固定した依存ソースで照合しました。論文の観測結果、移行案、本モデルの方針を以下で区別します。
+調査基準日は2026年12月27日です。対象はBGPsecの経路広告、資源公開鍵基盤（RPKI）、PQCの部分導入、複数署名、ネットワーク上のサイズ制約、分散承認です。プロトコル上の事実はRFCとIANA、署名長と署名入力はNIST規格、実装の定理は固定した依存ソースで照合しました。論文の観測結果、移行案、本モデルの方針を以下で区別します。
 
-[プロトコルの比較](architectures.md)には5つの主定理と適用範囲をまとめています。追加の文献と規格の該当節は、[DNSSEC](dnssec.md)、[TLS 1.3](tls.md)、[QUIC](quic.md)、[IKEv2](ikev2.md)の解説で、それぞれの証明と対応付けました。
+[プロトコルの比較](architectures.md)には6プロトコルの主定理と適用範囲をまとめています。追加の文献と規格の該当節は、[DNSSEC](dnssec.md)、[TLS 1.3](tls.md)と[再開](tls-resumption.md)、[QUIC](quic.md)、[IKEv2](ikev2.md)、[SSH](ssh.md)の解説で、それぞれの証明と対応付けました。
 
 ## 1. 問題をどう選んだか
 
@@ -46,6 +46,8 @@
 |---|---|
 | [RFC 8205 §2.2](https://www.rfc-editor.org/rfc/rfc8205.html#section-2.2) と [RFC 8207 §7](https://www.rfc-editor.org/rfc/rfc8207.html#section-7) | 送信と受信は別々に交渉する。接続でBGPsecを利用できても従来の広告を受け取り得るため、[実装、使用、必須の各集合](../NetworkPQC/Core/Adoption.lean)を区別した |
 | [RFC 9955 §§1.3.5](https://www.rfc-editor.org/rfc/rfc9955.html#section-1.3.5)、[6.2](https://www.rfc-editor.org/rfc/rfc9955.html#section-6.2) | 送信側で署名を併記しても受信時の検証要件が異なり得る。受信側でPQCを要求するかを独立に記録する根拠とした。BGPsecの独立した2つの署名ブロックに、複合署名の暗号学的性質を仮定していない |
+| Schneider et al. (2023), [Taming the Transient While Reconfiguring BGP](https://nsg.ethz.ch/publications/2023-01-01-taming-the-transient-while-reconfiguring-bgp-20-500-11850-612650/) | BGPの再設定中に観測される状態と操作の前後関係を扱う。[切替順序の証明](migration-waves.md)では、署名を併記できるかによって生じる端点の制約に限定 |
+| Foerster, Mahajan & Wattenhofer (2016), [Consistent Updates in Software Defined Networks](https://www.microsoft.com/en-us/research/publication/consistent-updates-software-defined-networks-dependencies-loop-freedom-blackholes/) | 非同期な変更と整合性の制約を検討する背景。同じ回の任意の部分反映を観測できる場合と、一括反映を区別 |
 | Reuter et al. (2018), [Towards a Rigorous Methodology for Measuring Adoption of RPKI Route Validation and Filtering](https://ccronline.sigcomm.org/2018/towards-a-rigorous-methodology-for-measuring-adoption-of-rpki-route-validation-and-filtering/), ACM CCR | 外部での経路観測はトラフィック制御と起点検証を混同し得る。ローカルの署名記録、検証記録、受信方針を別の証拠とした。対象は起点検証であり、PQCの普及率を測った研究ではない |
 | Qin et al. (2024), [Understanding Route Origin Validation (ROV) Deployment in the Real World and Why MANRS Action 1 Is Not Followed](https://www.ndss-symposium.org/wp-content/uploads/2024-214-paper.pdf), NDSS | 同じASでも接続先や一部インターフェースに限って起点検証を適用し得る。対象の一部だけでPQCを必須にしたASを[混在として集計](adoption.md)する動機とした。PQC移行での頻度は推定しない |
 | Malkhi & Reiter (1998), [Byzantine Quorum Systems](https://doi.org/10.1007/s004460050050), [対応するLean形式化の解説](https://www.cslib.io/cslib-frontier/CslibFrontier/Computability/Distributed/ByzantineQuorum/QuorumSystems.html) | 正しい共通メンバーによる整合性と可用性を分ける考え方を参照。[本プロジェクト](../NetworkPQC/Threshold/Quorum.lean)は既知のPQC必須集合とその内部の追加故障を明示し、任意の2個のしきい値に対して計算する |

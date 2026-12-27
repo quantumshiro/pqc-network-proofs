@@ -31,8 +31,9 @@ python3 scripts/check.py
 1. `lake build` で [ルートモジュール](../NetworkPQC.lean) と依存先をビルドします。プロジェクトでは `autoImplicit = false` と `warningAsError = true` を指定しています。
 2. [`Tests/Audit.lean`](../Tests/Audit.lean) がプロジェクトの公開・非公開・自動生成された宣言の公理依存をたどります。許容するのは `propext`、`Classical.choice`、`Quot.sound` だけです。未証明の穴やネイティブ評価を公理として使った宣言など、ほかの公理への依存があると失敗します。表示される宣言数には自動生成された補題も含まれます。
 3. `NetworkPQC/` 以下のすべてのLeanファイルが監査対象になったかを照合します。新しいモジュールを作成しただけでインポートしていない場合も失敗します。
-4. [配置計算](../Tools/Plan.lean)と[導入率集計](../Tools/Adoption.lean)の正常入力・エラー入力をテストします。導入率の検査には5 IDの266通りの台数の組と、[比較ページ](adoption-lab.html)内の288通りの判定の照合を含みます。[5プロトコルの合成例](../examples/Protocols.lean)も計算し、期待値を照合します。
-5. `lake env leanchecker --verbose NetworkPQC` でプロジェクトのカーネル検査を再実行します。ビルド済みの依存ライブラリ全体の独立再証明や、Leanカーネル自体の検証までは行いません。
+4. [配置計算](../Tools/Plan.lean)と[導入率集計](../Tools/Adoption.lean)の正常入力・エラー入力をテストします。導入率の検査には5 IDの266通りの台数の組と、[比較ページ](adoption-lab.html)内の288通りの判定の照合を含みます。[6プロトコルの合成例](../examples/Protocols.lean)も計算し、期待値を照合します。
+5. [切替計算](../Tools/Waves.lean)では不正な入力と改変した証明書の拒否、[切替比較ページ](waves-lab.html)に埋め込んだ80通りの表と8通りのサイズ条件を確認します。[独立した列挙検査](../scripts/verify_waves.py)では6,963件について、最小台数、必要な集合、上限と保留、反映途中の条件、BGPsecのメッセージ長を照合します。
+6. `lake env leanchecker --verbose NetworkPQC` でプロジェクトのカーネル検査を再実行します。ビルド済みの依存ライブラリ全体の独立再証明や、Leanカーネル自体の検証までは行いません。
 
 変更中は `python3 scripts/check.py --skip-replay` で最後の再検査だけ省けます。最終確認には通常のコマンドを使います。ビルドと監査が成功しても、外部ライブラリの前提が実ネットワークで満たされることや、[数理モデル](model.md)がすべての標準動作を含むことは別途確認が必要です。
 
@@ -75,7 +76,7 @@ Lean側の鍵生成には公開された固定のテスト用シードを使い�
 
 ## 4. 計算と定理の確認
 
-5つのプロトコルの違いは、ビルド後に以下の1コマンドで比較できます。各行の条件と成否は同じ順序です。計算結果が想定と違う場合はエラーになります。
+6つのプロトコルの違いは、ビルド後に以下の1コマンドで比較できます。各行の条件と成否は同じ順序です。計算結果が想定と違う場合はエラーになります。
 
 ```sh
 lake env lean --run examples/Protocols.lean
@@ -84,14 +85,22 @@ lake env lean --run examples/Protocols.lean
 | 合成例 | 変える条件 | 計算結果 |
 |---|---|---|
 | BGPsec | 5 ASで同じ実装・使用・必須率のまま役割を変更 | 受信方針と署名者が両方そろう、署名者が不足、受信方針に例外がある、の3通り |
+| BGPsec | IPv4・IPv6の受信方針と署名停止数 | 同じ必須率で結果が変わる。署名停止を0、1、2か所許す場合は順に2件変更、3件変更、達成不能 |
+| BGPsec | 先頭から0、1、2接続の上限を拡張 | 最小同時切替台数は3、2、1台。切替時刻10〜13、遅延1〜4では時刻6〜11の送信に併記または保留が必要 |
 | DNSSEC | 中間の署名サイト、TCP再試行の可否 | 経路上の署名が欠けると失敗。拡大した応答に対し再試行が可能だと取得できる例も確認 |
 | TLS | サーバー選好と発行者署名 | 局所でPQCを必須にした場合の失敗と、従来の発行者署名だけが残る場合を確認 |
+| TLS再開 | 旧認証から新たなハイブリッド鍵交換。0-RTT記録を管理する独立ゾーン数 | 新しい交換だけでは起点の両保証はそろわない。同じ早期データの受理回数は1回または2回 |
 | QUIC | 検証前に受信したバイト数 | 3,820バイトの合成応答は1,273バイト受信で不足、1,274バイトで上限内 |
 | IKEv2 | 往復数、認証方式、追加交換の完了数 | 1つの追加交換を必須にした例では2往復で不足、3往復で成立。認証条件も別に必要 |
+| SSH | 4クライアントと4サーバーが提示する方式、変更を巻き戻せる台数 | 最初は11/16組が対応。全組には3台の追加対応。指定3接続で巻き戻しを0、1、2台許すと最小1台、3台、達成不能 |
 
-配置やサイズなどの条件を指定する場合は、[導入率の計算](adoption-methods.md)と以下の例を使えます。
+[導入率の計算](adoption-methods.md)、[接続別の検査](bgp-sessions.md)、[切替順序の計算](migration-waves.md)で入力と出力を説明します。大規模テストも合成した入力だけを使います。
 
 ```sh
+lake env lean --run Tools/Waves.lean examples/waves.json
+lake env lean --run Tools/Waves.lean --json examples/waves.json
+lake env lean --run Tools/Waves.lean --guard 10 13 1 4 examples/waves.json
+python3 scripts/verify_waves.py --stress 10000
 lake env lean --run Tools/Plan.lean help
 lake env lean --run Tools/Plan.lean quorum 100 67 5 80
 lake env lean --run Tools/Plan.lean routes 4 1,2 3,4
@@ -144,4 +153,16 @@ import NetworkPQC
 #check NetworkPQC.QUIC.offer_iff
 #check NetworkPQC.IKEv2.strict_safe
 #check NetworkPQC.IKEv2.within_budget_iff
+#check NetworkPQC.SSH.Fleet.minimum_service_iff
+#check NetworkPQC.SSH.Links.checked_budget_iff
+#check NetworkPQC.BGP.Sessions.Book.suggest_protected
+#check NetworkPQC.TLS.Resumption.migration_iff
+#check NetworkPQC.TLS.Resumption.Cohort.guaranteed_iff
+#check NetworkPQC.Migration.checkpoint_iff
+#check NetworkPQC.Migration.Certificate.fits_interleaved_iff
+#check NetworkPQC.BGP.Waves.checked_rollout_iff
+#check NetworkPQC.BGP.Waves.Rollout.target_service
+#check NetworkPQC.Examples.Certified.future
+#check NetworkPQC.BGP.Waves.continuous_minimum
+#check NetworkPQC.BGP.Waves.Feed.hold_budget_iff
 ```

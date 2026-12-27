@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>BGPsecを何台ずつ切り替えられるか | PQC Network Proofs</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#193448;--muted:#496378;--line:#d3dfe5;--accent:#00685d;--good:#e2f4ed;--warn:#8c400b;--warm:#fff1e3}
+body{margin:0;color:var(--ink);background:#f1f5f7;font:15px/1.6 system-ui,-apple-system,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1180px;margin:auto;padding:20px 32px 44px}
+header,.flex{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #c9d7de;padding-bottom:13px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:720;letter-spacing:.035em}
+.brand b{display:grid;place-items:center;background:#16374c;color:white;border-radius:7px;width:35px;height:35px}
+h1{font-size:clamp(23px,3vw,32px);margin:19px 0 6px;line-height:1.4}
+h2{margin:0 0 8px;font-size:18px}p{margin:3px 0}
+small,.note,summary{color:var(--muted);font-size:13px}small{display:block}
+button,input,select,summary{cursor:pointer;accent-color:var(--accent)}
+button,select{border:1px solid #b3c5cf;background:#fff;color:inherit;font:inherit;border-radius:6px;min-height:36px;padding:5px 10px}
+button:hover,select:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid #0a729f;outline-offset:3px}
+button[aria-pressed=true],#save{background:#134b67;color:white;border-color:#134b67}
+#presets{display:flex;gap:7px;flex-wrap:wrap;font-size:14px;margin:16px 0}
+.box{background:white;border:1px solid var(--line);box-shadow:0 2px 4px #12344a05;border-radius:12px;padding:18px 20px;min-width:0}
+section{margin:12px 0}.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:12px}
+.metrics{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px}
+.metric{display:flex;justify-content:space-between;gap:3px;align-items:baseline;flex-wrap:wrap}
+.metric b{font-size:30px;line-height:1.2}
+.meter{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:10px 0}
+.meter span{height:7px;border-radius:3px;background:#e2ebef}
+.meter .fill{background:#18796f}
+.meter .over{background:#ba5b21}
+.ok{background:var(--good);color:var(--accent)}
+.no{background:var(--warm);color:var(--warn)}
+.badge{display:inline-block;text-align:center;min-width:4.2em;padding:2px 7px;border-radius:5px;font-weight:650;font-size:14px}
+#result .flex+ .flex{margin-top:7px}
+#result small{margin-top:8px}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+.controls select{margin-left:4px;font-size:14px}
+table{width:100%;border-collapse:collapse;text-align:center;font-size:14px}
+td,th{border-bottom:1px solid #dfE8ec;padding:8px 2px}
+th:first-child{text-align:left}thead th{font-weight:530;color:#486174;font-size:13px}td label{display:grid;place-items:center;min-height:33px}
+input[type=checkbox]{width:19px;height:19px}#settings p{margin-top:10px}
+#freeze{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+#freeze label{display:flex;align-items:center;gap:2px;font-size:13px;padding:5px 3px 5px 0}
+#freeze .conflict{color:var(--warn);background:var(--warm);border-radius:5px}
+.batch{border-top:1px solid #e0e8ed;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px 0}
+.batch span{font-size:13px;color:var(--muted);width:3em}
+.batch b{font-size:14px;font-weight:600;border-radius:5px;padding:3px 7px;background:#edf2f5}
+.batch.early b{background:var(--good);color:var(--accent)}
+.batch b.target{box-shadow:inset 0 0 0 2px var(--accent)}
+#schedule{margin-top:7px}.boundary{font-size:13px;padding:2px 0 4px;border-bottom:2px solid var(--accent);color:var(--accent)}
+#why{margin-top:10px;border-left:3px solid;padding:9px 13px;font-size:14px}
+#timing .controls{margin:9px 0}#timing input{width:104px;vertical-align:middle}output{display:inline-block;min-width:2ch;text-align:right;font-weight:700}
+#ticks{display:grid;grid-template-columns:repeat(18,1fr);gap:3px;margin:12px 0}
+.tick{display:grid;place-items:center;font-weight:700;min-height:34px;border-radius:4px}
+.old{background:#e6edf3;color:#415b70}
+#legend{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}#legend span{padding:3px 8px;border-radius:5px}
+details{background:#e7eef2;border-radius:10px;font-size:13px;padding:14px 18px}details p{margin:9px 0}summary{font-size:14px;font-weight:650}
+a{color:#174f75}
+@media(max-width:890px){main{padding:15px;max-width:760px}.grid{grid-template-columns:1fr}.metric b{font-size:24px}.metrics{grid-template-columns:1fr 1fr}.metrics .box:last-child{grid-column:1/-1}.box{padding:15px}#timing .controls{justify-content:flex-start}}
+@media(max-width:560px){main{padding:11px}header .note{display:none}.grid,.metrics{gap:9px}.metric{display:block}.metric b{display:block;margin-top:4px}.metrics .box{padding:12px}.box{padding:13px}body{font-size:14px}#ticks{gap:2px}.tick{font-size:11px;min-height:29px}table{font-size:12px}thead th{font-size:12px}.badge{font-size:13px;min-width:3em}td .badge{padding:2px 5px}th small{font-size:11px}#presets button{font-size:13px}.controls select{padding:5px 7px}.batch b{font-size:12px;padding:4px}.batch span{width:2.6em}.batch{gap:4px}}
+</style>
+<main>
+<header><div class="brand"><b>PQ</b>PQC Network Proofs</div><span class="note">BGPsec　/　切替計画の合成例</span></header>
+<h1>何台を同時に切り替える必要があるか</h1>
+<p>5つのASで、従来署名を求める設定からPQC署名を求める設定へ移ります。4本の広告をすべて受理し続ける条件を比較します。</p>
+<nav id="presets" aria-label="比較例"></nav>
+<section class="metrics" aria-live="polite" aria-label="判定結果">
+<div class="box"><div class="metric">最小同時切替台数<b id="width"></b></div><div class="meter" id="peak"></div><small id="capText"></small></div>
+<div class="box"><div class="metric">対象到達までの累計<b id="count"></b></div><div class="meter" id="need"></div><small id="earlyText"></small></div>
+<div class="box" id="result">
+<div class="flex">一括反映を保証できる場合 <span id="atomic" class="badge"></span></div>
+<div class="flex">途中の任意の状態が見える場合 <span id="partial" class="badge"></span></div>
+<small>上限と保留を適用。ここでは配送に時間がかかる影響を除きます。</small>
+</div></section>
+<div class="grid">
+<div class="box" id="settings">
+<h2>接続ごとの署名とサイズ</h2>
+<p class="note">「拡張」で受信上限が4,096 Bから65,535 Bに変わります。「併記」を許可しても、上限を超えると使えません。</p>
+<table><thead><tr><th>送信 → 受信</th><th>拡張</th><th>併記</th><th>併記時</th><th>片側切替</th></tr></thead><tbody id="links"></tbody></table>
+<p class="note">各行は独立した1区間の広告です。従来署名を72 B、ML-DSA-44を2,420 Bとして計算しました。先頭2本には追加属性が1,550 Bあります。</p>
+<div id="why" role="status"></div>
+</div>
+<div class="box">
+<h2>切替の条件と順序</h2>
+<div class="controls">
+<label>対象AS<select id="target"></select></label>
+<label>同時上限<select id="maxBatch"></select></label>
+<label>累計上限<select id="maxEarly"></select></label>
+</div>
+<p class="note" style="margin-top:10px">対象到達まで切替を保留するASを選びます。併記は事前に有効になります。</p>
+<div id="freeze"></div>
+<div class="flex"><strong id="order"></strong><button type="button" id="save">設定をJSONで保存</button></div>
+<div id="schedule"></div>
+<small>同じ行のASを一括で変更します。枠で囲んだASが対象です。保留は対象到達後に解除します。</small>
+</div></div>
+<section class="box" id="timing">
+<div class="flex"><h2>配送中に受信設定が切り替わるとき</h2><span class="note">1接続ずつ、毎刻1件を送信する場合</span></div>
+<p>受信側の切替は時刻10以降、配送には最低1刻みかかるとします。送信前に実際の切替と配送の時刻は分かりません。</p>
+<div class="controls">
+<label>切替の最終時刻 <input id="last" type="range" min="10" max="17" value="13"><output id="lastVal" for="last"></output></label>
+<label>配送遅延の上限 <input id="slow" type="range" min="1" max="10" value="4"><output id="slowVal" for="slow"></output></label>
+<strong id="duration"></strong>
+</div>
+<div id="ticks" aria-hidden="true"></div>
+<div id="legend"><span class="old">従来のみ</span><span class="no">併記または送信保留</span><span class="ok">PQCのみ</span></div>
+<p id="delay" aria-live="polite"></p>
+<small>この欄は送信時刻ごとに方式を選べる別のモデルです。保留件数は経路の停止時間を表しません。</small>
+</section>
+<details><summary>計算範囲と再現方法</summary>
+<p>上段は全員が旧設定の状態から、各ASを1回だけ変更します。両方の単独形式を使用でき、併記を検証できる接続では移行中を通じて併記します。この期間のPQC必須化は受信設定の変更を指します。</p>
+<p>上段の最小台数と切替順はLeanで検査した80通りの表を使います。上限と保留の照合、下段の時刻表示にはJavaScriptを使います。オンライン通信はありません。</p>
+<p>保存したJSONをリポジトリのルートに置き、ビルド後に <code>lake env lean --run Tools/Waves.lean waves.json</code> で上段を再計算できます。下段の再現には <code id="guardCmd"></code> を使います。</p>
+<p>実機の同時反映、RPKIの運用、経路選択や収束は扱いません。<a href="migration-waves.md">仮定と定理</a>　<a href="adoption-lab.html">実装率・使用率・必須率の比較</a></p>
+</details>
+</main>
+<noscript>この比較ページではJavaScriptを使います。</noscript>
+<script type="application/json" id="data">{"plans":[{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498,64499,64500],"waves":[[64496,64497,64498,64499,64500]],"width":5},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498,64499,64500],"waves":[[64496,64497,64498,64499,64500]],"width":5},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498,64499,64500],"waves":[[64496,64497,64498,64499,64500]],"width":5},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498,64499,64500],"waves":[[64496,64497,64498,64499,64500]],"width":5},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498,64499,64500],"waves":[[64496,64497,64498,64499,64500]],"width":5},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496],"waves":[[64496],[64497,64498,64499,64500]],"width":4},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497,64498,64499,64500],"waves":[[64497,64498,64499,64500],[64496]],"width":4},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497,64498,64499,64500],"waves":[[64497,64498,64499,64500],[64496]],"width":4},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497,64498,64499,64500],"waves":[[64497,64498,64499,64500],[64496]],"width":4},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497,64498,64499,64500],"waves":[[64497,64498,64499,64500],[64496]],"width":4},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497],"waves":[[64496,64497],[64498,64499,64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497],"waves":[[64496,64497],[64498,64499,64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498,64499,64500],"waves":[[64498,64499,64500],[64496,64497]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498,64499,64500],"waves":[[64498,64499,64500],[64496,64497]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498,64499,64500],"waves":[[64498,64499,64500],[64496,64497]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496],"waves":[[64496],[64497],[64498,64499,64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497],"waves":[[64497],[64496],[64498,64499,64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498,64499,64500],"waves":[[64498,64499,64500],[64496],[64497]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498,64499,64500],"waves":[[64498,64499,64500],[64496],[64497]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498,64499,64500],"waves":[[64498,64499,64500],[64496],[64497]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498],"waves":[[64496,64497,64498],[64499,64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498],"waves":[[64496,64497,64498],[64499,64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498],"waves":[[64496,64497,64498],[64499,64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64499,64500],"waves":[[64499,64500],[64496,64497,64498]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64499,64500],"waves":[[64499,64500],[64496,64497,64498]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496],"waves":[[64496],[64497,64498],[64499,64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497,64498],"waves":[[64497,64498],[64496],[64499,64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497,64498],"waves":[[64497,64498],[64496],[64499,64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64499,64500],"waves":[[64499,64500],[64496],[64497,64498]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64499,64500],"waves":[[64499,64500],[64496],[64497,64498]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497],"waves":[[64496,64497],[64498],[64499,64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497],"waves":[[64496,64497],[64498],[64499,64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498],"waves":[[64498],[64496,64497],[64499,64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64499,64500],"waves":[[64499,64500],[64496,64497],[64498]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64499,64500],"waves":[[64499,64500],[64496,64497],[64498]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496],"waves":[[64496],[64497],[64498],[64499,64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497],"waves":[[64497],[64496],[64498],[64499,64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498],"waves":[[64498],[64496],[64497],[64499,64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64499,64500],"waves":[[64499,64500],[64496],[64497],[64498]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64499,64500],"waves":[[64499,64500],[64496],[64497],[64498]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498,64499],"waves":[[64496,64497,64498,64499],[64500]],"width":4},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498,64499],"waves":[[64496,64497,64498,64499],[64500]],"width":4},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498,64499],"waves":[[64496,64497,64498,64499],[64500]],"width":4},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498,64499],"waves":[[64496,64497,64498,64499],[64500]],"width":4},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64500],"waves":[[64500],[64496,64497,64498,64499]],"width":4},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496],"waves":[[64496],[64497,64498,64499],[64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497,64498,64499],"waves":[[64497,64498,64499],[64496],[64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497,64498,64499],"waves":[[64497,64498,64499],[64496],[64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497,64498,64499],"waves":[[64497,64498,64499],[64496],[64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64500],"waves":[[64500],[64496],[64497,64498,64499]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497],"waves":[[64496,64497],[64498,64499],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497],"waves":[[64496,64497],[64498,64499],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498,64499],"waves":[[64498,64499],[64496,64497],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498,64499],"waves":[[64498,64499],[64496,64497],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64500],"waves":[[64500],[64496,64497],[64498,64499]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496],"waves":[[64496],[64497],[64498,64499],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497],"waves":[[64497],[64496],[64498,64499],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498,64499],"waves":[[64498,64499],[64496],[64497],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498,64499],"waves":[[64498,64499],[64496],[64497],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64500],"waves":[[64500],[64496],[64497],[64498,64499]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498],"waves":[[64496,64497,64498],[64499],[64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498],"waves":[[64496,64497,64498],[64499],[64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497,64498],"waves":[[64496,64497,64498],[64499],[64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64499],"waves":[[64499],[64496,64497,64498],[64500]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64500],"waves":[[64500],[64496,64497,64498],[64499]],"width":3},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496],"waves":[[64496],[64497,64498],[64499],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497,64498],"waves":[[64497,64498],[64496],[64499],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64497,64498],"waves":[[64497,64498],[64496],[64499],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64499],"waves":[[64499],[64496],[64497,64498],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64500],"waves":[[64500],[64496],[64497,64498],[64499]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497],"waves":[[64496,64497],[64498],[64499],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64496,64497],"waves":[[64496,64497],[64498],[64499],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64498],"waves":[[64498],[64496,64497],[64499],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64499],"waves":[[64499],[64496,64497],[64498],[64500]],"width":2},{"boundary":1,"conflicts":[],"interleaved":false,"possible":true,"required":[64500],"waves":[[64500],[64496,64497],[64498],[64499]],"width":2},{"boundary":1,"conflicts":[],"interleaved":true,"possible":true,"required":[64496],"waves":[[64496],[64497],[64498],[64499],[64500]],"width":1},{"boundary":1,"conflicts":[],"interleaved":true,"possible":true,"required":[64497],"waves":[[64497],[64496],[64498],[64499],[64500]],"width":1},{"boundary":1,"conflicts":[],"interleaved":true,"possible":true,"required":[64498],"waves":[[64498],[64496],[64497],[64499],[64500]],"width":1},{"boundary":1,"conflicts":[],"interleaved":true,"possible":true,"required":[64499],"waves":[[64499],[64496],[64497],[64498],[64500]],"width":1},{"boundary":1,"conflicts":[],"interleaved":true,"possible":true,"required":[64500],"waves":[[64500],[64496],[64497],[64498],[64499]],"width":1}],"sizes":[{"bridge":false,"dual":4147,"limit":4096,"old":1702,"pq":4050,"receiver":64497,"source":64496},{"bridge":false,"dual":4147,"limit":4096,"old":1702,"pq":4050,"receiver":64497,"source":64496},{"bridge":false,"dual":4147,"limit":65535,"old":1702,"pq":4050,"receiver":64497,"source":64496},{"bridge":true,"dual":4147,"limit":65535,"old":1702,"pq":4050,"receiver":64497,"source":64496},{"bridge":false,"dual":2597,"limit":4096,"old":152,"pq":2500,"receiver":64497,"source":64496},{"bridge":true,"dual":2597,"limit":4096,"old":152,"pq":2500,"receiver":64497,"source":64496},{"bridge":false,"dual":2597,"limit":65535,"old":152,"pq":2500,"receiver":64497,"source":64496},{"bridge":true,"dual":2597,"limit":65535,"old":152,"pq":2500,"receiver":64497,"source":64496}]}</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const data = JSON.parse(el("data").textContent);
+const ids = [64496,64497,64498,64499,64500];
+const presets = [
+  ["通常上限",0,15,2,1,3,0],
+  ["3台を一括",0,15,2,3,3,0],
+  ["先頭1本を拡張",1,15,2,2,2,1],
+  ["2本目だけ拡張",2,15,2,2,1,3],
+  ["先頭2本を拡張",3,15,2,1,1,3],
+  ["全接続で併記なし",0,0,2,5,5,0]
+];
+const bit = (mask,i) => !!(mask & (1<<i));
+el("presets").innerHTML = presets.map(([name]) => '<button type="button">'+name+'</button>').join("");
+el("target").innerHTML = ids.map(id => '<option>'+id+'</option>').join("");
+for(const name of ["maxBatch","maxEarly"]) {
+  el(name).innerHTML = [1,2,3,4,5].map(n => '<option value="'+n+'">'+n+'台</option>').join("");
+}
+el("freeze").innerHTML = ids.map((id,i) => '<label><input type="checkbox" id="f'+i+'">'+id+'</label>').join("");
+el("links").innerHTML = ids.slice(0,-1).map((id,i) => {
+  const tag=id+' → '+ids[i+1];
+  const toggle=(prefix,name)=>'<td><label><input id="'+prefix+i+'" type="checkbox" aria-label="'+tag+' '+name+'"></label></td>';
+  return '<tr><th>'+tag+'<small id="limit'+i+'"></small></th>'+toggle("x","拡張")+toggle("d","併記")+
+    '<td id="size'+i+'"></td><td><span id="bridge'+i+'" class="badge"></span></td></tr>';
+}).join("");
+function snapshot() {
+  const frozen=ids.filter((_,i)=>el("f"+i).checked);
+  const feeds=ids.slice(0,-1).map((source,i)=>({
+    source,receiver:ids[i+1],hops:1,suite:44,extra:i<2?1550:0,
+    extended:el("x"+i).checked,dual:el("d"+i).checked
+  }));
+  return [{name:"5 ASでの切替",nodes:ids,targets:[+el("target").value],frozen,
+    maxBatch:+el("maxBatch").value,maxEarly:+el("maxEarly").value,feeds,checks:[]}];
+}
+function badge(name,value) {
+  el(name).className="badge "+(value?"ok":"no");
+  el(name).textContent=value?"可能":"不可";
+}
+function meter(name,n,limit) {
+  el(name).innerHTML=ids.map((_,i)=>'<span class="'+(i<n?(i<limit?"fill":"over"):"")+'"></span>').join("");
+}
+function timing(locked) {
+  const hi=+el("last").value, slow=+el("slow").value;
+  el("lastVal").textContent=hi;
+  el("slowVal").textContent=slow;
+  const start=10-slow, end=hi-1, width=end-start;
+  el("duration").textContent="区間 ["+start+", "+end+")　"+width+"刻み";
+  el("ticks").innerHTML=Array.from({length:18},(_,i)=>
+    '<span class="tick '+(i<start?"old":i<end?"no":"ok")+'">'+i+'</span>').join("");
+  const count=locked.length;
+  el("delay").textContent=!width?"受信方針を確定できるので、併記も送信保留も不要です。":
+    count?"併記できない"+count+"接続でそれぞれ最低"+width+"件、計"+count*width+"件の送信を保留します。":
+    "全接続で併記できるので、どの接続も保留は0件です。";
+  el("guardCmd").textContent="lake env lean --run Tools/Waves.lean --guard 10 "+hi+" 1 "+slow+" waves.json";
+}
+function render() {
+  const s=snapshot()[0], target=s.targets[0];
+  let mask=0;
+  const locked=[];
+  s.feeds.forEach((f,i)=>{
+    const row=data.sizes[(i<2?0:4)+2*Number(f.extended)+Number(f.dual)];
+    if(row.bridge) mask|=1<<i;
+    else locked.push(f.source+"→"+f.receiver);
+    el("limit"+i).textContent="上限 "+row.limit.toLocaleString("ja-JP")+" B";
+    el("size"+i).textContent=row.dual.toLocaleString("ja-JP")+" B";
+    badge("bridge"+i,row.bridge);
+  });
+  const p=data.plans[5*mask+ids.indexOf(target)];
+  const blocked=s.frozen.filter(id=>p.required.includes(id));
+  const n=p.required.length;
+  const reasons=[];
+  if(p.width>s.maxBatch) reasons.push("同時上限が"+(p.width-s.maxBatch)+"台不足");
+  if(n>s.maxEarly) reasons.push("累計上限が"+(n-s.maxEarly)+"台不足");
+  if(blocked.length) reasons.push(blocked.join("、")+"の保留と衝突");
+  const ok=p.possible && reasons.length===0;
+  badge("atomic",ok);
+  badge("partial",ok && p.interleaved);
+  el("width").textContent=p.width+"台";
+  el("count").textContent=n+"/5台";
+  meter("peak",p.width,s.maxBatch);
+  meter("need",n,s.maxEarly);
+  el("capText").textContent="同時上限 "+s.maxBatch+"台";
+  el("earlyText").textContent="AS "+target+" までの上限 "+s.maxEarly+"台";
+  ids.forEach((id,i)=>el("f"+i).parentElement.classList.toggle("conflict",blocked.includes(id)));
+  el("order").textContent=ok?"条件を満たす切替順":"上限と保留を外した例";
+  el("schedule").innerHTML=p.waves.map((xs,i)=>
+    '<div class="batch'+(i<p.boundary?' early':'')+'"><span>'+ (i+1)+'回目</span>'+
+    xs.map(x=>'<b class="'+(x===target?'target':'')+'">'+x+'</b>').join("")+'</div>'+
+    (i+1===p.boundary?'<div class="boundary">対象到達　累計'+n+'台</div>':'')).join("");
+  el("why").className=ok?"ok":"no";
+  el("why").textContent=(ok?"指定した条件で移行可能です。":reasons.join("、")+"。")+
+    (locked.length?locked.length+"接続で片側だけの変更ができないため、両端の一括反映が必要です。":
+      "どの接続も片側から変更できます。");
+  timing(locked);
+  return {width:p.width,required:p.required,possible:ok,interleaved:ok&&p.interleaved};
+}
+function preset(which) {
+  const [,ext,dual,target,peak,early,frozen]=presets[which];
+  el("target").selectedIndex=target;
+  el("maxBatch").value=peak;
+  el("maxEarly").value=early;
+  ids.forEach((_,i)=>{
+    el("f"+i).checked=bit(frozen,i);
+    if(i<4) {
+      el("x"+i).checked=bit(ext,i);
+      el("d"+i).checked=bit(dual,i);
+    }
+  });
+  [...el("presets").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===which)));
+  render();
+}
+[...el("presets").children].forEach((b,i)=>b.onclick=()=>preset(i));
+document.addEventListener("input",event=>{
+  if(!event.target.closest("#timing")) {
+    for(const b of el("presets").children) b.setAttribute("aria-pressed","false");
+  }
+  render();
+});
+el("save").onclick=()=>{
+  const link=document.createElement("a");
+  const file=new Blob([JSON.stringify(snapshot(),null,2)+"\n"],{type:"application/json"});
+  link.href=URL.createObjectURL(file);
+  link.download="waves.json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+};
+preset(0);
+</script>
+</html>
