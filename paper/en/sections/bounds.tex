@@ -24,7 +24,7 @@ Take $q\ge2$ disjoint groups of $q$ senders, each group feeding its own receiver
 \begin{figure}[htbp]
 \centering
 \input{en/figures/forest}
-\caption{An optimal plan for three groups of three senders. Each arrow spans nine indices from the last sender in $X_i$ to receiver $R_i$. The computed bound is 13. Completion requires 17.}\label{fig:forest}
+\caption{An optimal plan for three groups of three senders. Each arrow spans nine indices from the last sender in $X_i$ to receiver $R_i$. The grouped bound is 13. Completion requires 17.}\label{fig:forest}
 \end{figure}
 
 Each receiver sees only $q$ senders and gets a bound of at most $q^2+q-1$. At most $q$ receivers can share a positive bound, so $B\le q^2+2q-2$. The optimum exceeds $B$ by at least $(q-1)^2$. Lean proves the exact deadline and this gap in \code{Forest.finish_iff} and \code{Forest.shortfall}.
@@ -57,7 +57,7 @@ For each size, the reference calculation enumerates switch times from 0 to $2(m-
 \begin{figure}[htbp]
 \centering
 \input{en/figures/contention}
-\caption{A five-site miss. Finishing by index two forces three senders into just two slots at index zero. The lower row attains the true optimum of three.}\label{fig:contention}
+\caption{The grouped bound misses a conflict. Finishing by index two forces three senders into just two slots at index zero. The lower row attains the true optimum of three.}\label{fig:contention}
 \end{figure}
 
-In \figref{fig:contention}, B and E each get bound two. With $k=2$ they can switch together. Their senders A, C and D compete for the same two places at index zero. Grouping separately at each receiver misses that conflict. A feasible submission finishing at three therefore receives an undetermined optimality verdict from the large-instance check.
+In \figref{fig:contention}, B and E each get bound two. With $k=2$ they can switch together. Their senders A, C and D compete for the same two places at index zero. Grouping separately at each receiver misses that conflict. The next section shows how to recover the missing index.

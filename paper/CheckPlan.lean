@@ -1,4 +1,4 @@
-import Bounds
+import Intervals
 import Lean.Data.Json
 import Lean.Elab.Deriving.FromToJson
 
@@ -7,7 +7,7 @@ The CLI and JSON parser are convenience code. The core Boolean decision
 is characterized by Paper.Windows.faults_iff and each diagnostic by
 Paper.Windows.mem_faults. For up to four sites we also test minimal
 completion time with Paper.Windows.optimal_iff. On larger instances
-Paper.Bounds.tight provides a sufficient check without rank enumeration. -/
+Paper.Intervals.tight provides a sufficient check without rank enumeration. -/
 open Lean NetworkPQC.Migration NetworkPQC.BGP.Algorithms NetworkPQC.PQC
 
 namespace PlanFile
@@ -97,7 +97,12 @@ def examine (a : Request) : Except String Json := do
   let ok := issues.isEmpty
   let first := (issues.head?.map (describe a D r due t)).getD Json.null
   let last := ids.foldl (fun acc v => max acc (t v)) 0
-  let lower := Paper.Bounds.completionBound tests ids D expose a.capacity r t
+  let report := Paper.Intervals.inspect tests ids D expose a.capacity r t
+  let lower := report.lower a.capacity
+  let wtn := report.witness
+  let witness := Json.mkObj [
+    ("start",toJson wtn.start), ("tail",toJson wtn.tail), ("count",toJson wtn.count),
+    ("bound",toJson (wtn.bound a.capacity))]
   -- A gap above the lower bound alone is inconclusive. Use the exact
   -- search on small inputs even when the lower bound is tight.
   let optimum := if ok && ids.length ≤ 4 then
@@ -112,6 +117,8 @@ def examine (a : Request) : Except String Json := do
     ("firstIssue",first),
     ("optimal",optimum),
     ("optimalityCheck",toJson method),
+    ("groupedBound",toJson report.grouped),
+    ("intervalWitness",witness),
     ("lowerBound",toJson lower),
     ("beforeBytes",toJson (w.single 72)),
     ("afterBytes",toJson (w.single target.bytes)),

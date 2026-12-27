@@ -160,7 +160,8 @@ def check_edition(lang):
         path = target.split("#", 1)[0]
         require((HERE / path).exists(), f"Missing Markdown target {target}")
     for p in (HERE / "Checks.lean", HERE / "Policy.lean", HERE / "Windows.lean",
-              HERE / "Bridge.lean", HERE / "Provision.lean", HERE / "Bounds.lean"):
+              HERE / "Bridge.lean", HERE / "Provision.lean", HERE / "Bounds.lean",
+              HERE / "Intervals.lean", HERE / "Barriers.lean"):
         source = read(p)
         require(not re.search(r"\b(?:sorry|sorryAx|axiom|native_decide)\b|^\s*(?:by\s+)?admit\s*$",
                               source, re.M), f"Check the proof supplement {p}")
@@ -179,10 +180,22 @@ def check_graphs(tex, lang):
         require([r[1] for r in group] == list(range(1, n+1)), "Bound capacities")
         require(all(r[3] == sum(r[6:9]) and r[8] == 0 and r[9] <= 1 for r in group),
                 "Check the stated maximum gap in the census")
+        require(all(r[3] == r[10] and r[11] == 0 for r in group), "Interval census")
         totals.append([n] + [sum(r[j] for r in group) for j in range(3, 8)])
     require([numbers(r) for r in data_rows(tex, "bounds")] == totals, "Bounds table")
     require(f"{sum(r[2] for r in measured):,}" in tex and
             f"{totals[-1][4] - totals[-1][3]:,}" in tex, "Bound summary in prose")
+    with (HERE / "data/mixed-delays.csv").open(encoding="utf-8") as f:
+        variable = [[int(x) for x in row] for row in list(csv.reader(f))[1:]]
+    totals = []
+    for n in (4, 5):
+        group = [r for r in variable if r[0] == n]
+        require([r[1] for r in group] == list(range(1, n+1)), "Mixed-gap capacities")
+        require(all(r[4] == r[6] and r[8] == 0 and r[5] <= r[4] for r in group),
+                "Interval test for heterogeneous gaps")
+        totals.append([n] + [sum(r[j] for r in group) for j in range(3, 7)])
+    require([numbers(r) for r in data_rows(tex, "mixed")] == totals, "Mixed-gap table")
+    require(f"{sum(r[3] for r in variable):,}" in tex, "Variable-gap total in prose")
     with (HERE / "data/rollouts.csv").open(encoding="utf-8") as f:
         rows = [list(map(int, row)) for row in list(csv.reader(f))[1:]]
     require(len(rows) == 4096 and all(r[0] == i for i, r in enumerate(rows)), "Check graph ordering")

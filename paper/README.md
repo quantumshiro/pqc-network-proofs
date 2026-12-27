@@ -21,7 +21,7 @@ These are two presentations of the same research. The English manuscript leads w
 | Can three deployment rates predict coverage? | [Placement and outages](report-en.md#sec-placement) | [実装率・使用率・必須率](report-ja.md#sec-adoption) |
 | Which changes must be simultaneous? | [Components](report-en.md#sec-order) · [Byte budgets](report-en.md#sec-wire) | [最小同時切替数](report-ja.md#sec-schedule)・[署名長](report-ja.md#sec-capacity) |
 | Is a schedule possible by the deadline? | [Certificate](report-en.md#sec-windows) · [Four sites](report-en.md#sec-timed) | [時間帯と遅延](report-ja.md#sec-windows)・[4拠点の計算](report-ja.md#sec-timed) |
-| How can I verify thousands of sites? | [Lower bound](report-en.md#sec-bound) · [Four to six sites](report-en.md#sec-census) | [最短性の判定](report-ja.md#sec-bound)・[下限の精度と限界](report-ja.md#sec-census) |
+| How can I verify thousands of sites? | [Lower bound](report-en.md#sec-bound) · [Interval test](report-en.md#sec-intervals) · [A growing gap](report-en.md#sec-barriers) | [最短性の判定](report-ja.md#sec-bound)・[作業枠の競合](report-ja.md#sec-intervals)・[判定の限界](report-ja.md#sec-barriers) |
 | What changes at 65,535 bytes? | [Boundary](report-en.md#sec-bridge) · [Which senders need both blocks](report-en.md#sec-provision) | [1バイトの差](report-ja.md#sec-bridge)・[併記拠点の配置](report-ja.md#sec-provision) |
 | What if a family is unavailable? | [Profile selection](report-en.md#sec-case) | [方式の組合せ](report-ja.md#sec-case)・[系統をまたぐ停止](report-ja.md#sec-overlap) |
 | What transfers to other protocols? | [DNSSEC, TLS, QUIC, IKEv2 and SSH](report-en.md#sec-protocols) | [他の5プロトコルとの比較](report-ja.md#sec-protocols) |
@@ -79,25 +79,30 @@ make -C paper verify FILE="$HOME/Downloads/bgpsec-plan.json"
 ```sh
 python3 paper/scripts/make_plan.py line 5000 | make -s -C paper verify FILE=-
 python3 paper/scripts/make_plan.py forest 3 | make -s -C paper verify FILE=-
+python3 paper/scripts/make_plan.py barriers 1 | make -s -C paper verify FILE=-
 ```
 
-The 5,000-site line reaches its lower bound of 4,999. For three disjoint groups of three senders the bound is 13 and the final index is 17. The [proof for this family](Bounds.lean) explains why 17 is optimal even though the automatic test is inconclusive.
+The line of 5,000 sites meets its lower bound of 4,999. In the second plan, three groups of three senders compete for one slot per index. Checking the receivers separately gives 13. Counting all nine senders together raises the bound to 17 and certifies the submitted plan. Inspect `intervalWitness` and [the interval theorem](report-en.md#thm-interval).
 
-最初の例は5,000拠点の直列で、時刻4,999が最短です。後の例は送信側3拠点の組が3組あり、下限は13、最短時刻は17です。汎用の検査では未判定ですが、この場合に限った証明で17が最短だと分かります。
+The third plan illustrates the limit. [Eight sites](data/barriers.json) finish at four with a bound of three. The CLI returns `optimal: null`. A [separate proof](Barriers.lean) establishes optimality here. Try `barriers 100` for a 100-tick gap at unchanged capacity and delay.
+
+最初の例は5,000拠点の直列で、時刻4,999が最短です。次の例では、受信先ごとに数えた下限は13ですが、9送信拠点を一緒に数えると17になり、最短と判定できます。`intervalWitness` の意味は[共通の時間帯の定理](report-ja.md#thm-interval)で説明しています。
+
+最後の[8拠点の例](data/barriers.json)では下限3、完了時刻4で、検査結果は `optimal: null` です。[この構成についての証明](Barriers.lean)で4が最短だと分かります。`barriers 100` では、同時切替上限と遅延を変えなくても差が100刻みに広がります。
 
 <a name="reproduce"></a>
 
 ## Reproduce · 再現する
 
-Use the **current full checkout** for the supplementary files. The manuscript's source links pin the [research core](https://github.com/quantumshiro/pqc-network-proofs/tree/39f25af3c2aaab86f2883d990d6c40246568d181). The six proof supplements and graph studies accompany this edition. They are absent from that older core revision.
+Use the **current full checkout** for the supplementary files. The manuscript's source links pin the [research core](https://github.com/quantumshiro/pqc-network-proofs/tree/39f25af3c2aaab86f2883d990d6c40246568d181). The eight proof supplements and graph studies accompany this edition. They are absent from that older core revision.
 
 研究本体の参照先は固定版です。論文で加えた補足証明を再検査する場合は、この原稿が入った版のリポジトリ全体を使ってください。
 
 | Command from the repository root | Scope · 対象 |
 |---|---|
 | `make -C paper` | Build both PDFs. `en` or `ja` builds one edition. PDFのみならLean不要。 |
-| `make -C paper check` | Recompute the four CSVs in Python. Check the figures, Markdown, labels, citations, fonts, links and tables against the PDFs and data. |
-| `make -C paper proof` | Build the research core, audit all six supplementary modules and replay them with `leanchecker`. |
+| `make -C paper check` | Recompute the five study CSVs in Python. Check the figures, Markdown, labels, citations, fonts, links and tables against the PDFs and data. |
+| `make -C paper proof` | Build the research core, audit all eight supplementary modules and replay them with `leanchecker`. |
 | `make -C paper reproduce` | Run `proof` and cross-check the exhaustive studies and JSON checker against independent cases. |
 | `python3 scripts/check.py --interop` | Audit and replay the 165 research modules. Run the core tests and OpenSSL interoperability tests. |
 | `python3 scripts/emit_slh.py --native --all` | Produce SLH-DSA test signatures in Lean and verify them with OpenSSL. |
@@ -131,6 +136,8 @@ make -C paper check
 | [Policy.lean](Policy.lean) | `delivery_eq`, `eight_iff`, `eight_blocked`. Sender-first admission and the last old message. |
 | [Windows.lean](Windows.lean) | `certificate_iff`, `order_iff`, `schedule_iff`, `optimal_iff`, `faults_iff` and `mem_faults`. Order search, feasibility of the supplied indices and earliest completion. |
 | [Bounds.lean](Bounds.lean) | `completion_le`, `tight`, `Forest.finish_iff`, `Forest.shortfall`. Certify a finish time or exhibit an unbounded gap. |
+| [Intervals.lean](Intervals.lean) | `bracket`, `recount_le`, `dominates`, `lower_le`, `tight`. Use both directions of the timing constraints and count sites across receivers. |
+| [Barriers.lean](Barriers.lean) | `finish_iff`, `any_thresholds`, `shortfall`. The gap grows even at fixed capacity and delay. |
 | [Bridge.lean](Bridge.lean) | `bridge_eq`, `preserves`, `bridge_iff`. Combining two cutover rules and the piecewise deadline. |
 | [Provision.lean](Provision.lean) | `placement_iff`, `outage_iff`, `arbitrary_iff`, `fixed_iff` and `check_iff`. Targeted, arbitrary and fixed-order guarantees. |
 | [Audit.lean](Audit.lean) | Declaration-level axiom audit. The [JSON reader](CheckPlan.lean) and test harnesses remain outside this proof count. |

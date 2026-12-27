@@ -21,7 +21,7 @@ function compare(snapshots,dir){
   let tight=0,unresolved=0,failed=0;
   for(const [i,v] of got.entries()){
     const expected=snapshots[i];
-    const actual={accepted:v.accepted,finish:v.lastSwitch,lower:v.lowerBound,
+    const actual={accepted:v.accepted,finish:v.lastSwitch,lower:v.lowerBound,grouped:v.groupedBound,witness:v.intervalWitness,
       issue:v.firstIssue?.kind??null,bytes:[v.beforeBytes,v.afterBytes,v.pairedBytes]};
     assert.deepEqual(actual,expected.output,"Case "+i+", "+JSON.stringify(actual)+" vs "+JSON.stringify(expected.output));
     if(!v.accepted)failed++;
@@ -29,7 +29,7 @@ function compare(snapshots,dir){
     else if(expected.p.sites.length>4){assert.equal(v.optimal,null);unresolved++}
   }
   assert(tight>0&&unresolved>0&&failed>0);
-  console.log(got.length+" schedules agree with Lean on acceptance, first issue, final time, lower bound and sizes.");
+  console.log(got.length+" schedules agree with Lean on acceptance, first issue, finish, both bounds, interval witness and sizes.");
 }
 
 // Deterministic control cases cover asymmetric feeds, self feeds, isolated
@@ -75,7 +75,7 @@ async function main(){
     const click=sel=>p.locator(sel).click();
     const preset=id=>click('[data-case="'+id+'"]');
     const capture=async()=>snapshots.push(await p.evaluate(()=>({p:plan,output:{accepted:!result.issues.length,
-      finish:result.finish,lower:result.lower,issue:result.issues[0]?.kind??null,bytes:result.bytes}})));
+      finish:result.finish,lower:result.lower,grouped:result.grouped,witness:result.witness,issue:result.issues[0]?.kind??null,bytes:result.bytes}})));
     const state=()=>p.evaluate(()=>[result.status,result.lower,result.finish]);
     const downloaded=async selector=>{
       const [file]=await Promise.all([p.waitForEvent("download"),click(selector)]);
@@ -98,17 +98,26 @@ async function main(){
       await click("#amend button[type=submit]");
       assert.equal(await p.isEnabled("#save"),true);
     }
-    assert.deepEqual(await state(),["unknown",2,3]);await capture();
+    assert.deepEqual(await state(),["tight",3,3]);await capture();
     assert.deepEqual(JSON.parse(await downloaded("#save")),read("contention"));
+    await click("#band");
+    assert.deepEqual(await p.locator("#rows th").allTextContents(),["1","3","4"]);
+    await click("#band");
     await p.locator("#capacity").fill("3");
     assert.equal(await p.isEnabled("#save"),false);
     await click("#apply");await changeTime(4,0);await changeTime(5,2);
     assert.deepEqual(await state(),["tight",2,2]);await capture();
-    await click("#restore");assert.deepEqual(await state(),["unknown",2,3]);
+    await click("#restore");assert.deepEqual(await state(),["tight",3,3]);
     await preset("late");assert.deepEqual(await state(),["failed",3,2]);await capture();
     await click("#only");assert.equal(await p.locator("#rows tr").count(),2);
     await changeTime(4,3);assert.deepEqual(await state(),["tight",3,3]);await capture();
-    await preset("forest");assert.deepEqual(await state(),["unknown",13,17]);await capture();
+    await preset("forest");assert.deepEqual(await state(),["tight",17,17]);await capture();
+    assert.deepEqual(await p.evaluate(()=>result.witness),{start:0,tail:9,count:9,bound:17});
+    await preset("barriers");assert.deepEqual(await state(),["unknown",3,4]);await capture();
+    assert.deepEqual(JSON.parse(await downloaded("#save")),read("barriers"));
+    await changeTime(6,2);await changeTime(8,3);
+    assert.deepEqual(await state(),["failed",3,3]);await capture();
+    assert.equal(await p.evaluate(()=>result.issues[0].kind),"delay");
     await preset("line");assert.deepEqual(await state(),["tight",4999,4999]);await capture();
     await click("#next");assert.equal(await p.locator("#rows tr th").first().textContent(),"9");
     await click("#prev");
@@ -118,7 +127,7 @@ async function main(){
     assert.equal((await state())[0],"failed");
     const csv=(await downloaded("#csv")).trim().split(/\r?\n/);
     assert.equal(csv.length,5001);
-    assert.equal(csv[5000],"5000,0,4999,4998,4999,2,1");
+    assert.equal(csv[5000],"5000,0,4999,4998,4999,2,1,0,0");
     const saved=JSON.parse(await downloaded("#save"));
     await preset("star");
     await open(saved);assert.equal((await state())[0],"failed");
@@ -137,7 +146,7 @@ async function main(){
       await p.setViewportSize({width,height:840});
       for(const lang of ["ja","en"]){
         await click("#"+lang);
-        for(const id of ["forest","late","contention","line","star"]){
+        for(const id of ["forest","late","contention","line","star","barriers"]){
           await preset(id);
           const layout=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,
             document.documentElement.lang,document.body.querySelectorAll("#bars .bin").length]);
@@ -153,12 +162,12 @@ async function main(){
     const docs=scenarios(await p.evaluate(()=>Object.keys(profiles)));
     const extra=await p.evaluate(docs=>docs.map(p=>{
       const r=check(validate(p));
-      return {p,output:{accepted:!r.issues.length,finish:r.finish,lower:r.lower,
+      return {p,output:{accepted:!r.issues.length,finish:r.finish,lower:r.lower,grouped:r.grouped,witness:r.witness,
         issue:r.issues[0]?.kind??null,bytes:r.bytes}};
     }),docs);
     assert.deepEqual(issues,[]);
     compare(snapshots.concat(extra),tmp);
-    console.log("Offline inspector passed 5 examples, 2 languages, 8 widths, edits, imports, exports and 9 input errors.");
+    console.log("Offline inspector passed 6 examples, 2 languages, 8 widths, edits, imports, exports and 9 input errors.");
   }finally{
     await browser.close();fs.rmSync(tmp,{recursive:true,force:true});
   }

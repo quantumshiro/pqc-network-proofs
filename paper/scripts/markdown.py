@@ -20,6 +20,7 @@ ALT = {
         "timing": "時刻6から11までの6回の送信は、受信者の切替と配送の時刻によって新旧どちらの設定にも届き得る。",
         "capacity": "追加分1,656 Bまでは個別に切替可能。1,657から2,411 Bでは全3拠点の一括反映が必要。以後は移行先も上限超過。",
         "provision": "AとB、AとCに両向きの広告がある。Aだけが併記できれば移行可能で、Bだけでは不可能。A、B、Cで併記できれば任意の1拠点の併記機能喪失に備えられる。",
+        "barriers": "送信側A・B・Cの3組の対がU・V・Wへ送り、DはXへ送る。上段ではCからVへの配送が間に合わず、最短の下段は時刻4で完了する。",
         "forest": "3組の送信側は時刻0から8、受信側は11、14、17で切り替わる。下限の13より4刻み遅い。",
         "contention": "AがBへ、CとDがEへ送る。時刻0にAとC、1にD、2にB、3にEを切り替える日程が最短。",
         "policy": "3拠点の直線で双方向の依存を片方向にすると1拠点ずつ切り替えられる。末端から起点への広告を加えると閉路になる。",
@@ -30,6 +31,7 @@ ALT = {
     },
     "en": {
         "provenance": "The origin signs for the transit AS. The transit AS signs the extended path for the receiver.",
+        "barriers": "Three distinct pairs of A, B and C feed U, V and W. D feeds X. The upper row violates the gap from C to V. The lower row finishes optimally at four.",
         "forest": "Three sender groups change at indices zero through eight. The receivers follow at 11, 14 and 17. The bound of 13 falls four ticks short.",
         "contention": "A feeds B. C and D feed E. An optimal schedule changes A and C at zero, D at one, B at two and E at three.",
         "adoption": "Four of five ASes have PQ support. Moving the signer or the enforcing receiver off the demand changes coverage without changing any rate.",
@@ -208,10 +210,11 @@ class Edition:
         t = re.sub(r"(定理|系)\[(\d+)\]\(#thm-", r"[\1\2](#thm-", t)
         t = re.sub(r"第\[([0-9.]+)\]\((#sec-[^)]+)\)(節|項)", r"[第\1\3](\2)", t)
         for name in ("paper/Policy.lean", "paper/Checks.lean", "paper/Windows.lean",
-                     "paper/Bridge.lean", "paper/Provision.lean", "paper/Bounds.lean", "paper/data/provisioning.csv",
+                     "paper/Bridge.lean", "paper/Provision.lean", "paper/Bounds.lean", "paper/Intervals.lean",
+                     "paper/Barriers.lean", "paper/data/provisioning.csv",
                      "paper/data/rollouts.csv", "paper/data/deadlines.csv"):
             t = t.replace(f"`{name}`", f"[`{name}`]({name.removeprefix('paper/')})")
-        for item in ("rollouts.csv", "deadlines.csv", "provisioning.csv", "lower-bounds.csv"):
+        for item in ("rollouts.csv", "deadlines.csv", "provisioning.csv", "lower-bounds.csv", "mixed-delays.csv"):
             t = t.replace(f"`{item}`", f"[`{item}`](data/{item})")
         fail_if("\\" in t or "$" in t or "{" in t or "}" in t, f"Untranslated TeX in {t[:300]}")
         # GitHub's inline math parser needs a boundary after Japanese punctuation.

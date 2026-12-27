@@ -1,0 +1,36 @@
+\begin{tikzpicture}[x=1cm,y=1cm,
+    snd/.style={vertex,draw=Ink,fill=Ink,text=white,minimum size=7mm},
+    rcv/.style={vertex,draw=Deep,text=Deep,minimum size=7mm},
+    cell/.style={rounded corners=2pt,minimum width=13mm,minimum height=7.2mm,
+      draw=Deep,fill=Deep!8,text=Deep,font=\figfont\bfseries},
+    fail/.style={draw=Accent,fill=Accent!9,text=Accent}]
+  \node[snd] (A) at (2.25,3.92) {A};
+  \node[snd] (B) at (.39,.98) {B};
+  \node[snd] (C) at (4.11,.98) {C};
+  \node[rcv] (U) at (1.32,2.45) {U};
+  \node[rcv] (V) at (3.18,2.45) {V};
+  \node[rcv] (W) at (2.25,.98) {W};
+  \node[snd] (D) at (.39,-.17) {D};
+  \node[rcv] (X) at (4.11,-.17) {X};
+  \foreach \s/\r in {A/U,B/U,A/V,B/W,C/W,D/X}{\draw[flow] (\s) -- (\r);}
+  \draw[dep] (C) -- (V);
+  \draw[Rule] (4.94,-.5) -- (4.94,4.24);
+  \foreach \j in {0,...,4}{
+    \fill[Ink!3] ({7.28+1.69*\j},.59) rectangle ({8.88+1.69*\j},3.39);
+    \node[font=\ffsmall] at ({8.08+1.69*\j},3.91) {$\tau=\j$};
+  }
+  \node[anchor=east,labeltext] at (7.05,3.91) {Index};
+  \node[anchor=east,font=\figfont\bfseries,text=Accent] at (7.05,2.69) {Relaxed};
+  \node[anchor=east,font=\figfont\bfseries] at (7.05,1.29) {Feasible};
+  \foreach \y in {2.69,1.29}{
+    \node[cell] at (8.08,\y) {A B};
+  }
+  \node[cell,fail] at (9.77,2.69) {C D};
+  \node[cell,fail] at (11.46,2.69) {U V};
+  \node[cell] at (13.15,2.69) {W X};
+  \node[cell] at (9.77,1.29) {C D};
+  \node[cell] at (11.46,1.29) {U};
+  \node[cell] at (13.15,1.29) {V W};
+  \node[cell] at (14.84,1.29) {X};
+  \node[anchor=west,font=\ffsmall,text=Accent] at (5.17,-.09) {Upper row\quad C $\to$ V has a gap of one. Every feed requires two.};
+\end{tikzpicture}

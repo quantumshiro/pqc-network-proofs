@@ -45,6 +45,7 @@ check: all
 	python3 scripts/policy_study.py
 	python3 scripts/windows_study.py
 	python3 scripts/bounds_study.py
+	python3 scripts/mixed_study.py
 	python3 scripts/provision_study.py
 	python3 check.py
 	python3 scripts/check_links.py
@@ -57,20 +58,22 @@ dependencies:
 
 build/Bridge.olean: build/Policy.olean build/Windows.olean
 build/Provision.olean build/Bounds.olean: build/Bridge.olean
+build/Intervals.olean: build/Bounds.olean
+build/Barriers.olean: build/Intervals.olean
 
 build/%.olean: %.lean $(CORE_INPUTS) | dependencies
 	cd .. && $(PROOFENV) $(LEAN) --root=paper -o paper/$@ paper/$< >&2
 
-proof: build/Checks.olean build/Provision.olean build/Bounds.olean
+proof: build/Checks.olean build/Provision.olean build/Barriers.olean
 	cd .. && $(PROOFENV) $(LEAN) paper/Audit.lean
-	cd .. && $(PROOFENV) lake env leanchecker --verbose Checks Policy Windows Bridge Provision Bounds
+	cd .. && $(PROOFENV) lake env leanchecker --verbose Checks Policy Windows Bridge Provision Bounds Intervals Barriers
 
 # FILE may be -, absolute or relative to the paper directory. Use -s for JSON output.
-verify: build/Bounds.olean
+verify: build/Intervals.olean
 	@case "$$FILE" in -|/*) plan="$$FILE" ;; *) plan="$$PWD/$$FILE" ;; esac; \
 	cd .. && $(PROOFENV) $(LEAN) --run paper/CheckPlan.lean "$$plan"
 
-browser: build/Bounds.olean
+browser: build/Intervals.olean
 	node scripts/readers.cjs
 	node scripts/check_reader.cjs
 	node scripts/check_explorer.cjs
@@ -80,6 +83,7 @@ reproduce: proof
 	python3 scripts/policy_study.py --lean
 	python3 scripts/windows_study.py --lean --compiled
 	python3 scripts/bounds_study.py --lean
+	python3 scripts/mixed_study.py --lean
 	python3 scripts/provision_study.py --lean
 	python3 scripts/check_plans.py
 
@@ -89,4 +93,4 @@ archive: check
 clean:
 	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-ja main.tex
 	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-en english.tex
-	rm -f build/Checks.olean build/Windows.olean build/Policy.olean build/Bridge.olean build/Provision.olean build/Bounds.olean build/figures-en.* build/figures-ja.*
+	rm -f build/Checks.olean build/Windows.olean build/Policy.olean build/Bridge.olean build/Provision.olean build/Bounds.olean build/Intervals.olean build/Barriers.olean build/figures-en.* build/figures-ja.*

@@ -70,6 +70,25 @@ private theorem fold_max_le {α : Type} {xs : List α} {v : α → ℕ} {a n : �
     apply ih (max_le start (step x (by simp)))
     exact fun y hy => step y (by simp [hy])
 
+/-- Give every member the full group size when bounding this calculation
+from above. This auxiliary inequality is used to establish a shortfall. -/
+theorem packed_upper {xs : Inputs} {lo : ℕ → ℕ}
+    (bounded : ∀ p ∈ xs, lo p.1 + (xs.length-1)/k + p.2 ≤ H) :
+    packed xs lo k ≤ H := by
+  by_cases empty : xs = []
+  · simp [empty,packed]
+  unfold packed
+  apply fold_max_le
+  · obtain ⟨p,hp⟩ := List.exists_mem_of_ne_nil _ empty
+    have := bounded p hp
+    omega
+  · intro p hp
+    rw [histogram_eq]
+    have shorter := List.length_filter_le (fun q => group lo q == group lo p) xs
+    have smaller := Nat.div_le_div_right (Nat.sub_le_sub_right shorter 1) (c := k)
+    have := bounded p hp
+    omega
+
 theorem packed_le {xs : Inputs} {lo : ℕ → ℕ} (cap : AtMost U t k)
     (once : (xs.map Prod.fst).Nodup)
     (usable : ∀ p ∈ xs, p.1 ∈ U ∧ lo p.1 ≤ t p.1 ∧ t p.1 + p.2 ≤ H) :

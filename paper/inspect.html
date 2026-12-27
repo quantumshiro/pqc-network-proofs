@@ -75,6 +75,11 @@ label.full,.full{grid-column:1/-1}
 dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:13px 0 0;font-size:.9rem}
 dt,dd{margin:0;border-bottom:1px solid #e1eaeb;padding:0 0 6px}
 dd{text-align:right;font-weight:620}
+#comparison{font-size:.84rem}
+#certificate .row{gap:6px}
+#calculation{background:var(--light);border-radius:7px;padding:9px 12px;font-size:.94rem;font-weight:600;margin:10px 0 0}
+#certificate .filter{margin:10px 0 0}
+#certificate .toggle{align-self:center;margin:0;cursor:pointer}
 #problems{margin:12px 0 0;padding-left:1.3rem;color:var(--amber);font-size:.89rem}
 #problems li+li{margin-top:6px}
 .filter{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin:12px 0}
@@ -99,7 +104,7 @@ footer{padding:15px 0 32px;border-top:1px solid var(--line)}
 footer p+p,.note+.note{margin-top:6px}
 [hidden]{display:none!important}
 @media(max-width:950px){main,.wrap{padding:0 15px}.panel{padding:15px}.grid{gap:12px;grid-template-columns:minmax(0,1.5fr) minmax(305px,1fr)}th,td{padding:.42rem .28rem}}
-@media(max-width:810px){main,.wrap{max-width:690px}.grid{display:flex;flex-direction:column;gap:13px}.column{display:contents}.panel{width:100%}#timeline{order:1}#issues{order:2}#policy{order:3}#browse{order:4}#sizes{order:5}#lean{order:6}.title{margin:18px 0 13px}}
+@media(max-width:810px){main,.wrap{max-width:690px}.grid{display:flex;flex-direction:column;gap:13px}.column{display:contents}.panel{width:100%}#timeline{order:1}#issues{order:2}#certificate{order:3}#policy{order:4}#browse{order:5}#sizes{order:6}#lean{order:7}.title{margin:18px 0 13px}}
 @media(max-width:570px){
 header .wrap{min-height:54px;flex-wrap:nowrap;gap:5px}header strong{font-size:.83rem}header svg{display:none}.lang button{font-size:.78rem;padding:.3rem .48rem}
 main,.wrap{padding:0 12px}.panel{padding:13px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpis div:nth-child(3){border:none;padding:0}.kpis span{font-size:.8rem}
@@ -121,6 +126,7 @@ main,.wrap{padding:0 12px}.panel{padding:13px}.kpis{grid-template-columns:repeat
 <div class="buttons presets" role="group" aria-label="Examples">
  <button data-case="contention" data-en="5 sites · Shared slots">5拠点の作業枠</button>
  <button data-case="forest" data-en="12 sites · Three groups">12拠点の3組</button>
+ <button data-case="barriers" data-en="8 sites · Why a gap remains">8拠点の未判定例</button>
  <button data-case="line" data-en="5,000 sites · Chain">5,000拠点の直列</button>
  <button data-case="late" data-en="Late delivery">配送の遅れ</button>
  <button data-case="star" data-en="3 senders · One receiver">3送信者が集中</button>
@@ -150,6 +156,14 @@ main,.wrap{padding:0 12px}.panel{padding:13px}.kpis{grid-template-columns:repeat
   <ol id="problems"></ol>
   <p class="hint" id="issueNote"></p>
  </section>
+ <section class="panel" id="certificate">
+  <div class="row"><h2 data-en="Why this lower bound?">完了時刻の下限の根拠</h2><span class="meta" id="comparison"></span></div>
+  <p class="hint" id="intervalNote"></p>
+  <p id="calculation"></p>
+  <div class="filter">
+   <label class="toggle"><input type="checkbox" id="band"><span data-en="Show only these sites in the table">この条件に当てはまる拠点だけを表に表示</span></label>
+  </div>
+ </section>
  <section class="panel" id="browse">
   <div class="row"><h2 data-en="Site schedule">拠点別の日程</h2><button id="csv" data-en="Export CSV">CSVを保存</button></div>
   <div class="filter">
@@ -165,11 +179,11 @@ main,.wrap{padding:0 12px}.panel{padding:13px}.kpis{grid-template-columns:repeat
    <p class="note" id="editNote"></p>
   </div>
   <div class="scroller" tabindex="0"><table>
-   <thead><tr><th scope="col">ID</th><th scope="col" data-en="Index">時刻</th><th scope="col" data-en="Window">時間帯</th><th scope="col" data-en="Bound">下限</th><th scope="col" data-en="Batch">同時数</th><th scope="col" data-en="Edit">変更</th></tr></thead>
+   <thead><tr><th scope="col">ID</th><th scope="col" data-en="Index">時刻</th><th scope="col" data-en="Window">時間帯</th><th scope="col" data-en="Bound">下限</th><th scope="col" data-en="Tail">残り</th><th scope="col" data-en="Batch">同時数</th><th scope="col" data-en="Edit">変更</th></tr></thead>
    <tbody id="rows"></tbody>
   </table></div>
   <div class="row pager"><span id="showing"></span><div class="buttons"><button id="prev" data-en="Previous">前へ</button><button id="next" data-en="Next">次へ</button></div></div>
-  <p class="hint" data-en="The per-site bound is necessary. A later index can still be optimal. CSV exports all sites in input order.">各拠点の下限より遅い時刻でも、全体では最短のことがあります。CSVは入力順で全拠点を出力します。</p>
+  <p class="hint" data-en="Bound is a lower bound on the switch index. Tail is a lower bound on the ticks still needed after that switch. CSV includes every site in input order.">「下限」はその拠点の切替時刻の下限、「残り」はその拠点が切り替わってから全体の完了までに最低限必要な刻み数です。CSVでは全拠点を入力順で出力します。</p>
  </section>
 </div>
 <div class="column">
@@ -260,6 +274,9 @@ function example(kind){
     times=seq(9).concat([11,14,17]);
     edges=seq(9).map(i=>[i,9+Math.floor(i/3)]);
     capacity=1;delay=9;
+  }else if(kind==="barriers"){
+    times=[0,0,1,1,2,3,3,4];
+    edges=[[0,4],[1,4],[0,5],[2,5],[1,6],[2,6],[3,7]];
   }else if(kind==="star"||kind==="late"){
     times=[0,0,1,kind==="late"?2:3];edges=[[0,3],[1,3],[2,3]];
   }else{
@@ -284,15 +301,39 @@ function packed(incoming,lo,k){
   }
   return best;
 }
+// Match Paper.Intervals.propose. Each qualifying tail gives a descending
+// sweep on start values. Recount the selected group in the original order.
+function interval(sites,lo,tails,k){
+  const entries=sites.map(({id})=>[lo.get(id),tails.get(id)]);
+  entries.sort((x,y)=>y[0]-x[0]);
+  const candidates=[...new Set(tails.values())].filter(v=>v>0).sort((a,b)=>b-a).slice(0,32);
+  candidates.push(0);
+  let best=0,start=0,tail=0;
+  for(const d of candidates){
+    let seen=0;
+    for(const [a,g] of entries){
+      if(g<d)continue;
+      const score=a+(k?Math.floor(seen/k):0)+d;
+      if(score>best){best=score;start=a;tail=d}
+      seen++;
+    }
+  }
+  const members=new Set();
+  for(const {id} of sites)if(lo.get(id)>=start&&tails.get(id)>=tail)members.add(id);
+  const count=members.size;
+  const bound=count?start+(k?Math.floor((count-1)/k):0)+tail:0;
+  return {members,witness:{start,tail,count,bound}};
+}
 function check(p){
   const limit=p.extended?65535:4096, size=profiles[p.profile], h=p.hops, extra=p.extra;
   const bytes=[52+extra+100*h,52+extra+(28+size)*h,55+extra+(122+size)*h];
   const byID=new Map(),lo=new Map(),groups=new Map(),loads=new Map(),bad=new Set();
+  const tails=new Map(),reverse=new Map();
   let peak=0,finish=0;
   const end=[],batch=[],windows=[],order=[],delay=[];
   for(const v of p.sites){
     const {id,switchAt:t}=v;
-    byID.set(id,v);lo.set(id,v.earliest);
+    byID.set(id,v);lo.set(id,v.earliest);tails.set(id,0);
     const count=(loads.get(t)||0)+1;
     loads.set(t,count);peak=Math.max(peak,count);finish=Math.max(finish,t);
     if(t<v.earliest||t>v.latest){windows.push({kind:"window",v});bad.add(id)}
@@ -327,16 +368,24 @@ function check(p){
       }
       if(!groups.has(y))groups.set(y,[]);
       groups.get(y).push([x,Math.max(d,strict)]);
+      if(!reverse.has(x))reverse.set(x,[]);
+      reverse.get(x).push([y,Math.max(d,strict)]);
     }
   }
   const chronological=p.sites.slice().sort((a,b)=>a.switchAt-b.switchAt);
   for(const {id} of chronological){
     if(groups.has(id))lo.set(id,Math.max(lo.get(id),packed(groups.get(id),lo,p.capacity)));
   }
-  const lower=packed(p.sites.map(v=>[v.id,0]),lo,p.capacity);
+  for(let j=chronological.length-1;j>=0;j--){
+    const id=chronological[j].id;
+    if(reverse.has(id))tails.set(id,Math.max(tails.get(id),packed(reverse.get(id),tails,p.capacity)));
+  }
+  const grouped=packed(p.sites.map(v=>[v.id,0]),lo,p.capacity);
+  const {witness,members}=interval(p.sites,lo,tails,p.capacity);
+  const lower=Math.max(grouped,witness.bound);
   const issues=end.concat(batch,windows,order,delay);
   if(!issues.length&&lower>finish)throw Error("inconsistent");
-  return {byID,lo,loads,bad,peak,finish,lower,limit,bytes,issues,chronological,
+  return {byID,lo,tails,witness,members,grouped,loads,bad,peak,finish,lower,limit,bytes,issues,chronological,
     status:issues.length?"failed":(finish===lower?"tight":"unknown")};
 }
 
@@ -412,7 +461,8 @@ function draw(){
 function renderTable(reset=false){
   if(reset)page=0;
   const query=$("query").value.trim(),ord=$("sort").value;
-  visible=result.chronological.filter(v=>(!$("only").checked||result.bad.has(v.id))&&String(v.id).includes(query));
+  const band=$("band").checked,only=$("only").checked;
+  visible=result.chronological.filter(v=>(!only||result.bad.has(v.id))&&(!band||result.members.has(v.id))&&String(v.id).includes(query));
   if(ord==="id")visible.sort((a,b)=>a.id-b.id);
   if(ord==="load")visible.sort((a,b)=>result.loads.get(b.switchAt)-result.loads.get(a.switchAt));
   const len=visible.length;
@@ -424,7 +474,7 @@ function renderTable(reset=false){
     const head=document.createElement("th");
     head.scope="row";head.textContent=String(v.id)+(result.bad.has(v.id)?" !":"");
     row.append(head);
-    for(const x of [fmt(v.switchAt),fmt(v.earliest)+"–"+fmt(v.latest),fmt(result.lo.get(v.id)),fmt(result.loads.get(v.switchAt))]){
+    for(const x of [fmt(v.switchAt),fmt(v.earliest)+"–"+fmt(v.latest),fmt(result.lo.get(v.id)),fmt(result.tails.get(v.id)),fmt(result.loads.get(v.switchAt))]){
       const cell=row.insertCell();
       cell.textContent=x;
     }
@@ -447,6 +497,26 @@ function labelEdit(){
   $("siteTitle").textContent=tr("ID "+v.id+" の切替時刻","Index for site "+v.id);
   $("editNote").textContent=tr("許容時間帯 ","Window ")+fmt(v.earliest)+"–"+fmt(v.latest)+tr("、現在の下限 "," · current bound ")+fmt(result.lo.get(v.id));
 }
+function renderCertificate(){
+  const {grouped,witness:w}=result, k=plan.capacity;
+  $("comparison").textContent=tr("組ごと ","Grouped ")+fmt(grouped)+tr("  ·  共通時間帯 ","  ·  Interval ")+fmt(w.bound);
+  $("band").disabled=k===0;
+  if(!k){
+    $("band").checked=false;
+    $("intervalNote").textContent=tr("同時切替上限が0なので、1拠点も切り替えられません。","A limit of zero leaves no slot for any site.");
+    $("calculation").hidden=true;return;
+  }
+  $("calculation").hidden=false;
+  const batches=Math.ceil(w.count/k);
+  $("intervalNote").textContent=tr(fmt(w.count)+"拠点は時刻"+fmt(w.start)+"より前に切り替えられません。各時刻に最大"+fmt(k)+
+    "拠点なので、少なくとも"+fmt(batches)+"回に分けます。最後の1拠点から完了までは最低"+fmt(w.tail)+"刻み必要です。",
+    fmt(w.count)+(w.count===1?" site cannot":" sites cannot")+" switch before index "+fmt(w.start)+
+    ". At a limit of "+fmt(k)+" per index, the group needs at least "+fmt(batches)+(batches===1?" batch.":" batches.")+
+    " After its last switch, at least "+fmt(w.tail)+(w.tail===1?" tick remains.":" ticks remain."));
+  $("calculation").textContent=tr("開始＋切替の間隔＋残り　","Start + batch span + tail     ")+
+    fmt(w.start)+" + "+fmt(batches-1)+" + "+fmt(w.tail)+" = "+fmt(w.bound)+
+    (w.bound<grouped?tr("。組ごとの下限を採用します。",". The grouped bound is stronger here."):"");
+}
 function render(){
   const {finish,lower,issues,bytes,limit,status}=result;
   $("overview").dataset.status=status;
@@ -462,8 +532,9 @@ function render(){
     tr("下限との差は "+fmt(finish-lower)+" 刻みです。この差だけでは、もっと早く完了できるかは分かりません。",
        "The gap to the lower bound is "+fmt(finish-lower)+". A shorter schedule may or may not exist.");
   const examples={
-    contention:tr("時刻2までに完了するには、ID 1・3・4の3拠点が時刻0に集中します。2枠しかないので、下限が2でも時刻3が最短です。上限を3にし、ID 4を0、ID 5を2にして比べてください。","Finishing by index 2 would require sites 1, 3 and 4 to share two places at zero. Three is optimal by this separate argument. Try capacity 3, then move site 4 to 0 and 5 to 2."),
-    forest:tr("9送信者を1拠点ずつ変えるには、最後の送信者が時刻8までかかります。さらに9刻み待つため、最短時刻は17です。個別に組を数えた下限は13にとどまります。","The last of nine senders cannot switch before index 8. Its receiver needs nine more ticks. This proves 17 is optimal even though the grouped bound only gives 13."),
+    contention:tr("ID 1・3・4を一緒に数えると下限が2から3に上がります。上限を3に増やし、ID 4を時刻0、ID 5を時刻2にして比べてください。","Counting sites 1, 3 and 4 together raises the bound from 2 to 3. Try capacity 3, then move site 4 to 0 and site 5 to 2."),
+    barriers:tr("ID 5〜8のどの2拠点を時刻2までに終えるにも、送信側3拠点以上を時刻0に入れる必要があります。2枠しかないので4が最短です。ID 6を2、ID 8を3にして配送の違反を確認できます。","Any two of sites 5 to 8 finishing by index 2 would require at least three senders at zero. Only two can fit. Four is optimal by this separate argument. Move site 6 to 2 and site 8 to 3 to see the failed feed."),
+    forest:tr("9送信者を1拠点ずつ変えるには、最後の送信者が時刻8までかかります。さらに9刻み待つため、最短時刻は17です。組ごとの下限13から、9送信者をまとめた下限17に上がります。","The last of nine senders cannot switch before index 8. Its receiver needs nine more ticks. The interval test raises the grouped bound of 13 to the optimum of 17."),
     star:tr("上限を3に増やすと、下限は2に下がります。ID 3を時刻0、ID 4を時刻2にすれば完了も時刻2に早まります。","Try capacity 3. The bound drops to 2. Move site 3 to index 0 and site 4 to index 2 to attain it."),
     late:tr("ID 3からの広告が間に合いません。拠点別の日程で、ID 4を時刻3に遅らせて確かめてください。","A message from site 3 can arrive late. Edit site 4 to switch at index 3."),
     line:tr("隣接拠点の間に1刻み必要なため、同時切替の枠を増やしても短縮できません。ID 5000 を検索して末端の下限を確かめられます。","Each feed requires one tick of separation. Extra capacity cannot help. Search for site 5000 to see its lower bound.")
@@ -495,7 +566,7 @@ function render(){
     (bytes[2]>limit?tr("併記は "+fmt(bytes[2]-limit)+" B 超過します。","Pairing exceeds the limit by "+fmt(bytes[2]-limit)+" B."):
     tr("両方を併記すると残り "+fmt(limit-bytes[2])+" B です。","Pairing leaves "+fmt(limit-bytes[2])+" B of headroom."));
   for(const el of document.querySelectorAll("[data-case]"))el.setAttribute("aria-pressed",String(active===el.dataset.case));
-  draw();renderTable();labelEdit();
+  draw();renderCertificate();renderTable();labelEdit();
 }
 function controls(){
   for(const key of ["profile","hops","extra","visibility","capacity"])$(key).value=String(plan[key]);
@@ -523,7 +594,7 @@ function install(doc,name){
   const validated=validate(doc),next=check(validated);
   source=structuredClone(validated);plan=validated;result=next;
   active=original=name;editing=null;page=0;
-  $("query").value="";$("only").checked=false;$("sort").value="time";
+  $("query").value="";$("only").checked=false;$("band").checked=false;$("sort").value="time";
   setError("");controls();render();
 }
 function change(next){
@@ -554,7 +625,7 @@ $("settings").onsubmit=e=>{
   change({...plan,profile:$("profile").value,hops:+$("hops").value,extra:+$("extra").value,
     capacity:+$("capacity").value,visibility:$("visibility").value,extended:$("limit").value==="65535"});
 };
-$("query").oninput=$("sort").onchange=$("only").onchange=()=>renderTable(true);
+$("query").oninput=$("sort").onchange=$("only").onchange=$("band").onchange=()=>renderTable(true);
 $("prev").onclick=()=>{page--;renderTable()};
 $("next").onclick=()=>{page++;renderTable()};
 $("rows").onclick=e=>{
@@ -574,15 +645,15 @@ $("amend").onsubmit=e=>{
 };
 $("save").onclick=()=>save("bgpsec-check.json",JSON.stringify(plan,null,plan.sites.length<500?2:0)+"\n","application/json");
 $("csv").onclick=()=>{
-  const rows=["id,earliest,latest,switchAt,lowerBound,batchSize,hasIssue"];
+  const rows=["id,earliest,latest,switchAt,lowerBound,batchSize,hasIssue,tail,inInterval"];
   for(const v of plan.sites)rows.push([v.id,v.earliest,v.latest,v.switchAt,result.lo.get(v.id),
-    result.loads.get(v.switchAt),result.bad.has(v.id)?1:0].join(","));
+    result.loads.get(v.switchAt),result.bad.has(v.id)?1:0,result.tails.get(v.id),result.members.has(v.id)?1:0].join(","));
   save("bgpsec-sites.csv",rows.join("\r\n")+"\r\n","text/csv;charset=utf-8");
 };
 window.addEventListener("resize",()=>{if(result)draw()});
 translate(en?"en":"ja");
 const which=locale.get("case");
-const nameOfCase=["line","forest","star","late","contention"].includes(which)?which:"contention";
+const nameOfCase=["line","forest","star","late","contention","barriers"].includes(which)?which:"contention";
 install(example(nameOfCase),nameOfCase);
 </script>
 </body>

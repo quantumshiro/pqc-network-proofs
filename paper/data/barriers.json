@@ -1,0 +1,97 @@
+{
+  "format": "pqc-network-proofs/1",
+  "profile": "SLH-DSA-SHA2-128s",
+  "hops": 8,
+  "extra": 2000,
+  "extended": true,
+  "policy": "sender-first",
+  "visibility": "partial",
+  "capacity": 2,
+  "sites": [
+    {
+      "id": 1,
+      "earliest": 0,
+      "latest": 4,
+      "switchAt": 0
+    },
+    {
+      "id": 2,
+      "earliest": 0,
+      "latest": 4,
+      "switchAt": 0
+    },
+    {
+      "id": 3,
+      "earliest": 0,
+      "latest": 4,
+      "switchAt": 1
+    },
+    {
+      "id": 4,
+      "earliest": 0,
+      "latest": 4,
+      "switchAt": 1
+    },
+    {
+      "id": 5,
+      "earliest": 0,
+      "latest": 4,
+      "switchAt": 2
+    },
+    {
+      "id": 6,
+      "earliest": 0,
+      "latest": 4,
+      "switchAt": 3
+    },
+    {
+      "id": 7,
+      "earliest": 0,
+      "latest": 4,
+      "switchAt": 3
+    },
+    {
+      "id": 8,
+      "earliest": 0,
+      "latest": 4,
+      "switchAt": 4
+    }
+  ],
+  "feeds": [
+    {
+      "source": 1,
+      "receiver": 5,
+      "delay": 2
+    },
+    {
+      "source": 2,
+      "receiver": 5,
+      "delay": 2
+    },
+    {
+      "source": 1,
+      "receiver": 6,
+      "delay": 2
+    },
+    {
+      "source": 3,
+      "receiver": 6,
+      "delay": 2
+    },
+    {
+      "source": 2,
+      "receiver": 7,
+      "delay": 2
+    },
+    {
+      "source": 3,
+      "receiver": 7,
+      "delay": 2
+    },
+    {
+      "source": 4,
+      "receiver": 8,
+      "delay": 2
+    }
+  ]
+}

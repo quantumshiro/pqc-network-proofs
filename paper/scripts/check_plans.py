@@ -70,10 +70,15 @@ def main():
     contention = json.loads((PAPER / "data/contention.json").read_text(encoding="utf-8"))
     if contention != example("contention"):
         raise ValueError("The five-site example has changed")
-    extended = [contention, example("line", 5000)] + [example("forest", q) for q in (2, 3, 8, 64)]
+    if json.loads((PAPER / "data/barriers.json").read_text(encoding="utf-8")) != example("barriers", 1):
+        raise ValueError("The eight-site example has changed")
+    groups = [2, 3, 8, 64]
+    layers = [1, 2, 3, 18, 100]
+    extended = [contention, example("line", 5000)] + [example("forest", q) for q in groups]
+    extended.extend(example("barriers", n) for n in layers)
     cases.extend(extended)
     expected.extend([True]*len(extended))
-    optima.extend([None, True, None, None, None, None])
+    optima.extend([True]*(2+len(groups)) + [None]*len(layers))
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "plans.json"
         path.write_text(json.dumps(cases), encoding="utf-8")
@@ -87,14 +92,21 @@ def main():
                 raise ValueError(f"Wrong witness at request {j}")
         if got[7]["firstIssue"]["shortBy"] != 1 or got[2]["firstIssue"]["count"] != 2:
             raise ValueError("Wrong count or time difference")
-        checks = [(2, 3, "unresolved"), (4999, 4999, "bound")]
-        checks.extend((q*q+2*q-2, 2*q*q-1, "unresolved") for q in (2, 3, 8, 64))
+        checks = [(2, 3, 3, "bound"), (4999, 4999, 4999, "bound")]
+        checks.extend((q*q+2*q-2, 2*q*q-1, 2*q*q-1, "bound") for q in groups)
+        checks.extend((5*n-2, 5*n-2, 6*n-2, "unresolved") for n in layers)
         for row, test in zip(got[-len(extended):], checks):
-            if (row["lowerBound"], row["lastSwitch"], row["optimalityCheck"]) != test:
+            if (row["groupedBound"], row["lowerBound"], row["lastSwitch"], row["optimalityCheck"]) != test:
                 raise ValueError(f"Wrong completion result {row}")
         for i, (v, r) in enumerate(zip(cases, got)):
             if (r["firstIssue"] is None) != expected[i]:
                 raise ValueError(f"Unexpected nonempty or empty diagnostic list at {i}")
+            w = r["intervalWitness"]
+            width = (w["count"]-1)//v["capacity"] if v["capacity"] else 0
+            if not 1 <= w["count"] <= len(v["sites"]) or w["bound"] != w["start"] + w["tail"] + width:
+                raise ValueError(f"Incorrect interval witness at {i}")
+            if r["lowerBound"] != max(r["groupedBound"], w["bound"]):
+                raise ValueError(f"Wrong combination of lower bounds at {i}")
             if r["accepted"] and r["lowerBound"] > r["lastSwitch"]:
                 raise ValueError(f"Bound exceeds an accepted deadline at {i}")
             s, e, h = profiles[v["profile"]], v["extra"], v["hops"]
@@ -117,7 +129,7 @@ def main():
             if message not in run_plan(path, expected=2):
                 raise ValueError("Duplicate identifier was accepted")
     print("Checked 17 profiles, six placements, five diagnostic categories and six input errors.")
-    print("Verified a 5,000-site line, five-site contention and four disjoint-receiver examples.")
+    print("Verified a 5,000-site line, five-site contention, four forests and five layered cases.")
 
 
 if __name__ == "__main__":

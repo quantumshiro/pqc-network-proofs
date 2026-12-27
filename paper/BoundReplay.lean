@@ -1,9 +1,9 @@
-import Bounds
+import Intervals
 
-/-! Reproduce the lower bound on all topologically numbered graphs
+/-! Reproduce both lower bounds on all topologically numbered graphs
 with four to six vertices. Inputs are synthetic. The hint is the identity
 permutation, which visits every sender before each of its receivers. -/
-open Paper.Bounds NetworkPQC.Migration
+open Paper.Intervals NetworkPQC.Migration
 
 def inputs (n mask : Nat) : List (Test Nat) := Id.run do
   let mut es := []
@@ -21,5 +21,7 @@ def main : IO Unit := do
     for mask in [:(2 ^ (n*(n-1)/2))] do
       let es := inputs n mask
       let row := ids.map fun k =>
-        completionBound es ids (fun _ => 2) true (k+1) (fun _ => 0) id
-      IO.println (String.intercalate "," ((n :: mask :: row).map toString))
+        let report := inspect es ids (fun _ => 2) true (k+1) (fun _ => 0) id
+        (report.grouped,report.lower (k+1))
+      let values := row.map Prod.fst ++ row.map Prod.snd
+      IO.println (String.intercalate "," ((n :: mask :: values).map toString))

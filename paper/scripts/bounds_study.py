@@ -20,7 +20,8 @@ import subprocess
 PAPER = Path(__file__).resolve().parents[1]
 CSV = PAPER / "data/lower-bounds.csv"
 HEADER = ("sites", "capacity", "numbered", "dags", "critical_tight",
-          "capacity_tight", "grouped_tight", "gap_1", "gap_2plus", "max_gap")
+          "capacity_tight", "grouped_tight", "gap_1", "gap_2plus", "max_gap",
+          "interval_tight", "interval_max_gap")
 
 
 def direct(n, edges):
@@ -57,13 +58,30 @@ def direct(n, edges):
     return best, orders
 
 
-def estimate(pred, k):
+def sweep(pred, k):
     """All nonzero lags in this study are two. Process a DAG once."""
     lo = []
     for incoming in pred:
         groups = Counter(lo[x] for x in incoming)
         lo.append(max([max(0, len(incoming)-1)//k] + [a+2+(c-1)//k for a, c in groups.items()]))
-    return max([(len(pred)-1)//k] + [a+(c-1)//k for a, c in Counter(lo).items()])
+    return lo
+
+
+def estimate(pred, reverse, k):
+    """Count all threshold pairs directly, independently of Lean's scanner."""
+    n = len(pred)
+    lo = sweep(pred, k)
+    hi = sweep(reverse, k)[::-1]
+    grouped = max([(n-1)//k] + [a+(c-1)//k for a, c in Counter(lo).items()])
+    # The smallest start and smallest tail within a qualifying group can
+    # belong to different sites. Cross all pairs of observed thresholds.
+    interval = grouped
+    for a in set(lo):
+        for d in set(hi) | {0}:
+            count = sum(x >= a and y >= d for x, y in zip(lo, hi))
+            if count:
+                interval = max(interval, a+(count-1)//k+d)
+    return grouped, interval
 
 
 def census(n, replay=None):
@@ -71,52 +89,56 @@ def census(n, replay=None):
     best, orders = direct(n, edges)
     # Keep integer subtotals by topological multiplicity. Convert only once
     # per distinct denominator so the final counts are exact and inexpensive.
-    totals = [[Counter() for _ in range(6)] for _ in range(n)]
+    totals = [[Counter() for _ in range(7)] for _ in range(n)]
     worst = [0]*n
+    improved_worst = [0]*n
     for mask, (opt, count) in enumerate(zip(best, orders)):
         pred = [[] for _ in range(n)]
+        reverse = [[] for _ in range(n)]
         for i, (x, y) in enumerate(edges):
             if mask >> i & 1:
                 pred[y].append(x)
+                reverse[n-1-x].append(n-1-y)
         longest = []
         for incoming in pred:
             longest.append(max([0] + [longest[x]+2 for x in incoming]))
         critical = max(longest)
-        bounds = [estimate(pred, k) for k in range(1, n+1)]
+        bounds, intervals = zip(*(estimate(pred, reverse, k) for k in range(1, n+1)))
         if replay is not None:
             row = next(replay, None)
-            if row != [n, mask, *bounds]:
-                raise ValueError(f"Lean mismatch at {n=}, {mask=}: {row} vs {bounds}")
+            if row != [n, mask, *bounds, *intervals]:
+                raise ValueError(f"Lean mismatch at {n=}, {mask=}: {row} vs {bounds}, {intervals}")
         for j, (last, lower) in enumerate(zip(opt, bounds)):
             simple = max(critical, (n-1)//(j+1))
-            if not simple <= lower <= last:
+            if not simple <= lower <= intervals[j] <= last:
                 raise ValueError(f"Invalid bound at {n=}, {mask=}, k={j+1}")
             gap = last-lower
             for c, include in zip(totals[j], (True, critical == last, simple == last,
-                                               gap == 0, gap == 1, gap >= 2)):
+                                               gap == 0, gap == 1, gap >= 2, intervals[j] == last)):
                 if include:
                     c[count] += 1
             worst[j] = max(worst[j], gap)
+            improved_worst[j] = max(improved_worst[j], last-intervals[j])
     for k, row in enumerate(totals, 1):
         values = [sum((Fraction(factorial(n)*v, d) for d, v in c.items()), Fraction(0)) for c in row]
-        if any(v.denominator != 1 for v in values) or sum(values[3:]) != values[0]:
+        if any(v.denominator != 1 for v in values) or sum(values[3:6]) != values[0]:
             raise ValueError(f"Non-integral multiplicity or incomplete count at {n=}, {k=}")
-        yield [n, k, len(best), *map(int, values), worst[k-1]]
+        yield [n, k, len(best), *map(int, values[:6]), worst[k-1], int(values[6]), improved_worst[k-1]]
 
 
-def lean():
+def lean(driver="BoundReplay"):
     env = os.environ.copy()
     env["LEAN_PATH"] = os.pathsep.join([str(PAPER / "build")] + (
         [env["LEAN_PATH"]] if "LEAN_PATH" in env else []))
     return subprocess.check_output(
-        ["lake", "env", "lean", "-DwarningAsError=true", "--run", "paper/BoundReplay.lean"],
+        ["lake", "env", "lean", "-DwarningAsError=true", "--run", f"paper/{driver}.lean"],
         cwd=PAPER.parent, env=env, text=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="update the checked-in summary CSV")
-    parser.add_argument("--lean", action="store_true", help="cross-check against the compiled Bounds module")
+    parser.add_argument("--lean", action="store_true", help="cross-check against the compiled Intervals module")
     args = parser.parse_args()
     replay = (list(map(int, r.split(","))) for r in lean().splitlines()) if args.lean else None
     output = StringIO()
@@ -135,7 +157,8 @@ def main():
             raise ValueError("DAG count differs from inclusion-exclusion")
         writer.writerows(rows)
         checked += sum(r[2] for r in rows)
-        print(f"{n} sites", [sum(r[i] for r in rows) for i in range(3,9)], "max gap", max(r[9] for r in rows))
+        print(f"{n} sites", [sum(r[i] for r in rows) for i in range(3,9)], "max gap", max(r[9] for r in rows),
+              "interval tight", sum(r[10] for r in rows), "max gap", max(r[11] for r in rows))
     if replay is not None:
         if next(replay, None) is not None:
             raise ValueError("Unexpected extra output from Lean")

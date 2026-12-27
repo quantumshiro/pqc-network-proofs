@@ -1,0 +1,63 @@
+\clearpage
+\section{Counting sites across receivers}\label{sec:intervals}
+To finish by $H$, all three senders in \figref{fig:contention} must switch by $H-2$. Two places per index force at least one sender to wait until index one. Hence $H\ge3$. This argument uses a common interval for all three sites, even though they serve different receivers.
+
+\subsection{A second pass in reverse order}
+Each site uses one slot. We draw on scheduling with release dates, tails and a shared resource \cite{carlier,cumulative}. The network supplies the bounds on both sides. Keep the forward values $b(x)$ from Section~\ref{sec:bound}. Reverse each retained timing edge without changing its gap. Start with zero releases and run the same calculation in reverse visit order, obtaining $g(x)$. Only timing inequalities enter the reverse pass. Each advertisement keeps its original direction.
+
+\begin{result}[Interval certificate]\label{thm:interval}
+For any nonnegative integers $a,d$, take $X=\{x\in M:b(x)\ge a,\ g(x)\ge d\}$. If $X$ is nonempty, every feasible finish $H$ satisfies
+\begin{equation}\label{eq:interval}
+ H\ge a+\left\lfloor\frac{\card X-1}{k}\right\rfloor+d .
+\end{equation}
+\end{result}
+\begin{argument}
+Fix a feasible schedule $\tau$. Reflection to $H-\tau(x)$ preserves the batch limit. An edge requiring $\tau(x)+w\le\tau(y)$ now requires $(H-\tau(y))+w\le H-\tau(x)$. The two passes give $b(x)\le\tau(x)\le H-g(x)$. Thus every site in $X$ must use a slot in $[a,H-d]$. Counting slots gives \eqref{eq:interval}.
+\end{argument}
+
+The checker takes the maximum $C$ of $B$ and the interval value. To propose a pair, it tries zero and the 32 largest distinct positive tails, scanning sites by decreasing $b$ for each tail. It then recounts $X$ from the selected thresholds. This last step makes the proof independent of how the pair was found. The cutoff limits work on large plans. It can weaken the certificate.
+
+After sorting, each scan needs at most one visit per site. For fixed $d$, the sites that qualify enter the count as $a$ decreases. Thresholds between consecutive observed bounds cannot improve the result. Thus small instances with at most 32 distinct positive tails test every relevant pair. In \figref{fig:forest}, $a=0$ and $d=9$ identify nine senders. They raise the bound from 13 to 17. See \code{bracket}, \code{recount_le} and \code{tight} in \code{paper/Intervals.lean}.
+
+\subsection{Testing the interval bound}\label{sec:mixed}
+We developed $C$ after examining the cases missed by $B$ in \tabref{tab:bounds}. It recovers every miss in that table. We then varied the gap on each feed independently between one and two. At four sites each release is independently zero or one. At five sites all releases are zero. We again use every capacity from one to the site count.
+
+\begin{table}[htbp]
+\caption{Variable gaps. Each labeled case fixes the graph, gaps, releases and capacity. The last two columns count exact matches with the minimum finish.}\label{tab:mixed}
+\centering\small
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+Sites & Numbered cases & Labeled cases & Grouped $B$ & Interval $C$\\
+\midrule
+4 & 46,656 & 604,736 & 600,824 & 604,736\\
+5 & 295,245 & 15,341,405 & 15,237,485 & 15,341,405\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For each forward pair a ternary digit denotes absence, gap one or gap two. We extend the enumeration in Section~\ref{sec:census} to these digits, adding the latest release to the time horizon. Python directly counts every threshold pair from the observed values. Its bounds agree with Lean on all 341,901 numbered cases. The two studies overlap and give no guarantee at seven or more sites. The data are in \code{mixed-delays.csv}.
+
+\clearpage
+\subsection{A growing gap at fixed capacity and delay}\label{sec:barriers}
+The interval test loses information about which receivers need which senders. The following family keeps capacity and delay fixed at two, with zero releases, partial visibility and the sender-first rule. Each layer has eight sites. Receivers U, V and W require the pairs AB, AC and BC respectively. X requires D alone. Every receiver in one layer feeds all four senders in the next.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/barriers}
+\caption{One layer. Each arrow requires a gap of two. The upper row fits the individual intervals and the batch limit but violates a feed. The lower row realizes the earliest feasible finish.}\label{fig:barriers}
+\end{figure}
+
+\begin{result}[Fixed-delay shortfall]\label{thm:barriers}
+For $n\ge1$ layers with a common deadline, the minimum final index is $6n-2$. For every visit order, even allowing all threshold pairs, the bound is at most $5n-2$.
+\end{result}
+\begin{argument}
+Suppose no sender in a layer can switch before $s$. If all four receivers finish by $s+3$, at least two must finish by $s+2$. Any two require at least three distinct senders by $s$. Only two fit. The last receiver therefore switches no earlier than $s+4$, and every sender in the next layer waits until at least $s+6$. For layers numbered from zero, repeat the lower row of \figref{fig:barriers} with offset $6i$ in layer $i$. This attains $6n-2$.
+
+To bound the calculation, the forward values for the senders in layer $i$ never exceed $5i$, and those for its receivers never exceed $5i+2$. Within a layer each receiver has at most two senders. Entering the next layer, four receivers add one slot increment plus two ticks of delay. These bounds hold initially and survive each visit in any order. The reverse values obey the same inequalities with $i$ replaced by $n-1-i$ and the roles exchanged.
+
+Repeat the upper row of \figref{fig:barriers} with offset $5i$. This assignment respects capacity and all the computed intervals for a finish at $5n-2$. Hence neither the last grouping step nor any threshold pair can force a later finish. The assignment need not respect the actual feeds.
+\end{argument}
+
+Lean proves the optimum, the limit for arbitrary thresholds and the shortfall of at least $n$ in \code{paper/Barriers.lean} (\code{finish_iff}, \code{any_thresholds}, \code{shortfall}). For a single layer the checker reports a feasible finish of four, a bound of three and unresolved optimality. Treating a gap as evidence of a shorter schedule would discard an optimal plan.
+
+For example, concatenate 100 layers. The checker gives 498, while the first feasible finish is 598. The same feed type, batch limit and delay that gave exact results on the small acyclic graphs now leave 100 indices unaccounted for. The source of the gap is the joint choice of senders needed by two early receivers.

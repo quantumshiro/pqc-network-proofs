@@ -51,7 +51,7 @@ assert (int(r["ok_1"]) >> 7) & 1      # A, B and C
 
 ## Completion bounds · 最短性の判定
 
-[lower-bounds.csv](lower-bounds.csv) is a separate summary by site count and capacity. Its inputs have zero release indices, two ticks of delay, partial visibility and the sender-first rule. Each row covers every acyclic graph at that size. The reference calculation enumerates actual times. The [Lean replay](../BoundReplay.lean) computes a lower bound without such enumeration.
+[lower-bounds.csv](lower-bounds.csv) is a separate summary by site count and capacity. Its inputs have zero release indices, two ticks of delay, partial visibility and the sender-first rule. Each row covers every acyclic graph at that size. The reference calculation enumerates actual times. The [Lean replay](../BoundReplay.lean) computes two lower bounds without such enumeration.
 
 | Column | Meaning |
 |---|---|
@@ -61,11 +61,16 @@ assert (int(r["ok_1"]) >> 7) & 1      # A, B and C
 | `critical_tight` | Cases where the longest path alone gives the exact optimum. |
 | `capacity_tight` | Cases where the maximum of that path and the total slot bound gives the optimum. |
 | `grouped_tight` | Cases where grouping senders gives the optimum. |
-| `gap_1`, `gap_2plus`, `max_gap` | Counts by shortfall from the optimum and largest shortfall in the row. |
+| `gap_1`, `gap_2plus`, `max_gap` | Counts and maximum shortfall for the first, grouped bound. |
+| `interval_tight`, `interval_max_gap` | Exact matches and maximum shortfall after counting shared intervals. |
 
 `numbered` is the number of comparisons per capacity, before weighting. For each forward mask the exact label weight is the factorial of the site count divided by the number of permissible topological orders. The [study script](../scripts/bounds_study.py) also checks the weighted totals by inclusion and exclusion. See the [derivation](../report-en.md#sec-census) and the [unbounded family](../report-en.md#fig-forest).
 
 この表では拠点数と同時切替上限ごとに有向非巡回グラフを集計します。`numbered` は番号順に調べたグラフの数です。`dags` 以下の件数はトポロジカル順序の重複を除いてラベル付きの件数に換算しています。`grouped_tight` は[組ごとの下限](../report-ja.md#sec-bound)と最短時刻が一致した件数です。今回の最大差は1刻みですが、規模や遅延が変われば[差はいくらでも大きくなります](../report-ja.md#fig-forest)。
+
+[mixed-delays.csv](mixed-delays.csv) gives a second census. Choose no edge, a one-tick gap or a two-tick gap for every forward pair. Each of the four release indices varies independently over zero and one. For five sites all releases are zero. `release_vectors` counts these assignments. `numbered` includes them before weighting, `labeled` after weighting. For each site count the entire family of release assignments is closed under relabeling. See [Python enumeration](../scripts/mixed_study.py) and [Lean replay](../MixedReplay.lean). The two censuses overlap.
+
+[共通の時間帯](../report-ja.md#sec-intervals)も使うと、最初の表で判定できなかった例もすべて最短時刻に一致します。別の[遅延を変えた集計](mixed-delays.csv)では各対を接続なし、間隔1、間隔2から選びます。4拠点では各開始可能時刻を0または1とし、5拠点ではすべて0です。この集計でも一致しますが、[8拠点の例](../report-ja.md#sec-barriers)では差が生じます。両集計は一部重複します。
 
 <a name="plan"></a>
 
@@ -103,9 +108,13 @@ The underlying [Lean CLI](../CheckPlan.lean) returns **0** when all plans pass, 
 | `optimalityCheck` | `optimal` | Interpretation |
 |---|---|---|
 | `rank` | `true` or `false` | At most four sites. [Rank search](../Windows.lean) tests whether a plan can finish earlier. |
-| `bound` | `true` | Five or more sites. A feasible plan attained the [proved lower bound](../Bounds.lean). |
+| `bound` | `true` | Five or more sites. A feasible plan attained the [proved interval bound](../Intervals.lean). |
 | `unresolved` | `null` | A feasible plan finished later than the bound. It might still be optimal. |
 | `infeasible` | `null` | The proposed schedule failed. See `firstIssue`. |
+
+`groupedBound` is the bound from the forward pass. `intervalWitness` records `start`, `tail`, `count` and `bound`. At least `count` sites must switch at or after `start` and leave at least `tail` ticks until the last switch. For positive capacity and count, the interval bound is `start + floor((count - 1) / capacity) + tail`. The checker uses the larger of the two bounds. It tries zero and up to 32 distinct positive tails, largest first. Lean proves the result for any proposed thresholds. A zero capacity always fails for these files.
+
+`groupedBound` は受信先ごとの計算による下限です。`intervalWitness` は共通時間帯に入る拠点の情報です。[5拠点の入力](contention.json)では開始時刻0、切替後に必要な刻み数2、対象3拠点です。同時切替上限2なら少なくとも2回に分けて切り替えるので、完了時刻は `0 + 1 + 2 = 3` 以上です。`lowerBound` には両下限の大きい方が入ります。
 
 `firstIssue` is null exactly when the plan is accepted. A rejected plan reports one witness. A single change might leave other issues unresolved.
 
@@ -135,9 +144,9 @@ Open [inspect.html](../inspect.html) locally and choose **Open plan JSON**. The 
 | Segment count · 署名区間数 | 1–1,000,000 |
 | Time, delay, batch limit, extra bytes · 時刻・遅延・同時切替上限・追加バイト | 0–1,000,000,000 |
 
-**Save JSON** exports the applied times and settings, even after rejection. It does not include the verdict. **Export CSV** lists all sites in input order regardless of the filter. `lowerBound` in each CSV row refers to that site. The Lean response gives a bound on the last switch across all sites. `batchSize` counts sites at that index and `hasIssue` flags sites involved in a violation.
+**Save JSON** exports the applied times and settings, even after rejection. It does not include the verdict. **Export CSV** lists all sites in input order regardless of the filter. `lowerBound` in each CSV row refers to that site. The Lean response gives a bound on the last switch across all sites. `batchSize` counts sites at that index and `hasIssue` flags sites involved in a violation. `tail` is the per-site lower bound on remaining time. `inInterval` marks members of the selected interval group.
 
-「JSONを保存」は適用済みの条件と日程を保存します。不成立の日程も保存できます。判定内容は含みません。「CSVを保存」は絞り込みにかかわらず全拠点を入力順で出力します。各行の `lowerBound` はその拠点の時刻の下限です。Leanの出力では日程全体の完了時刻の下限を示します。`batchSize` は同時切替数、`hasIssue` が1の拠点は満たさない条件に関係します。
+「JSONを保存」は適用済みの条件と日程を保存します。不成立の日程も保存できます。判定内容は含みません。「CSVを保存」は絞り込みにかかわらず全拠点を入力順で出力します。各行の `lowerBound` はその拠点の時刻の下限です。Leanの出力では日程全体の完了時刻の下限を示します。`batchSize` は同時切替数、`hasIssue` が1の拠点は満たさない条件に関係します。`tail` は切替後に必要な刻み数の下限です。`inInterval` が1なら共通時間帯の計算で数えた拠点です。
 
 ### Try large inputs · 大規模な例を再現する
 
@@ -147,14 +156,18 @@ Run in a full checkout with the Lean dependencies installed. A dash reads standa
 python3 paper/scripts/make_plan.py line 5000 | make -s -C paper verify FILE=-
 python3 paper/scripts/make_plan.py forest 3 | make -s -C paper verify FILE=-
 make -s -C paper verify FILE=data/contention.json
+make -s -C paper verify FILE=data/barriers.json
+python3 paper/scripts/make_plan.py barriers 100 | make -s -C paper verify FILE=-
 ```
 
-| Input | Sites | `lowerBound` | `lastSwitch` | `optimalityCheck` |
-|---|---:|---:|---:|---|
-| `line 5000` | 5,000 | 4,999 | 4,999 | `bound` |
-| `forest 3` | 12 | 13 | 17 | `unresolved` |
-| [contention.json](contention.json) | 5 | 2 | 3 | `unresolved` |
+| Input | Sites | `groupedBound` | `lowerBound` | `lastSwitch` | `optimalityCheck` |
+|---|---:|---:|---:|---:|---|
+| `line 5000` | 5,000 | 4,999 | 4,999 | 4,999 | `bound` |
+| `forest 3` | 12 | 13 | 17 | 17 | `bound` |
+| [contention.json](contention.json) | 5 | 2 | 3 | 3 | `bound` |
+| [barriers.json](barriers.json) | 8 | 3 | 3 | 4 | `unresolved` |
+| `barriers 100` | 800 | 498 | 498 | 598 | `unresolved` |
 
-The last two plans are optimal by separate arguments in the paper. The general-purpose bound misses both. The [generator](../scripts/make_plan.py) uses consecutive synthetic site IDs starting at one. Each line edge needs one tick. In `forest Q` each of Q receivers has its own Q senders, the delay bound is Q squared and capacity is one.
+The last two plans are optimal by the [fixed-delay theorem](../report-en.md#thm-barriers). The general-purpose test misses both. The [generator](../scripts/make_plan.py) uses consecutive synthetic site IDs starting at one. Each line edge needs one tick. In `forest Q` each of Q receivers has its own Q senders, the delay bound is Q squared and capacity is one.
 
-後の2例は[本文](../report-ja.md#sec-bound)で最短だと分かりますが、汎用の下限だけでは判定できません。数値は実機の性能測定値ではありません。
+後の2例は[遅延を固定したときの定理](../report-ja.md#thm-barriers)で最短だと分かりますが、汎用の下限だけでは判定できません。数値は実機の性能測定値ではありません。
