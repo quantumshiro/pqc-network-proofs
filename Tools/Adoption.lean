@@ -39,6 +39,7 @@ structure Scenario where
   demands : List Request
   eligibleSigners? : Option (List Nat)
   testAdditional? : Option Nat
+  goalBasisPoints? : Option Nat
   deriving FromJson
 
 def Scenario.pool (z : Scenario) : Finset Nat :=
@@ -60,6 +61,8 @@ def readSurvey (z : Scenario) : Except String (Survey Nat) := do
     throw "署名可能なIDには確認済みの署名者全員を含め、実装済みのIDだけを指定してください。"
   if let some m := z.testAdditional? then
     unless w.signers.card + m ≤ z.pool.card do throw "確認済みを除いた署名可能なID数を超えています。"
+  if let some goal := z.goalBasisPoints? then
+    unless goal ≤ 10000 do throw "配置割合の目標は0〜10,000で指定してください。"
   unless w.receivers ⊆ w.population do throw "母集団に含まれない受信IDがあります。"
   unless w.someRequired ⊆ w.installed do throw "未実装のIDでPQCが必須です。"
   if z.demands.isEmpty then throw "対象を1件以上指定してください。"
@@ -75,13 +78,22 @@ def flag (b : Bool) : String := if b then "成立" else "不成立"
 def ids (xs : Finset Nat) : String :=
   if xs = ∅ then "なし" else String.intercalate "," ((xs.sort (· ≤ ·)).map toString)
 
-/-- Exact raw counts are always printed. Percentages are rounded to two
-decimal places for display only. -/
+/-- Exact counts are always printed. Keep a strict partial result distinct
+from both endpoints, including when rounding to two decimal places would
+turn a missing signer into apparent universal coverage. -/
 def rate (part n : Nat) : String :=
   if n = 0 then "分母なし" else
     let a := (10000 * part + n/2) / n
-    let pad := if a%100 < 10 then "0" else ""
-    s!"{part}/{n}（{a/100}.{pad}{a%100}%）"
+    let percent :=
+      if 0 < part ∧ part < n ∧ (a = 0 ∨ a = 10000) then
+        let fine := (100000 * part + n/2) / n
+        if fine = 0 then "<0.001%" else if fine = 100000 then ">99.999%" else
+          let pad := if fine%1000 < 10 then "00" else if fine%1000 < 100 then "0" else ""
+          s!"{fine/1000}.{pad}{fine%1000}%"
+      else
+        let pad := if a%100 < 10 then "0" else ""
+        s!"{a/100}.{pad}{a%100}%"
+    s!"{part}/{n}（{percent}）"
 
 def parse (input : String) : Except String (List Scenario) := do
   let doc ← Json.parse input
@@ -177,6 +189,22 @@ def additions (I S : Finset Nat) (verdict : Verdict) (t : Nat) (ds : List (List 
       (arbitrary, KnownSigners.minimumChosen I S t ds, "exact")
     else (arbitrary, none, "skipped")
 
+/-- The goal counts the fraction of size-m placements that meet every
+demand under the outage bound. Endpoints are available even when the
+optional placement enumeration would exceed its work budget. -/
+def goalResult (z : Scenario) (signers : Finset Nat) (ds : List (List (List Nat)))
+    (extra : Option Nat) (choiceStatus : String) : Json :=
+  match z.goalBasisPoints? with
+  | none => Json.null
+  | some a =>
+    let (q,state) : Option Nat × String :=
+      if a = 0 ∨ extra = some 0 then (some 0,"exact")
+      else if extra.isNone then (none,"impossible")
+      else if a = 10000 then (extra,"exact")
+      else if choiceStatus == "skipped" then (none,"skipped")
+      else (KnownSigners.minimumForShare z.pool signers z.losses ds a 10000,"exact")
+    Json.mkObj [("basisPoints",toJson a), ("minimum",toJson q), ("status",toJson state)]
+
 /-- Machine-readable results for the same surveys as the text report.
 The cut on the full path family answers a placement-independent question.
 The cut on available paths asks about the recorded signers at this site.
@@ -236,6 +264,7 @@ def summary (z : Scenario) : Except String Json := do
     ("signersForAnyPlacement",if minimum > n then Json.null else toJson minimum),
     ("anyPlacement",toJson (x.required == n && decide (n - (x.signers-t) < k))),
     ("eligibleSigners",toJson pool.card), ("completions",tally),
+    ("shareGoal", goalResult z w.signers ds extra status),
     ("additionalAny",toJson extra), ("additionalChosen",toJson choice),
     ("choiceStatus",toJson status), ("demands",Json.arr details.toArray)]
 
@@ -310,6 +339,9 @@ def get {α : Type} (r : Except String α) : IO α := do
   | .error x => throw (IO.userError x)
 
 def selfTest : IO Unit := do
+  for (n,d,text) in [(0,1,"0.00%"),(1,1,"100.00%"),(1,50000,"0.002%"),
+      (49999,50000,"99.998%"),(1,1000000,"<0.001%"),(999999,1000000,">99.999%")] do
+    ensure ((rate n d).contains text) s!"Display boundary {n}/{d}"
   let lab ← IO.FS.readFile "docs/adoption-lab.html"
   ensure (lab.contains ("<script id=\"decisions\" type=\"application/json\">" ++ labTable ++ "</script>"))
     "Offline example table differs from the Lean calculation"
@@ -339,6 +371,11 @@ def selfTest : IO Unit := do
     let tally ← get (fields.getObjVal? "completions")
     ensure ((tally.getObjValAs? String "passing").toOption == some expected) z.name
     ensure ((tally.getObjValAs? String "total").toOption == some "6") z.name
+  for (z,goal,expected) in [(ka,0,0),(ka,7500,2),(kb,7500,3),(ka,8333,2),
+      (ka,8334,3),(kb,7501,4),(ka,10000,3),(kb,10000,4)] do
+    let info ← get (summary {z with goalBasisPoints? := some goal})
+    let result ← get (info.getObjVal? "shareGoal")
+    ensure ((result.getObjValAs? Nat "minimum").toOption == some expected) s!"{z.name} at {goal}"
   let multiple := {one with demands := [
     ⟨64498,"A",[[64496,64497]]⟩,⟨64498,"B",[[64496]]⟩,⟨64497,"C",[[64496]]⟩]}
   let mult ← get (report multiple false)
@@ -352,14 +389,14 @@ def selfTest : IO Unit := do
   ensure (nv.contains "検証成功の記録がある対象受信者　0/1" && nv.contains "検証者数は自由　成立" &&
     nv.contains "5数を固定　不成立") "zero verifiers vs unconstrained verifier count"
   let both : Scenario := ⟨"overlap",[1,2,3,4],[1,2,3,4],[1,2],[3,4],[(2,"pqOnly"),(3,"pqOnly")],
-    0,[⟨2,"A",[[1]]⟩,⟨3,"B",[[2]]⟩],none,none⟩
+    0,[⟨2,"A",[[1]]⟩,⟨3,"B",[[2]]⟩],none,none,none⟩
   let noCommon ← get (report both true)
   let common ← get (report {both with verified := [2,3,4]} true)
   ensure (noCommon.contains "検証者数は自由　成立" && noCommon.contains "5数を固定　不成立" &&
     common.contains "5数を固定　成立") "forced signer and verifier overlap"
   let invalid := [
     {one with eligibleSigners? := some [64497]}, {one with eligibleSigners? := some one.population},
-    {one with testAdditional? := some 3}, {one with population := []}, {one with installed := []}, {one with signed := [64500]},
+    {one with goalBasisPoints? := some 10001}, {one with testAdditional? := some 3}, {one with population := []}, {one with installed := []}, {one with signed := [64500]},
     {one with policies := [(64498,"unknown")]}, {one with policies := []},
     {one with installed := [64496,64497], verified := []},
     {one with policies := [(64498,"pqOnly"), (99999,"legacy")]},

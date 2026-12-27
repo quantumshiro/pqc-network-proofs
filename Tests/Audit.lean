@@ -97,6 +97,12 @@ run_elab do
 #print axioms NetworkPQC.Adoption.KnownSigners.positive_iff
 #print axioms NetworkPQC.Adoption.KnownSigners.full_iff
 #print axioms NetworkPQC.Adoption.KnownSigners.figure_counts
+#print axioms NetworkPQC.Adoption.KnownSigners.share_mono
+#print axioms NetworkPQC.Adoption.KnownSigners.minimumForShare_iff
+#print axioms NetworkPQC.Adoption.KnownSigners.minimumForShare_spec
+#print axioms NetworkPQC.Adoption.KnownSigners.minimumForShare_none_iff
+#print axioms NetworkPQC.Adoption.KnownSigners.whole_share_iff
+#print axioms NetworkPQC.Adoption.KnownSigners.figure_share
 #print axioms NetworkPQC.Adoption.Sampling.tally_eq
 #print axioms NetworkPQC.Adoption.Sampling.users_cancel
 #print axioms NetworkPQC.Threshold.Participation.both_iff

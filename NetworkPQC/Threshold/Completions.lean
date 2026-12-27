@@ -2,6 +2,7 @@ module
 
 public import NetworkPQC.Threshold.KnownSigners
 public import NetworkPQC.Threshold.Counting
+public import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
 @[expose] public section
 
@@ -242,6 +243,153 @@ theorem figure_counts :
     counts.map (ways 4) = [1,4,6,4,1] ∧
     counts.map (countPassing pool {1,4} 1 requests) = [0,2,5,4,1] ∧
     counts.map (countPassing pool {2,4} 1 requests) = [0,1,3,3,1] := by
+  decide +kernel
+
+/-- Double count comparable pairs of successful additions of sizes m ≤ k.
+Every passing m-set extends to all its k-supersets, while a passing k-set
+need not have any passing m-subset. This statement counts pairs. -/
+theorem passing_pairs {k : ℕ} (h : m ≤ k) :
+    totalPassing I S t ds m * ((I \ S).card - m).choose (k-m) ≤
+      totalPassing I S t ds k * k.choose m := by
+  unfold totalPassing
+  refine card_mul_le_card_mul (fun X Y : Finset V => X ⊆ Y) ?_ ?_
+  · intro X hx
+    obtain ⟨member, ok⟩ := mem_filter.mp hx
+    obtain ⟨sub, size⟩ := mem_powersetCard.mp member
+    have ext := count_containing sub k
+    rw [coveringCount, size, ite_eq_left h] at ext
+    rw [← ext]
+    apply card_le_card
+    intro Y hy
+    obtain ⟨member', xy⟩ := mem_filter.mp hy
+    exact mem_filter.mpr ⟨mem_filter.mpr
+      ⟨member', meetsAll_mono (union_subset_union Subset.rfl xy) ok⟩, xy⟩
+  · intro Y hy
+    have size := (mem_powersetCard.mp (mem_filter.mp hy).1).2
+    rw [← size, ← card_powersetCard]
+    apply card_le_card
+    intro X hx
+    obtain ⟨member, xy⟩ := mem_filter.mp hx
+    exact mem_powersetCard.mpr ⟨xy, (mem_powersetCard.mp (mem_filter.mp member).1).2⟩
+
+/-- The passing fraction is nondecreasing with the number of additions.
+Both denominators are positive on the intended domain m ≤ k ≤ |I \ S|.
+The pool, confirmed signers, demands and outage limit are held fixed. -/
+theorem share_mono {k : ℕ} (h : m ≤ k) :
+    countPassing I S t ds m * ways (I \ S).card k ≤
+      countPassing I S t ds k * ways (I \ S).card m := by
+  rw [countPassing_eq, countPassing_eq, ways_eq, ways_eq]
+  have pairs := passing_pairs (I := I) (S := S) (ds := ds) (t := t) h
+  apply Nat.le_of_mul_le_mul_right _ (Nat.choose_pos h)
+  rw [Nat.mul_assoc, Nat.choose_mul h, ← Nat.mul_assoc, Nat.mul_right_comm,
+    Nat.mul_right_comm (totalPassing I S t ds k)]
+  exact Nat.mul_le_mul_right _ pairs
+
+/-- Exact threshold test for a requested share a/b. Use the cross product,
+never a percentage rounded for display. -/
+def reaches (I S : Finset V) (t : ℕ) (ds : List (List (List V))) (a b m : ℕ) : Bool :=
+  decide (a * ways (I \ S).card m ≤ countPassing I S t ds m * b)
+
+theorem reaches_mono {k a b : ℕ} (h : m ≤ k) (ok : k ≤ (I \ S).card)
+    (prev : reaches I S t ds a b m) : reaches I S t ds a b k := by
+  unfold reaches at *
+  have old := of_decide_eq_true prev
+  apply decide_eq_true
+  have positive : 0 < ways (I \ S).card m := by
+    rw [ways_eq]
+    exact Nat.choose_pos (h.trans ok)
+  apply Nat.le_of_mul_le_mul_right _ positive
+  rw [Nat.mul_right_comm, Nat.mul_right_comm (countPassing I S t ds k)]
+  exact (Nat.mul_le_mul_right _ old).trans (by
+    rw [Nat.mul_right_comm (countPassing I S t ds m)]
+    exact Nat.mul_le_mul_right b (share_mono h))
+
+/-- For a target fraction a/b (0 ≤ a ≤ b and b > 0), return the least
+feasible number of extra signers, or none when no number suffices. -/
+def minimumForShare (I S : Finset V) (t : ℕ) (ds : List (List (List V))) (a b : ℕ) :
+    Option ℕ :=
+  let cap := (I \ S).card
+  let test := reaches I S t ds a b
+  if test cap then some (first test 0 cap) else none
+
+theorem minimumForShare_iff {a b : ℕ} (hm : m ≤ (I \ S).card) :
+    (∃ q, minimumForShare I S t ds a b = some q ∧ q ≤ m) ↔
+      a * (I \ S).card.choose m ≤ totalPassing I S t ds m * b := by
+  rw [← countPassing_eq, ← ways_eq]
+  let cap := (I \ S).card
+  let f := reaches I S t ds a b
+  refine Iff.trans (b := f m = true) ?_ decide_eq_true_iff
+  have inc : ∀ x y, x ≤ y → y ≤ cap → f x = true → f y = true :=
+    fun _ _ => reaches_mono
+  change (∃ q, (if f cap then some (first f 0 cap) else none) = some q ∧ q ≤ m) ↔ f m = true
+  split
+  · next top =>
+      obtain ⟨_,_,passes,least⟩ := first_spec (Nat.zero_le cap) top inc
+      simp only [Option.some.injEq]
+      constructor
+      · rintro ⟨_,rfl,le⟩
+        exact inc _ _ le hm passes
+      · exact fun ok => ⟨_,rfl,least m (Nat.zero_le m) ok⟩
+  · next no =>
+      have fail : ¬f m = true := fun x => no (inc _ _ hm le_rfl x)
+      simp [fail]
+
+theorem minimumForShare_spec {a b q : ℕ}
+    (found : minimumForShare I S t ds a b = some q) :
+    q ≤ (I \ S).card ∧
+    a * (I \ S).card.choose q ≤ totalPassing I S t ds q * b ∧
+    ∀ m < q, totalPassing I S t ds m * b < a * (I \ S).card.choose m := by
+  have feasible : q ≤ (I \ S).card := by
+    unfold minimumForShare at found
+    dsimp only at found
+    split at found
+    · next top =>
+        have eq := Option.some.inj found
+        rw [← eq]
+        exact (first_spec (Nat.zero_le _) top (fun _ _ => reaches_mono)).2.1
+    · contradiction
+  refine ⟨feasible, (minimumForShare_iff feasible).mp ⟨q,found,le_rfl⟩,?_⟩
+  intro m lt
+  apply Nat.lt_of_not_ge
+  intro pass
+  obtain ⟨r,eq,le⟩ := (minimumForShare_iff (lt.le.trans feasible)).mpr pass
+  rw [found] at eq
+  exact (Nat.not_le_of_lt lt) ((Option.some.inj eq).symm ▸ le)
+
+theorem minimumForShare_none_iff {a b : ℕ} :
+    minimumForShare I S t ds a b = none ↔
+      ∀ m ≤ (I \ S).card, totalPassing I S t ds m * b < a * (I \ S).card.choose m := by
+  constructor
+  · intro none m hm
+    apply Nat.lt_of_not_ge
+    intro pass
+    obtain ⟨q,found,_⟩ := (minimumForShare_iff hm).mpr pass
+    rw [none] at found
+    contradiction
+  · intro below
+    cases eq : minimumForShare I S t ds a b with
+    | none => rfl
+    | some q =>
+      obtain ⟨hm, pass, _⟩ := minimumForShare_spec eq
+      exact False.elim ((below q hm).not_ge pass)
+
+/-- A full share is the universal guarantee. The operational test can
+therefore use minimumExtra at this endpoint, avoiding any enumeration. -/
+theorem whole_share_iff {b : ℕ} (si : S ⊆ I) (hb : 0 < b) :
+    reaches I S t ds b b m = true ↔ All I S m t ds := by
+  rw [reaches, decide_eq_true_iff, Nat.mul_comm b, Nat.mul_le_mul_right_iff hb, ← full_iff si]
+  have bound : countPassing I S t ds m ≤ ways (I \ S).card m := by
+    rw [countPassing_eq, totalPassing, ways_eq, ← card_powersetCard]
+    exact card_filter_le _ _
+  exact ⟨fun ge => le_antisymm bound ge, fun eq => eq.ge⟩
+
+/-- At 75% the two six-AS examples differ. This is a count of possible
+placements, independent of the distribution of real deployments. -/
+theorem figure_share :
+    let pool : Finset ℕ := {1,2,3,4,5,6}
+    let requests := [[[1,2],[1,3],[4]]]
+    minimumForShare pool {1,4} 1 requests 3 4 = some 2 ∧
+    minimumForShare pool {2,4} 1 requests 3 4 = some 3 := by
   decide +kernel
 
 end NetworkPQC.Adoption.KnownSigners
