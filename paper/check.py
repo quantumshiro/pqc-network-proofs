@@ -76,6 +76,19 @@ def check_known_signers(base):
                 next(m for m, (total, hit) in enumerate(row) if hit == total) == expected,
                 "Incorrect minimum additions in the six-AS survey")
     print("Verified all 32 signer completions and all single outages in the six-AS example.")
+    curves = list(csv.DictReader(read(HERE / "data/shares.csv").splitlines()))
+    require([int(r["extra"]) for r in curves] == list(range(303)), "Missing extra count")
+    entries = []
+    for basis in (5000, 7500, 9000, 9500, 9900, 9990, 10000):
+        thresholds = [next(int(r["extra"]) for r in curves
+                           if int(r[key])*10000 >= basis*int(r["total"]))
+                      for key in ("either", "one", "both")]
+        entries.append("/".join([f"{basis/100:g}", *map(str, thresholds)]))
+    figure = read(base / "figures/shares.tex")
+    require("in {" + ",".join(entries) + "}" in figure, "Check the target table in the share plot")
+    require(figure.count("samples=303") == 2 and "302/301" in figure,
+            "Check pool size in the placement plot")
+    print("Verified all 21 target counts in the 1,000-AS figure against shares.csv.")
 
 
 def check_evidence(tex, lang):

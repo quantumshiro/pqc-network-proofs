@@ -42,6 +42,7 @@ function convert(lang) {
   const labs = {
     adoption:   ["survey","same",pick("署名者と受信方針を入れ替える","Move a signer or change a receiver’s policy")],
     known:      ["survey","known",pick("署名者の追加数を変えて比較する","Vary the number of extra signers")],
+    shares:     ["survey","shares",pick("1,000 ASで配置割合の目標を変える","Set a target share across 1,000 ASes")],
     capacity:   ["explorer","overlap",pick("広告の長さを変えて境界を確かめる","Find the byte limit for paired blocks")],
     deadlines:  ["explorer","star",pick("作業枠と遅延を変えてみる","Change the capacity or delay bound")],
     forest:     ["inspect","forest",pick("12拠点の日程を検査する","Inspect the twelve-site schedule")],

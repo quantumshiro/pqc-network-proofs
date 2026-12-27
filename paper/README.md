@@ -20,6 +20,7 @@ These are two presentations of the same research. The English manuscript leads w
 | Which routes have a provenance guarantee? | [Assumptions and theorem](report-en.md#sec-model) · [Quantum threat model](report-en.md#sec-evidence) | [受理の安全性](report-ja.md#sec-safety) |
 | Can three deployment rates predict coverage? | [Placement and outages](report-en.md#sec-placement) | [実装率・使用率・必須率](report-ja.md#sec-adoption) |
 | How many more signers would suffice? | [Partly known identities](report-en.md#sec-known) · [Six-AS example](data/README.md#known) | [確認済みのASを固定したとき](report-ja.md#sec-known)・[配置数の計算](data/README.md#known) |
+| How many additions meet a target share? | [Monotonicity](report-en.md#thm-shares) · [1,000 ASes](data/README.md#shares) | [配置割合からの逆算](report-ja.md#thm-shares)・[3条件の比較](data/README.md#shares) |
 | Which changes must be simultaneous? | [Components](report-en.md#sec-order) · [Byte budgets](report-en.md#sec-wire) | [最小同時切替数](report-ja.md#sec-schedule)・[署名長](report-ja.md#sec-capacity) |
 | Is a schedule possible by the deadline? | [Certificate](report-en.md#sec-windows) · [Four sites](report-en.md#sec-timed) | [時間帯と遅延](report-ja.md#sec-windows)・[4拠点の計算](report-ja.md#sec-timed) |
 | How can I verify thousands of sites? | [Lower bound](report-en.md#sec-bound) · [Interval test](report-en.md#sec-intervals) · [A growing gap](report-en.md#sec-barriers) | [最短性の判定](report-ja.md#sec-bound)・[作業枠の競合](report-ja.md#sec-intervals)・[判定の限界](report-ja.md#sec-barriers) |
@@ -31,9 +32,9 @@ These are two presentations of the same research. The English manuscript leads w
 
 ## Try the examples · 例を試す
 
-**No installation needed.** [Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it, and open `paper/index.html` locally. Use the English button for the portal, adoption comparison, planner and schedule inspector. The offline articles use browser-native MathML. Keep the `assets/` directory beside the articles. Click any figure to enlarge it. Eight figures in each HTML edition also link to their experiment. Use the Back button to return to the text. GitHub shows HTML source when opened from the file list.
+**No installation needed.** [Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it, and open `paper/index.html` locally. Use the English button for the portal, adoption comparison, planner and schedule inspector. The offline articles use browser-native MathML. Keep the `assets/` directory beside the articles. Click any figure to enlarge it. Nine figures in each HTML edition also link to their experiment. Use the Back button to return to the text. GitHub shows HTML source when opened from the file list.
 
-**インストール不要です。** [リポジトリ一式](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip)を展開して `paper/index.html` をブラウザーで開きます。Markdownの数式が読みにくければ [日本語HTML](read-ja.html) または [英語HTML](read-en.html) を手元で開けます。図を表示するため `assets/` も同じ場所に残してください。図を押すと拡大できます。日英ともに8点の図の下から計算例を開けます。ブラウザーの「戻る」で本文に戻れます。
+**インストール不要です。** [リポジトリ一式](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip)を展開して `paper/index.html` をブラウザーで開きます。Markdownの数式が読みにくければ [日本語HTML](read-ja.html) または [英語HTML](read-en.html) を手元で開けます。図を表示するため `assets/` も同じ場所に残してください。図を押すと拡大できます。日英ともに9点の図の下から計算例を開けます。ブラウザーの「戻る」で本文に戻れます。
 
 **To compare adoption rates** open the [standalone survey](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/survey.html) · [Source](survey.html). Choose **Identical rates** and select the second row. Add signer 64496 to restore the path. In the third row, require PQC on every session of receiver 64498. The path already has its signers. The receiver needs a policy change. Try **1,000 ASes** to compare targeted enforcement with a count-only guarantee. [Input, results and limits](data/README.md#survey)
 
@@ -42,6 +43,10 @@ These are two presentations of the same research. The English manuscript leads w
 **With partial signing logs** choose **Partly known signers**. At two extra signers, compare 5 of 6 choices with 3 of 6. Move the slider to three. Every choice now works in the first row. In the second, one of four still fails. Try the button to add a minimum set. [Reproduce the figure](data/README.md#known)
 
 **署名者の一部が判明** では、追加数を2から3に増やしてみてください。1行目は4通りすべてで、2行目は4通り中3通りで1 ASの停止に耐えられます。追加先を選べる場合は、提案ボタンで署名者を1 AS増やした結果も比較できます。[図の再計算](data/README.md#known)
+
+**To see what 95% means** choose **95% of placements**, select the middle row and click **Test the minimum above**. Of 302 eligible but unconfirmed ASes, 287 additions suffice for that target. At 301 there is still one failing choice. [Input and all 909 counts](data/README.md#shares)
+
+**配置の95%で成立** の2行目で「この最小追加数で試す」を押します。302 ASのうち287 ASを追加すると目標に届きます。301 ASでも失敗する配置が1通りあるため、全配置で保証するには302 AS必要です。[入力と全909件の計算](data/README.md#shares)
 
 **For a proposed schedule** use the [standalone inspector](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/inspect.html) · [Source](inspect.html). Choose **Late delivery**, then **Issues only**. Move site 4 from index 2 to 3 to satisfy the delay constraint. For the 5,000-site chain, find site 5000 and move it one tick earlier to see why a larger batch would not help. [Input format, limits and exports](data/README.md#inspect)
 
@@ -103,14 +108,14 @@ The third plan illustrates the limit. [Eight sites](data/barriers.json) finish a
 
 ## Reproduce · 再現する
 
-Use the **current full checkout** for the supplementary proofs, survey interface and reproduction commands. The manuscript links each cited core declaration to its source line in [the version we tested](https://github.com/quantumshiro/pqc-network-proofs/tree/1758bcb60a44fae29acf1a93ea165f6f83de91b5).
+Use the **current full checkout** for the supplementary proofs, survey interface and reproduction commands. The manuscript links each cited core declaration to its source line in [the version we tested](https://github.com/quantumshiro/pqc-network-proofs/tree/e24878883f8525975f63c243c325f64f5c23b2d4).
 
 研究本体の参照先は固定版です。論文で加えた補足証明を再検査する場合は、この原稿が入った版のリポジトリ全体を使ってください。
 
 | Command from the repository root | Scope · 対象 |
 |---|---|
 | `make -C paper` | Build both PDFs. `en` or `ja` builds one edition. PDFのみならLean不要。 |
-| `make -C paper check` | Recompute the five study CSVs in Python. Check the figures, Markdown, labels, citations, fonts, links and tables against the PDFs and data. |
+| `make -C paper check` | Recompute the six study CSVs in Python. Check the figures, Markdown, labels, citations, fonts, links and tables against the PDFs and data. Validate MathML structure and compare each TeX annotation with the Markdown. |
 | `make -C paper proof` | Build the research core, audit all eight supplementary modules and replay them with `leanchecker`. |
 | `make -C paper reproduce` | Run `proof` and cross-check the exhaustive studies and JSON checker against independent cases. |
 | `python3 scripts/check.py --interop` | Audit and replay the 167 research modules. Run the core tests and OpenSSL interoperability tests. |
@@ -137,6 +142,16 @@ make -C paper browser
 make -C paper check
 ```
 
+**Optional browser checks.** The same suite can use Playwright’s Firefox or WebKit. WebKit uses touch input, Firefox and Chrome use a mouse. Each run checks both languages at eight widths from 320 to 1,440 CSS pixels. To test only reading and navigation, replace `make -C paper browser` with `node paper/scripts/check_reader.cjs`. This shorter test does not need Lean.
+
+**別のブラウザーで表示を検査する場合**　通常の閲覧には以下の操作は不要です。開発時には、日英の数式、図の拡大、例への移動をFirefoxのマウス操作とWebKitのタッチ操作でも確認できます。実機の検査は含みません。
+
+```sh
+paper/node_modules/.bin/playwright-core install firefox webkit
+PAPER_BROWSER=firefox make -C paper browser
+PAPER_BROWSER=webkit make -C paper browser
+```
+
 公開後は `python3 paper/scripts/check_github.py` でGitHub上の数式と手元の原稿を比較できます。既定では公開リポジトリの `main` を読み取り、`--ref` で別のコミットを指定できます。ローカルのファイルは送信しません。
 
 原稿の編集元は [英語本文](en/sections/) と [日本語本文](sections/) です。図を変更したらTikZからMarkdown用の画像を再生成します。Markdownは本文、組版時のラベルと文献順から生成し、HTMLはMarkdownから生成します。生成先の直接編集は次回更新で上書きされます。著者名・所属・開示事項は [metadata.tex](metadata.tex) にまとめました。
@@ -146,7 +161,7 @@ make -C paper check
 | File | Where to start |
 |---|---|
 | [KnownSigners.lean](../NetworkPQC/Threshold/KnownSigners.lean) | `guaranteed_iff`, `minimumExtra_spec`, `minimumChosen_iff`. Count extra signers with and without control over placement. |
-| [Completions.lean](../NetworkPQC/Threshold/Completions.lean) | `countPassing_eq`, `positive_iff`, `full_iff` and `figure_counts`. Exact placement counts for all demands under the same losses. |
+| [Completions.lean](../NetworkPQC/Threshold/Completions.lean) | `countPassing_eq`, `positive_iff`, `full_iff` and `figure_counts`. Exact counts across demands. `share_mono` proves monotonicity and `minimumForShare_spec` certifies the first count attaining a target share. |
 | [Checks.lean](Checks.lean) | `atomic`, `partialVisibility`, `coordinated`, `arbitrary`. Length boundaries and failure scenarios. |
 | [Policy.lean](Policy.lean) | `delivery_eq`, `eight_iff`, `eight_blocked`. Sender-first admission and the last old message. |
 | [Windows.lean](Windows.lean) | `certificate_iff`, `order_iff`, `schedule_iff`, `optimal_iff`, `faults_iff` and `mem_faults`. Order search, feasibility of the supplied indices and earliest completion. |

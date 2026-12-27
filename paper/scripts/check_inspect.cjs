@@ -5,7 +5,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),os=require("node:os"),path=require("node:path");
 const {spawnSync}=require("node:child_process");
 const {pathToFileURL}=require("node:url");
-const {chromium}=require("playwright-core");
+const {openBrowser}=require("./browser.cjs");
 const paper=path.resolve(__dirname,"..");
 const read=name=>JSON.parse(fs.readFileSync(path.join(paper,"data",name+".json"),"utf8"));
 
@@ -62,17 +62,14 @@ function scenarios(profiles) {
 
 async function main(){
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"pqc-inspect-"));
-  const browser=await chromium.launch(process.env.CHROME_BIN?
-    {executablePath:process.env.CHROME_BIN}:{channel:"chrome"});
-  try{
-    const p=await browser.newPage({acceptDownloads:true});
+  const {browser,page:p,click}=await openBrowser();
+  try {
     const url=pathToFileURL(path.join(paper,"inspect.html")).href;
     const issues=[],snapshots=[];
     p.on("pageerror",e=>issues.push(e.message));
     p.on("console",e=>{if(e.type()==="error")issues.push(e.text())});
     await p.route(/^https?:/,route=>{issues.push("Unexpected network request");return route.abort()});
     await p.goto(url);
-    const click=sel=>p.locator(sel).click();
     const preset=id=>click('[data-case="'+id+'"]');
     const capture=async()=>snapshots.push(await p.evaluate(()=>({p:plan,output:{accepted:!result.issues.length,
       finish:result.finish,lower:result.lower,grouped:result.grouped,witness:result.witness,issue:result.issues[0]?.kind??null,bytes:result.bytes}})));

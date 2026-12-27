@@ -66,3 +66,32 @@ Each choice has a unique intersection with $K$. Its other members cannot change 
 \end{figure}
 
 In \figref{fig:known}, $U=\{1,\ldots,6\}$, receiver 6 enforces PQ, and the candidate sets are $\{1,2\},\{1,3\},\{4\}$. IDs 5 and 6 can sign other advertisements. The inclusion-minimal hitting sets are $\{1,4\}$ and $\{2,3,4\}$. With $S=\{1,4\}$ the smaller one exceeds the loss budget, so $h=3$ and three additions suffice. With $S=\{2,4\}$ that set meets the budget, so $h=2$ and all four additions are necessary. A coordinator can instead choose one signer in either case, ID 2 in the first row or ID 1 in the second.
+
+\clearpage
+\subsection{How many additions meet a target share?}\label{sec:shares}
+Put $r=\card R$. Let $p_m=c_m/\binom{r}{m}$ be the share of size-$m$ additions that tolerate every allowed outage. The denominator counts placements of signing roles.
+
+\begin{result}[Share of passing placements]\label{thm:shares}
+Fix the eligible pool, confirmed signers, demands, candidates and loss budget. Then $p_m\le p_k$ whenever $0\le m\le k\le r$. For a target $a/b$ with $0\le a\le b$ and $b>0$, binary search finds the least $m$ with $b c_m\ge a\binom{r}{m}$ or reports that none exists.
+\end{result}
+
+\begin{argument}
+Count pairs $X\subseteq Y$ of passing additions with sizes $m$ and $k$. Every extension of $X$ passes. Restrict a loss to the signers in $S\cup X$. A candidate that survives there still works in $S\cup Y$. Each $X$ therefore has $\binom{r-m}{k-m}$ extensions. Each $Y$ contains at most $\binom{k}{m}$ passing subsets. Counting all pairs without the passing condition gives
+\[
+ \binom{r}{m}\binom{r-m}{k-m}=\binom{r}{k}\binom{k}{m}.
+\]
+Substitution gives the inequality. The search checks the upper endpoint first, then uses monotonicity to discard half the remaining interval at each step.
+\end{argument}
+\par
+In the first row of \figref{fig:known}, the passing count falls from five to four as $m$ increases from two to three, yet the share rises from $5/6$ to $4/4$. A target of 75\% first holds at two additions in that row and at three in the second. The theorem compares placements within a row.
+
+\subsection{How candidate paths change the threshold in 1,000 ASes}\label{sec:thousand}
+Of 1,000 ASes, 900 have installed PQ support and can sign. Of these, 598 have signed and two others have verified a signature. Only those two receivers enforce PQ. The three rates are 90\%, 60\% and 0.2\%. One receiver has two disjoint active candidates. The other has only $\{3,4\}$. To tolerate one loss it needs a disjoint alternative. Each alternative requires AS 2, a confirmed signer. In addition, the three cases require at least one of AS 1 and AS 600, AS 1 specifically, or both.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/shares}
+\caption{Three requirements on the same 302 eligible but unconfirmed ASes. Dots mark 151 additions. The right panel gives the first integer count reaching each target.}\label{fig:shares}
+\end{figure}
+
+For $r=302$ the shares in \figref{fig:shares} are $1-(r-m)(r-m-1)/(r(r-1))$, $m/r$ and $m(m-1)/(r(r-1))$, respectively. The first excludes choices missing both IDs. The last requires both to appear. The middle case reaches 95\% at 287 additions. Even 301 still admits one failing placement, whereas a coordinator can choose AS 1 alone. The counts in \code{shares.csv} yield probabilities under uniform sampling. We assume no such distribution in practice.

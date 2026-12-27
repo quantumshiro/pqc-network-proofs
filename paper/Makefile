@@ -42,6 +42,7 @@ readers: markdown
 check: all
 	python3 scripts/figures.py
 	python3 scripts/markdown.py
+	python3 scripts/share_study.py
 	python3 scripts/policy_study.py
 	python3 scripts/windows_study.py
 	python3 scripts/bounds_study.py
@@ -81,6 +82,7 @@ browser: build/Intervals.olean
 	node scripts/check_survey.cjs
 
 reproduce: proof
+	python3 scripts/share_study.py --lean
 	python3 scripts/policy_study.py --lean
 	python3 scripts/windows_study.py --lean --compiled
 	python3 scripts/bounds_study.py --lean

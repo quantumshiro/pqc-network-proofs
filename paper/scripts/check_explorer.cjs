@@ -1,5 +1,5 @@
 /* Optional end-to-end checks. Run after make -C paper proof.
-   Requires playwright-core, Chrome or CHROME_BIN and the Lean toolchain. */
+   Requires playwright-core, a browser and the Lean toolchain. */
 "use strict";
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
@@ -7,7 +7,7 @@ const os=require("node:os");
 const path=require("node:path");
 const {execFileSync}=require("node:child_process");
 const {pathToFileURL}=require("node:url");
-const {chromium}=require("playwright-core");
+const {openBrowser}=require("./browser.cjs");
 const paper=path.resolve(__dirname,"..");
 const read=filename=>fs.readFileSync(path.join(paper,"data",filename),"utf8");
 const records=filename=>read(filename).trimEnd().split("\n").slice(1).map(row=>row.split(",").map(v=>v===""?null:Number(v)));
@@ -30,17 +30,14 @@ function replay(plans,dir) {
 
 async function test() {
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"window-plans-"));
-  const browser=await chromium.launch(process.env.CHROME_BIN?
-    {executablePath:process.env.CHROME_BIN}:{channel:"chrome"});
+  const {browser,page:p,click}=await openBrowser();
   try {
-    const p=await browser.newPage({acceptDownloads:true});
     const issues=[],exports=[];
     p.on("pageerror",e=>issues.push(e.message));
     p.on("console",m=>{if (m.type()==="error") issues.push(m.text())});
     await p.route(/^https?:/,route=>{issues.push("Network request");return route.abort()});
     await p.goto(pathToFileURL(path.join(paper,"explorer.html")).href);
     const value=()=>p.evaluate(()=>selected?.current?.times);
-    const click=sel=>p.locator(sel).click();
     const fill=(sel,n)=>p.locator(sel).fill(String(n));
     const pass=async yes=>assert.equal(await p.isEnabled("#download"),yes);
     async function download(id){

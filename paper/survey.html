@@ -33,6 +33,11 @@ button:disabled{opacity:.47;cursor:default}
 .title p{font-size:.94rem;color:var(--muted);margin-top:6px}
 .panel{border:1px solid var(--line);background:white;border-radius:13px;padding:18px 21px;min-width:0}
 .samples{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.shortcuts{display:flex;flex-wrap:wrap;gap:5px 17px;margin-top:11px}
+button[data-jump]{padding:2px 0;min-height:30px;text-decoration:underline;text-underline-offset:3px;border:none;background:none;color:var(--teal);font-size:.84rem}
+#probe button[data-jump]{margin-top:7px}
+[data-jump]:focus-visible{outline-offset:2px}
+@media print{.shortcuts,button[data-jump]{display:none}}
 .samples button,.compact{min-height:34px;font-size:.84rem;padding:.42rem .7rem}
 .hint,.label,small,.foot,footer,details p{color:var(--muted);font-size:.85rem}
 .hint{margin-top:8px}.label{font-weight:610}.note{margin-top:12px;font-size:.91rem}
@@ -92,6 +97,19 @@ input,select,textarea{font-weight:440}
 #answer{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem;flex-wrap:wrap;color:var(--sea);font-size:.9rem}
 #answer b{color:var(--ink);font-size:1.05rem}
 #showCounts{font-size:.86rem;margin-top:.4rem}
+#share{margin:.35rem 0 .25rem}
+#share b{color:var(--teal);font-size:1.13rem;font-variant-numeric:tabular-nums}
+#shareLabel{font-size:.85rem;font-weight:550}
+#shareTrack{height:8px;background:#dce5e7;border-radius:5px;overflow:hidden;margin:.25rem 0 .5rem}
+#shareBar{height:100%;background:var(--teal)}
+#shareBar.partial{min-width:2px;max-width:calc(100% - 2px)}
+#goalBox{border-top:1px solid var(--line);padding-top:12px;margin-top:13px}
+#goalBox label{margin:0}
+#goal{width:6.5rem;text-align:right}
+#goalAnswer{font-weight:640;color:var(--sea);font-size:.9rem}
+#useMinimum{margin-top:.6rem;width:100%}
+#goalBox .row{gap:6px}
+#goalAnswer[role=status]{max-width:100%;margin-top:.5rem}
 #rawCounts{background:white;max-height:205px;overflow:auto}
 #caveat{font-size:.87rem;margin-top:11px}
 #error{color:var(--alert);background:var(--amber);border:1px solid #e2bda4;border-radius:8px;padding:10px 13px;margin:12px 0}
@@ -147,6 +165,7 @@ footer p+p{margin-top:6px}
  <button data-case="dual" data-en="Retiring classical signatures">従来署名の終了</button>
  <button data-case="known" data-en="Partly known signers">署名者の一部が判明</button>
  <button data-case="large" data-en="1,000 ASes">1,000 ASの例</button>
+ <button data-case="shares" data-en="95% of placements">配置の95%で成立</button>
 </div>
 <div id="error" role="alert" hidden></div>
 <section id="overview" class="panel">
@@ -156,6 +175,11 @@ footer p+p{margin-top:6px}
   <table><thead><tr><th scope="col" data-en="Case">ケース名</th><th scope="col" data-en="Installed">実装率</th><th scope="col" data-en="Used">使用率</th><th scope="col" data-en="Required">必須率</th><th scope="col" data-en="Signers">署名者</th><th scope="col" data-en="Target policy">対象で必須</th><th scope="col" data-en="Paths after loss">停止耐性</th></tr></thead><tbody id="cases"></tbody></table>
  </div>
  <p class="note" id="story"></p>
+ <div class="shortcuts">
+  <button type="button" data-jump="probe" data-en="Test extra signers and a target share ↓">追加数と目標割合を試す ↓</button>
+  <button type="button" data-jump="edit" data-en="Change the policy or loss limit ↓">受信方針や停止条件を変える ↓</button>
+  <button type="button" data-jump="files" data-en="Export for Lean ↓">Lean用に保存 ↓</button>
+ </div>
 </section>
 <section id="status" class="panel" role="status" aria-live="polite" aria-atomic="true">
  <div class="row"><h2 id="verdict"></h2><span id="current" class="label"></span></div>
@@ -211,8 +235,22 @@ footer p+p{margin-top:6px}
    </div>
    <input type="range" id="moreSlider" min="0" step="1" aria-labelledby="sliderHint">
    <div id="answer" role="status" aria-live="polite"></div>
+   <div id="share" hidden>
+    <div class="row"><span id="shareLabel" data-en="Share of placements passing">停止に耐える配置の割合</span><b id="fraction" role="status"></b></div>
+    <div id="shareTrack" aria-hidden="true"><div id="shareBar"></div></div>
+   </div>
+   <p id="goalCheck" class="note" hidden></p>
    <details id="showCounts" hidden><summary data-en="Full counts">桁を省略せずに見る</summary><pre id="rawCounts"></pre></details>
-   <p class="hint" id="sliderHint" data-en="Choose an exact number of new signers. Counts refer to all successful placements out of all choices. Your observed rates stay fixed.">指定数の署名者を加えたと仮定し、停止に耐える配置数と全配置数を表示します。表の観測値は変わりません。</p>
+   <p class="hint" id="sliderHint" data-en="Each placement of the specified size counts once. This share does not estimate attack probability. Observed rates stay fixed.">指定数を加えた配置を1通りずつ数えます。この割合から攻撃の成功確率は推定できません。表の観測値は変わりません。</p>
+   <div id="goalBox">
+    <div class="row"><label for="goal" data-en="Target share of placements (%)">配置割合の目標（%）</label>
+     <input type="number" id="goal" min="0" max="100" step="0.01" inputmode="decimal" placeholder="95" aria-describedby="goalHint">
+    </div>
+    <p class="hint" id="goalHint" data-en="Find the fewest additions meeting this share. Only 100% requires every placement to pass. Clear the field to remove the target.">目標以上の配置が成立する最小追加数を求めます。全配置での成立を求めるなら100を指定します。空欄で目標を解除します。</p>
+    <div id="goalAnswer" role="status" aria-live="polite"></div>
+    <button id="useMinimum" type="button" hidden data-en="Test the minimum above">この最小追加数で試す</button>
+   </div>
+   <button type="button" data-jump="overview" data-en="Choose another case ↑">ほかのケースと比較する ↑</button>
   </div>
   <p class="hint" id="extraError" role="alert" hidden></p>
  </section>
@@ -265,7 +303,18 @@ let en=params.get("lang")==="en";
 const tr=(ja,eng)=>en?eng:ja;
 const fmt=n=>n.toLocaleString("en-US");
 const ratio=(x,n)=>fmt(x)+" / "+fmt(n);
-const pct=(x,n)=>(Math.floor((10000*x+Math.floor(n/2))/n)/100).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
+// Divide as integers. Rounding must never turn a proper fraction into
+// "all" or "none", even when the counts have thousands of digits.
+function pct(part,total){
+  const a=BigInt(part),b=BigInt(total);
+  if(!a)return "0%";
+  if(a===b)return "100%";
+  const roundTo=s=>(s*a+b/2n)/b;
+  const coarse=roundTo(10000n);
+  if(coarse&&coarse<10000n)return (Number(coarse)/100)+"%";
+  const fine=roundTo(100000n);
+  return !fine?"<0.001%":fine===100000n?">99.999%":(Number(fine)/1000)+"%";
+}
 const numValid=(n,limit=4294967295)=>Number.isSafeInteger(n)&&n>=0&&n<=limit;
 const sorted=s=>[...s].sort((a,b)=>a-b);
 const within=(items,s)=>items.every(i=>s.has(i));
@@ -293,6 +342,7 @@ function checkInput(input){
     const available=z.eligibleSigners??z.installed;
     if(!Array.isArray(available)||!within(available,installed)||!within(z.signed,new Set(available)))throw Error("pool");
     if(z.testAdditional!=null&&!numValid(z.testAdditional,new Set(available).size-new Set(z.signed).size))throw Error("count");
+    if(z.goalBasisPoints!=null&&!numValid(z.goalBasisPoints,10000))throw Error("goal");
     for(const p of z.policies){
       if(!Array.isArray(p)||p.length!==2||!population.has(p[0])||!["legacy","pqOnly","dual"].includes(p[1])||
         (p[1]!=="legacy"&&!installed.has(p[0])))throw Error("policy");
@@ -312,8 +362,8 @@ function checkInput(input){
     }
   }
   // Keep the documented input schema. Unknown fields are not echoed back.
-  return cases.map(({name,population,installed,signed,verified,policies,losses,demands,eligibleSigners,testAdditional})=>({
-    name,population,installed,signed,verified,policies,losses,eligibleSigners,testAdditional,
+  return cases.map(({name,population,installed,signed,verified,policies,losses,demands,eligibleSigners,testAdditional,goalBasisPoints})=>({
+    name,population,installed,signed,verified,policies,losses,eligibleSigners,testAdditional,goalBasisPoints,
     demands:demands.map(({name,receiver,paths})=>({name,receiver,paths}))
   }));
 }
@@ -407,6 +457,36 @@ function countsAt(extra,room,info){
   }
   return {extra,total:String(total),passing:passing===null?null:String(passing)};
 }
+// Use the size-r projection rather than rebuilding huge binomial
+// coefficients at every binary search step. A specified j-subset of r IDs
+// contributes (m)_j (N-m)_(r-j) / (N)_r, with falling factorials.
+function falling(n,k){
+  if(k>n)return 0n;
+  let product=1n;
+  for(let i=0;i<k;i++)product*=BigInt(n-i);
+  return product;
+}
+function shareTarget(basisPoints,room,{additionalAny,coefficients}){
+  if(basisPoints==null)return null;
+  const result=(minimum,status="exact")=>({basisPoints,minimum,status});
+  if(basisPoints===0||additionalAny===0)return result(0);
+  if(additionalAny===null)return result(null,"impossible");
+  if(basisPoints===10000)return result(additionalAny);
+  if(!coefficients)return result(null,"skipped");
+  const r=coefficients.length-1;
+  const threshold=BigInt(basisPoints)*falling(room,r);
+  let low=0,high=additionalAny;
+  while(low<high){
+    const m=Math.floor((low+high)/2);
+    let numerator=0n;
+    for(let j=0;j<=r;j++){
+      numerator+=BigInt(coefficients[j])*falling(m,j)*falling(room-m,r-j);
+    }
+    if(numerator*10000n>=threshold)high=m;
+    else low=m+1;
+  }
+  return result(low);
+}
 function analyze(z){
   const n=new Set(z.population).size,ins=new Set(z.installed),sign=new Set(z.signed),ver=new Set(z.verified);
   const pool=new Set(z.eligibleSigners??z.installed);
@@ -448,6 +528,7 @@ function analyze(z){
   const completions=countsAt(z.testAdditional??Math.min(1,room),room,info);
   const out={
     additionalAny,additionalChosen,choiceStatus,completions,eligibleSigners:pool.size,
+    shareGoal:shareTarget(z.goalBasisPoints,room,info),
     population:n,installed:ins.size,used:new Set([...sign,...ver]).size,signers:sign.size,
     verifiers:ver.size,required:required.size,losses:z.losses,targets:receiverList,policyGaps,
     mixed:sorted(mixed),withoutVerification:receiverList.filter(v=>!ver.has(v)),
@@ -492,9 +573,19 @@ const examples={
   },
   known(){
     const p=listFrom(6);
-    const a={name:"署名を確認したASは1と4",population:p,installed:p,signed:[1,4],verified:[6],policies:[[6,"pqOnly"]],losses:1,testAdditional:2,
+    const a={name:"署名を確認したASは1と4",population:p,installed:p,signed:[1,4],verified:[6],policies:[[6,"pqOnly"]],losses:1,testAdditional:2,goalBasisPoints:7500,
       demands:[{receiver:6,name:"192.0.2.0/24",paths:[[1,2],[1,3],[4]]}]};
     return [a,{...a,name:"署名を確認したASは2と4",signed:[2,4]}];
+  },
+  shares(){
+    const sample=examples.large()[2];
+    const variants=[
+      ["1か600の少なくとも一方",[[1,2],[600,2],[3,4]]],
+      ["1が必要",[[1,2],[3,4]]],
+      ["1と600の両方",[[1,600,2],[3,4]]]
+    ];
+    return variants.map(([name,paths])=>({...sample,name,testAdditional:151,
+      demands:[{...sample.demands[0],paths},sample.demands[1]]}));
   },
   large(){
     const a={name:"受信者2 ASで必須",population:listFrom(1000),installed:[...listFrom(898),999,1000],
@@ -502,7 +593,7 @@ const examples={
       demands:[{receiver:999,name:"192.0.2.0/24",paths:[[1,2],[3,4]]},
         {receiver:1000,name:"198.51.100.0/24",paths:[[5,6],[7,8]]}]};
     return [a,{...a,name:"必須化を別のASへ移動",policies:[[999,"pqOnly"],[1000,"legacy"],[1,"pqOnly"]]},
-      {...a,name:"1経路で署名者を変更",signed:listFrom(598,2)}];
+      {...a,name:"1経路で署名者を変更",signed:listFrom(598,2),goalBasisPoints:9500}];
   }
 };
 const englishNames={
@@ -510,6 +601,7 @@ const englishNames={
   growth:["Before","After"],roles:["Verification only","Two signers active"],
   loss:["Disjoint signer sets","Shared origin"],dual:["Both blocks required","PQ block sufficient"],
   known:["Confirmed signers 1 and 4","Confirmed signers 2 and 4"],
+  shares:["Either AS 1 or AS 600","AS 1 required","Both AS 1 and AS 600"],
   large:["Both targets enforce","Enforcement moved","One path loses a signer"]
 };
 function caption(kind){
@@ -526,11 +618,13 @@ function caption(kind){
       "Both receivers require PQ evidence. Only the first also requires the classical block. See the receiver rule below before retiring classical signatures."),
     known:tr("1 ASの停止に備えます。追加先を選べば両方とも1 ASで足ります。追加数だけで保証するなら、1行目は3 AS、2行目は4 AS必要です。下の「署名者はあと何AS必要か」で追加例を試せます。",
       "Both rows need one carefully chosen signer to tolerate one loss. If only the extra count is known, row one needs three and row two needs four. Try the suggested addition below."),
+    shares:tr("未確認の302 ASから151 ASを加えたと仮定します。1 ASの署名停止に耐える配置を95%以上にするには、必要な署名者の組合せによって235、287、295 ASの追加が必要です。各行を選び、下の「この最小追加数で試す」を押して比べられます。",
+      "Start with 151 out of 302 possible additions. The three cases need 235, 287 and 295 extra signers for 95% of placements to tolerate every single loss. Choose a row and select ‘Test the minimum above’ to compare."),
     large:tr("1,000 ASのうち対象は2 ASです。必須率が0.2%でも対象を選べば2 ASとも保護できます。必須化の場所や署名者を変えると、同じ3率でも結果が変わります。",
       "Only two of 1,000 ASes are targets. Enforcing at those two can suffice at 0.2%. Moving enforcement or a signer changes coverage at the same three rates.")
   };
-  return notes[kind]||tr("対象の母集団、期間、宛先が同じかを確認して比較してください。表示の百分率は小数第2位に丸めています。",
-    "Check that the population, observation window and demands are comparable. Percentages are rounded to two decimal places.");
+  return notes[kind]||tr("対象の母集団、期間、宛先が同じかを確認して比較してください。小数第2位に丸めて0%や100%と紛らわしい値は、桁を増やして表示します。",
+    "Check that the population, observation window and demands are comparable. Percentages use two decimal places, with extra precision near 0% and 100%.");
 }
 let reports=[],selected=0,demand=0,origin="",baseCount=0,serial=0,mainError="",editError="";
 const viewName=(i)=>en&&i<baseCount&&origin?englishNames[origin][i]:reports[i].input.name;
@@ -547,6 +641,7 @@ function errors(code="",editing=false){
     id:tr("ASのIDは0から4294967295までの整数です。","Use integer IDs from 0 through 4294967295."),
     roles:tr("実装済みIDは母集団内、署名者と検証者は実装済みのIDとしてください。","Installations must be in the population. Signers and verifiers must be installed."),
     pool:tr("署名可能なIDには確認済みの署名者全員を含め、実装済みのIDだけを指定してください。","Eligible signers must be installed and must include all recorded signers."),
+    goal:tr("配置割合の目標は0から10,000までの整数で指定してください。","Use 0 through 10,000 integer basis points for the target."),
     count:tr("追加数が、未確認の署名可能なID数を超えています。","Use a nonnegative extra count within the unconfirmed, eligible population."),
     policy:tr("受信方針のIDと形式、PQCを必須にしたASの実装状況を確認してください。","Check receiver IDs, policy names and installation on each enforcing AS."),
     demand:tr("対象受信者の方針、宛先名、候補の配列を確認してください。","Each demand needs a receiver with a policy, a name and a list of paths."),
@@ -669,6 +764,17 @@ function countLine(title,value){
   const div=make("div");
   div.append(make("span",title),make("b",value));return div;
 }
+function goalCheck(){
+  const {shareGoal:g,completions:c}=reports[selected].out;
+  const el=$("goalCheck");
+  el.hidden=g==null||c.passing==null;
+  if(el.hidden)return;
+  const meets=BigInt(c.passing)*10000n>=BigInt(c.total)*BigInt(g.basisPoints);
+  const text=g.basisPoints/100+"%";
+  el.textContent=meets?tr("丸める前の値で目標 "+text+" に到達","Meets "+text+" before rounding"):
+    tr("丸める前の値では目標 "+text+" に未達","Below "+text+" before rounding");
+  el.className=meets?"good hint":"bad hint";
+}
 function tallyText(c){
   const {total,passing,extra}=c;
   const compact=v=>v.length<=18?BigInt(v).toLocaleString("en-US"):v.slice(0,6)+tr("…（"+v.length+"桁）","… ("+v.length+" digits)");
@@ -677,9 +783,59 @@ function tallyText(c){
     passing==="0"?tr("成立する配置なし","No choice passes"):tr("追加する場所による","Depends on placement");
   $("answer").replaceChildren(make("span",label),make("b",
     (passing===null?"—":compact(passing))+" / "+compact(total)));
+  $("share").hidden=passing===null;
+  if(passing!==null){
+    const a=BigInt(passing),b=BigInt(total);
+    let x=a,y=b;
+    while(y)[x,y]=[y,x%y];
+    const reduced=(a/x)+" / "+(b/x);
+    const abbreviation=total.length>18&&reduced.length<=22&&a>0n&&a<b?reduced+"  ·  ":"";
+    $("fraction").textContent=abbreviation+pct(a,b);
+    $("shareBar").classList.toggle("partial",a>0n&&a<b);
+    $("shareBar").style.width=(Number(a*100000n/b)/1000)+"%";
+  }
+  goalCheck();
   $("showCounts").hidden=total.length<=18;
   $("rawCounts").textContent=(passing??"—")+" / "+total;
   for(const input of [$("more"),$("moreSlider")])input.value=extra;
+}
+function drawGoal(row,refresh){
+  const g=row.out.shareGoal;
+  goalCheck();
+  if(refresh)$("goal").value=g===null?"":String(g.basisPoints/100);
+  const answer=$("goalAnswer");
+  $("useMinimum").hidden=true;
+  if(!g){answer.textContent="";return}
+  if(g.status==="skipped"){
+    answer.textContent=tr("探索上限のため未判定です。100%の境界は計算できます。","Search limit reached. The 100% threshold is still available.");return;
+  }
+  if(g.status==="impossible"){
+    answer.textContent=tr("全員を加えても達成できません。","The full pool cannot attain this target.");return;
+  }
+  const n=fmt(g.minimum);
+  answer.textContent=tr((g.basisPoints/100)+"%以上に必要な最小追加数は "+n+" ASです。",
+    "Reaching "+(g.basisPoints/100)+"% takes "+n+(g.minimum===1?" extra signer.":" extra signers."));
+  $("useMinimum").hidden=false;
+}
+function updateGoal(){
+  const el=$("goal"),row=reports[selected];
+  if(!el.validity.valid){
+    $("goalAnswer").textContent=tr("0〜100を小数第2位までで指定してください。保存値は変わりません。",
+      "Enter 0–100 with up to two decimals. The saved target is unchanged.");
+    $("goalCheck").hidden=true;
+    $("useMinimum").hidden=true;return;
+  }
+  const target=el.value===""?undefined:Math.round(el.valueAsNumber*100);
+  const candidate={...row.input,goalBasisPoints:target};
+  const data=describeCases();data[selected]=candidate;
+  if(new Blob([JSON.stringify(data)+"\n"]).size>8*1024*1024){
+    $("goalAnswer").textContent=tr("入力サイズの上限を超えます。","The input would be too large.");
+    $("goalCheck").hidden=true;
+    $("useMinimum").hidden=true;return;
+  }
+  row.input=candidate;
+  row.out.shareGoal=shareTarget(target,row.out.eligibleSigners-row.out.signers,row);
+  drawGoal(row,false);
 }
 function setProbe(value){
   const row=reports[selected],room=row.out.eligibleSigners-row.out.signers;
@@ -702,6 +858,7 @@ function drawAdditions(){
     el.max=room;el.disabled=room===0;
   }
   tallyText(x.completions);
+  drawGoal(reports[selected],true);
   const shown=n=>n===null?tr("達成不能","Impossible"):fmt(n)+tr(" AS",n===1?" AS":" ASes");
   $("extraCounts").replaceChildren(
     countLine(tr("未確認で署名可能なAS","Unconfirmed eligible ASes"),fmt(room)),
@@ -776,6 +933,14 @@ function download(name,value){
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
+for(const button of document.querySelectorAll("[data-jump]")){
+  button.onclick=()=>{
+    const target=$(button.dataset.jump);
+    target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:"start"});
+  };
+}
 $("open").onclick=()=>$("file").click();
 $("file").onchange=async e=>{
   const file=e.target.files[0];e.target.value="";
@@ -814,6 +979,11 @@ $("settings").onsubmit=e=>{
     if(JSON.stringify(next)===JSON.stringify(z))throw Error("nothing");
     addCase(next,tr("変更案","variant"));
   }catch(err){errors(err.message,true)}
+};
+$("goal").oninput=updateGoal;
+$("useMinimum").onclick=()=>{
+  const minimum=reports[selected].out.shareGoal?.minimum;
+  if(minimum!=null)setProbe(minimum);
 };
 $("more").onchange=e=>setProbe(e.target.valueAsNumber);
 $("more").onkeydown=e=>{

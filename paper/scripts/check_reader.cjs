@@ -6,17 +6,20 @@ const assert=require("node:assert/strict");
 const path=require("node:path");
 const fs=require("node:fs");
 const {pathToFileURL}=require("node:url");
-const {chromium}=require("playwright-core");
+const {openBrowser}=require("./browser.cjs");
 const root=process.argv[2]?path.resolve(process.argv[2]):path.resolve(__dirname,"..","..");
 const paper=path.join(root,"paper");
 const entry=fs.existsSync(path.join(root,"index.html"))?"../index.html":"index.html";
 const url=name=>pathToFileURL(path.join(paper,name)).href;
 
 async function test() {
-  const browser=await chromium.launch(process.env.CHROME_BIN?
-    {executablePath:process.env.CHROME_BIN}:{channel:"chrome"});
+  const {browser,page,click}=await openBrowser();
   try {
-    const page=await browser.newPage();
+    // A tap may finish before the new document commits.
+    async function follow(selector){
+      const href=await page.locator(selector).evaluate(a=>a.href);
+      await Promise.all([page.waitForURL(u=>u.href===href),click(selector)]);
+    }
     const issues=[];
     page.on("pageerror",e=>issues.push(e.message));
     page.on("console",m=>{if(m.type()==="error")issues.push(m.text())});
@@ -38,17 +41,17 @@ async function test() {
     for(const lang of ["ja","en"]){
       await page.goto(url(entry)+"?lang="+lang);
       for(const w of widths)await layout(w,lang);
-      await page.locator("#switch").click();
+      await click("#switch");
       const other=lang==="en"?"ja":"en";
       assert.equal(await page.getAttribute("html","lang"),other);
       assert.equal(await page.locator("#review").evaluate(a=>a.href),url("review-"+other+".md"));
-      await page.locator('[href*="survey.html?case=known"]').click();
+      await follow('[href*="survey.html?case=known"]');
       assert.equal(await page.getAttribute("html","lang"),other);
       assert.deepEqual(await page.evaluate(()=>reports.map(r=>r.out.completions.passing)),["5","3"]);
       await page.goBack();
       assert.equal(await page.getAttribute("html","lang"),other);
-      await page.locator("#switch").click();
-      await page.locator('.edition[lang="'+lang+'"] .main').click();
+      await click("#switch");
+      await follow('.edition[lang="'+lang+'"] .main');
       assert.equal(page.url(),url("read-"+lang+".html"));
       const source=fs.readFileSync(path.join(paper,"report-"+lang+".md"),"utf8");
       const actual=await page.evaluate(async()=>{
@@ -71,16 +74,16 @@ async function test() {
         duplicates:0,broken:[],mathProblems:0,badImages:0
       });
       for(const w of widths)await layout(w,lang);
-      await page.locator('aside a[href="#sec-provision"]').click();
+      await follow('aside a[href="#sec-provision"]');
       assert(await page.evaluate(()=>document.getElementById("sec-provision").getBoundingClientRect().top<70));
       await page.setViewportSize({width:360,height:810});
-      await page.locator(".mobile summary").click();
-      await page.locator('.mobile a[href="#sec-bridge"]').click();
+      await click(".mobile summary");
+      await follow('.mobile a[href="#sec-bridge"]');
       assert(await page.evaluate(()=>document.getElementById("sec-bridge").getBoundingClientRect().top<70));
       await page.emulateMedia({colorScheme:"dark"});
       await layout(360,lang);
       await page.emulateMedia({colorScheme:"light"});
-      await page.locator("#fig-known + figure .zoom").click();
+      await follow("#fig-known + figure .zoom");
       assert.equal(page.url(),url("assets/"+lang+"/known.png"));
       assert(await page.locator("img").evaluate(img=>img.naturalWidth>1000));
       await page.goBack();
@@ -88,10 +91,10 @@ async function test() {
         const u=new URL(a.href);
         return [u.searchParams.get("case"),u.searchParams.get("lang")];
       }));
-      const cases=["same","known","overlap","star","forest","contention","barriers","provision"];
+      const cases=["same","known","shares","overlap","star","forest","contention","barriers","provision"];
       assert.deepEqual(figures,cases.map(name=>[name,lang]));
       for(const name of cases){
-        await page.locator('.experiment[href*="case='+name+'&"]').click();
+        await follow('.experiment[href*="case='+name+'&"]');
         assert.equal(await page.getAttribute("html","lang"),lang);
         const check=await page.evaluate(()=>{
           if(typeof reports!=="undefined")return origin;
@@ -101,20 +104,20 @@ async function test() {
         assert.equal(check,name);
         await page.goBack();
       }
-      await page.locator("header a[href$='#try']").click();
+      await follow("header a[href$='#try']");
       assert.equal(new URL(page.url()).hash,"#try");
       assert.equal(await page.getAttribute("html","lang"),lang);
       await page.goBack();
-      await page.locator(".brand").click();
-      await page.locator('[href^="survey.html?case=large"]').click();
+      await follow(".brand");
+      await follow('[href^="survey.html?case=large"]');
       assert.equal(await page.getAttribute("html","lang"),lang);
       assert.deepEqual(await page.evaluate(()=>reports.map(r=>r.out.served.length)),[2,1,1]);
       await page.goBack();
-      await page.locator('[href^="inspect.html?case=line"]').click();
+      await follow('[href^="inspect.html?case=line"]');
       assert.equal(await page.getAttribute("html","lang"),lang);
       assert.deepEqual(await page.evaluate(()=>[result.lower,result.finish,plan.sites.length]),[4999,4999,5000]);
       await page.goBack();
-      await page.locator('[href^="explorer.html?case=provision"]').click();
+      await follow('[href^="explorer.html?case=provision"]');
       assert.equal(await page.getAttribute("html","lang"),lang);
       assert.deepEqual(await page.evaluate(()=>selected?.current?.times),[2,0,1,3]);
       console.log(lang,actual.figures+" figures,",actual.tables+" tables,",actual.math+" formulas,",

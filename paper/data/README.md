@@ -190,6 +190,7 @@ Open [survey.html](../survey.html) locally. Select a case to see the receiver ru
 | One signer lost · 1署名者の停止 | Sharing one signer reduces the minimum cut from two to one. 1 ASを共有すると、二つの候補を同時に失う場合があります。 |
 | Retiring classical signatures · 従来署名の終了 | Both policies require PQC. A dual policy also needs classical evidence. 両方を要求する接続が残ると、従来署名を外せません。 |
 | Partly known signers · 署名者の一部が判明 | Keep two known signers. A coordinator needs one more. Unknown identities may require three or four. [Figure data / 図の再計算](#known) |
+| 95% of placements · 配置の95%で成立 | Find the least number of additions attaining a target share. [Three curves and exact counts · 3条件の計算](#shares) |
 | 1,000 ASes · 1,000 ASの例 | At 90%, 60% and 0.2%, moving enforcement or one signer reduces the number of targets meeting both conditions from two to one. 同時停止を最大1 ASとし、対象を2 ASに限定した合成例です。 |
 
 In the last example there are 598 signers and two additional verifiers. Each target has two disjoint candidate signer sets. The first row places all eight relevant signers and both enforcing receivers where needed. The second moves enforcement away from receiver 1000. The third replaces signer 1 with 599. Before any loss, receiver 999 still has one active candidate. Losing signer 3 or 4 removes it. Only three ASes have listed inbound rules in this example.
@@ -221,6 +222,37 @@ In row three of **1,000 ASes**, only one of the 302 remaining eligible ASes rest
 
 「1,000 ASの例」の3行目では、追加できる302 ASのうちAS 1が必要なので、指定数を m とすると成立数の比は m/302 です。追加数151ならちょうど半分です。例では対象の経路に登場しないASも別の広告に署名できると仮定します。検証専用ASが分かっている場合は `eligibleSigners` から除外します。
 
+<a name="shares"></a>
+
+### Set a target share · 配置割合の目標を指定する
+
+Select **95% of placements** in the [offline comparison](../survey.html) or load [shares.json](shares.json). The three rows have identical installation, usage and enforcement rates. They differ only in the alternatives for one demand. The goal is a fraction of placements of signing roles. Each successful placement tolerates **every** permitted loss. The fractions have a probability interpretation under uniform placement. No frequencies of outages or attacks enter this calculation.
+
+[比較画面](../survey.html)で **配置の95%で成立** を選ぶか、[3ケースの入力](shares.json)を読み込みます。1,000 ASのうち確認済みの署名者は598 AS、未確認で署名可能なのは302 ASです。1 ASの署名停止に耐えられる配置が全体の何割かを調べます。実装率90%・使用率60%・必須率0.2%は3行とも同じで、受信者999の候補だけが異なります。割合の分母は指定数の追加先の選び方です。
+
+| Extra signing roles needed · 必要な役割 | Selected IDs · 指定可能 | 50% | 75% | 95% | 99% | 100% |
+|---|---:|---:|---:|---:|---:|---:|
+| Either AS 1 or AS 600 · 少なくとも一方 | 1 | 89 | 151 | 235 | 272 | 301 |
+| AS 1 required · 1が必要 | 1 | 151 | 227 | 287 | 299 | 302 |
+| Both IDs · 両方 | 2 | 214 | 262 | 295 | 301 | 302 |
+
+**Try it.** Choose row two, set the target to 95 and use **Test the minimum above**. The slider moves to 287. Step back one signer. The passing fraction falls from 287/302 to 286/302, below the target. Set 100 instead and the minimum becomes 302. With the pool and paths fixed, [the share cannot decrease](../report-en.md#thm-shares) as the number added increases. Changing the confirmed set, the policies, demands, eligible pool or outage limit starts a new comparison.
+
+**試し方**　2行目で目標に95を入力し、**この最小追加数で試す** を押します。287から左に1つ戻すと、287/302から286/302に下がって未達になります。100に変えると、302 ASすべてが必要です。この[割合が下がらないという定理](../report-ja.md#thm-shares)は確認済みの集合や候補、停止条件などを固定したときの結果です。署名者の入れ替えや受信方針の変更は別ケースで比較します。
+
+[shares.csv](shares.csv) gives the exact denominator `total` and three counts `either`, `one` and `both` for `extra` from 0 through 302. Import the count columns as **text** when using a spreadsheet. Some counts have 90 digits. For each of the 303 rows the [independent Python check](../scripts/share_study.py) enumerates the four possible memberships of IDs 1 and 600 and tests all relevant single losses. It counts the other choices by binomial coefficients and verifies all 909 results against the formulas in the paper. With `--lean` it checks the first successful count and the preceding count for all three cases at 50%, 75%, 90%, 95%, 99%, 99.9% and 100%.
+
+[配置数CSV](shares.csv)は追加数0〜302の303行で、`total` が全配置数、`either`、`one`、`both` が順に各条件の成立数です。最大90桁になるため、表計算ソフトでは件数の列を文字列として取り込んでください。次のコマンドをリポジトリのルートで実行すると、Pythonの計算結果とLeanによる各目標の直前・到達時の結果を確認できます。
+
+```sh
+python3 paper/scripts/share_study.py --lean
+lake env lean --run Tools/Adoption.lean json paper/data/shares.json
+```
+
+The web version uses integer arithmetic throughout the share comparison. If `r` of the `N` unconfirmed IDs occur on paths, one fixed subset of `j` of those `r` IDs contributes the fraction `(m)ⱼ (N−m)ᵣ₋ⱼ / (N)ᵣ` for `m` additions, where `(x)ₖ` is a falling factorial. This follows by cancelling factorials in the binomial ratio. Lean uses the counts directly. The two tests use the same cross multiplication for the target. A skipped search does not assert that the goal is unattainable.
+
+目標の判定には丸める前の整数を使います。たとえば2/3を画面で66.67%と表示していても、目標を66.67%とすると未達です。0%や100%と紛らわしい値は小数第3位まで表示し、それでも区別できない場合は不等号を付けます。入力欄を空にすると目標を取り消せます。
+
 ### Input · 入力
 
 Use a survey object or a nonempty array. Each object fixes one population, observation window, protocol profile and set of demands. Use the same scope when comparing rows. Include **all** in-scope inbound rules for each receiver. The tool cannot detect an omitted rule.
@@ -235,6 +267,7 @@ Use a survey object or a nonempty array. Each object fixes one population, obser
 | `signed`, `verified` | Successful signing and verification events at installed ASes. Repeated IDs count once. 両方の記録があるASも使用数では1 ASです。 |
 | `eligibleSigners` | Optional upper bound on signing IDs. Include all confirmed signers and only installed ASes. Defaults to `installed`. 確認済みの署名者を含め、検証専用ASを除けます。 |
 | `testAdditional` | Optional number of extra signers to test, from zero to the remaining eligible count. Defaults to one if possible, otherwise zero. スライダーで指定した値を保存します。署名者の記録を変更すると、残りの候補数を超えた場合に限り上限まで下げます。 |
+| `goalBasisPoints` | Optional integer from 0 to 10,000. The input field uses percent. For 95%, write 9500 in JSON. 配置割合の目標を0.01%単位の整数で指定します。 |
 | `policies` | One `[id, rule]` per inbound session. `legacy` requires classical evidence, `dual` requires both, `pqOnly` requires PQ evidence. The latter two require installation. 受信接続ごとの設定です。 |
 | `losses` | Maximum number of signing roles lost at once. 同時に署名できなくなるAS数の上限です。受信側の停止は対象外です。 |
 | `demands` | Each entry gives a `receiver` with listed policy, a `name` and `paths`. Each path lists required signer IDs in the population and excludes the receiver. どれか1本を残したい候補は同じ配列に入れ、すべて満たしたい宛先は別の要素にします。 |
@@ -266,6 +299,7 @@ lake env lean --run Tools/Adoption.lean report "$HOME/Downloads/pqc-survey.json"
 | `eligibleSigners`, `additionalAny` | Size of the possible signer pool, then the minimum extra count guaranteeing all demands at any placement with the existing signers fixed. `null` means the full pool fails. 上限集合の要素数と、確認済みのASを動かさず追加数だけで保証できる最低数です。 |
 | `additionalChosen`, `choiceStatus` | Minimum additions when you choose the signers. `exact` gives a number. `impossible` and `skipped` give `null` for different reasons. 追加先を選べるときの最低数です。達成不能と探索省略を区別します。 |
 | `completions` | `extra` is the tested count. `passing` and `total` are exact decimal strings. `passing` can be `null` if a search was skipped. 追加数、全需要で停止に耐える配置数、全配置数です。受信方針と過去の検証実績は数えません。 |
+| `shareGoal` | `null` when no goal was requested. Otherwise `basisPoints` repeats the target, `minimum` gives the first passing count, and `status` is `exact`, `impossible` or `skipped`. A 100% goal uses `additionalAny` even if targeted enumeration is skipped. 計算省略と達成不能を区別します。目標0%なら追加は不要です。 |
 | `minServed`, `maxServed` | Exact range if only enforcement moves among installed receivers with listed sessions. 必須数と署名者の配置を固定し、必須化する受信者だけを入れ替えます。 |
 | `cut`, `signersForAnyPlacement` | Across all demands, let κ be the smallest cut before filtering paths. With enforcement at all targets, population N and loss limit t, the minimum signer count for **all** placements is N + 1 − κ + t. Return `null` above N and zero if κ = N + 1. 現在の実装数・使用数を固定せず、母集団全体から署名者を選ぶ場合です。 |
 | `anyPlacement` | A count-only guarantee allowing arbitrary enforcement placement as well. For the nonempty target set this also needs `required = population`. 必須化の位置も不明な場合です。 |

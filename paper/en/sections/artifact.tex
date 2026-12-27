@@ -6,7 +6,7 @@
 
 \begin{table}[htbp]
 \caption{Selected declarations in Lean. Each link points to the source line. We omit namespace prefixes.}\label{tab:proofs}
-\centering\small
+\centering\small\renewcommand{\arraystretch}{.98}
 \begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}ll@{}}
 \toprule
 Claim or application & Declarations\\
@@ -16,7 +16,8 @@ Risk bound \eqref{eq:risk} & \src{BGP/TraceRisk}{network_bound}{102}\\
 Target coverage & \src{Threshold/Adoption}{targeted_security_iff}{147}, \src{Threshold/Adoption}{arbitrary_security_iff}{158}\\
 Theorem~\ref{thm:cut} and missing counts & \src{BGP/Adoption}{arbitrary_iff}{97}, \src{Threshold/Marginals}{three_arbitrary_iff}{47}\\
 Theorem~\ref{thm:known} and chosen additions & \src{Threshold/KnownSigners}{guaranteed_iff}{90}, \src{Threshold/KnownSigners}{minimumExtra_spec}{332}, \src{Threshold/KnownSigners}{minimumChosen_iff}{409}\\
-Counts in \figref{fig:known} & \src{Threshold/Completions}{countPassing_eq}{180}, \src{Threshold/Completions}{full_iff}{215}, \src{Threshold/Completions}{figure_counts}{238}\\
+Counts in \figref{fig:known} & \src{Threshold/Completions}{countPassing_eq}{181}, \src{Threshold/Completions}{full_iff}{216}, \src{Threshold/Completions}{figure_counts}{239}\\
+Theorem~\ref{thm:shares} and target shares & \src{Threshold/Completions}{share_mono}{278}, \src{Threshold/Completions}{minimumForShare_spec}{337}, \src{Threshold/Completions}{whole_share_iff}{378}\\
 Theorem~\ref{thm:scc} & \src{Migration/Schedule}{atomic_minimum}{156}, \src{Migration/Schedule}{interleaved_minimum}{167}\\
 Delay \eqref{eq:delay} and deferrals \eqref{eq:band} & \src{Migration/Transit}{inFlight_minimum}{158}, \src{Migration/Guard}{mem_band}{60}, \src{BGP/Guard}{hold_budget_iff}{124}\\
 Ready feeds & \src{BGP/Waves}{reaches_iff}{70}, \src{BGP/Algorithms/Verifier}{classical_entry}{98}\\

@@ -13,6 +13,8 @@ Lean 4 proofs for the migration of network protocols to post-quantum cryptograph
 
 **導入率を比べる**　[比較画面を保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/survey.html)して「署名者の一部が判明」を選びます。署名者を2 AS追加すると、1 ASの停止に耐えるのは上段で6通り中5通り、下段では6通り中3通りです。追加数を変えたり、自分の入力でも比較できます。[定理と図](paper/report-ja.md#sec-known)・[入力形式とLeanでの再検査](paper/data/README.md#survey)
 
+**必要な追加数を調べる**　「配置の95%で成立」を選ぶと、1,000 ASで3種類の経路構成を比較できます。目標を95%から100%に変更して、全配置で保証するために何AS必要か調べられます。これは追加先の組合せの割合です。[図と証明](paper/report-ja.md#sec-shares)・[再現手順とCSV](paper/data/README.md#shares)
+
 **切替計画を作る**　[計画画面を保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/explorer.html)してブラウザーで開きます。「2つの閉路」を選び、併記できる拠点をAからBへ入れ替えると、台数が同じでも移行の可否が変わります。[配置の定理](paper/report-ja.md#sec-provision)・[日程の検査](paper/README.md#verify)・[グラフ別CSV](paper/data/README.md)・[点検記録](paper/review-ja.md)
 
 **日程を調べる**　[検査画面だけを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/inspect.html)して「配送の遅れ」を選び、ID 4の切替時刻を2から3に変更すると、遅延の条件を満たします。5,000拠点の例や[自分のデータ](paper/data/README.md#inspect)でも試せます。

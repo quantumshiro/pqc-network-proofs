@@ -36,6 +36,7 @@ lake env lean --run Tools/Adoption.lean --test
 | `policies` | 受信接続ごとの `[受信ID, 方針]` の配列です。`legacy` は従来署名を要求、`dual` は両方を要求、`pqOnly` はPQCを要求します。比較ページの「任意」はPQCについて任意という意味です |
 | `eligibleSigners` | 省略時は実装済み全員。確認済みの署名者を含む署名可能なIDの配列です。検証専用ASを除くときに使います |
 | `testAdditional` | 省略時は未確認の署名可能ASがいれば1、それ以外は0です。この数だけ署名者が増えたときの配置数を試算します |
+| `goalBasisPoints` | 省略可。成立する配置の目標割合を0から10,000までの整数で指定します。95%なら9500です。`json` の `shareGoal` が最小追加数と探索状況を返します |
 | `losses` | 同時にPQC署名できなくなるID数の上限。受信者の停止や信頼点の故障には別の評価が必要です |
 | `demands` | 受信ID `receiver`、対象名 `name`、候補 `paths` を持つ配列です。各候補は必要な署名IDの配列です。受信ID自身はその候補に含めません |
 
@@ -78,6 +79,8 @@ $$
 を満たすことが必要十分です。追加数は0以上、未確認の署名可能AS数以下です。[証明と例](../paper/report-ja.md#sec-known)では上限を $U$、確認済みを $S$ と書いています。
 
 `json` の `additionalChosen` は追加先を選べる場合、`additionalAny` は追加数しか分からない場合の最低追加数です。`completions` は指定数だけ追加したと仮定したときの全配置数と成立数です。受信側の必須化は `policyGaps` で確認します。`plan` の役割再配置は、母集団全体で各役割を選び直す別の問題です。[出力例と探索上限](../paper/data/README.md#known)
+
+同じ需要・候補、停止条件、上限集合と確認済み集合を固定すると、追加数が増えても成立する配置の割合は下がりません。したがって、目標に届く最小追加数を二分探索できます。`shareGoal.minimum` は `null` のとき `status` を確認してください。`skipped` は探索上限、`impossible` は全員が署名しても達成できない場合です。100%は追加数だけの保証と一致し、組合せの列挙を省略した場合にも判定できます。[証明](../paper/report-ja.md#thm-shares)・[比較手順](../paper/data/README.md#shares)
 
 ## 2. 受理の安全性と保護経路の確保
 

@@ -1,0 +1,41 @@
+% r = 302. Draw the fraction at every feasible integer m.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[font=\figfont\bfseries] at (4.04,4.94) {1 ASの署名停止に耐える配置の割合};
+  \node[font=\figfont\bfseries] at (11.64,4.94) {目標に届く最小追加数};
+  \foreach \value/\label in {0/0,.25/25,.5/50,.75/75,1/100}{
+    \draw[Rule!70,line width=.37pt] (1.03,{.76+3.50*\value}) -- (7.22,{.76+3.50*\value});
+    \node[anchor=east,labeltext] at (1.02,{.76+3.50*\value}) {\label\%};
+  }
+  \draw[Grey,line width=.55pt] (1.03,4.26) -- (1.03,.76) -- (7.22,.76);
+  \foreach \m in {0,75,151,227,302}{
+    \pgfmathsetmacro{\xx}{1.03+6.19*\m/302}
+    \draw[Grey] (\xx,.76)--(\xx,.66);
+    \node[labeltext] at (\xx,.43) {\m};
+  }
+  \node[labeltext] at (4.12,-.04) {追加する署名者数 $m$};
+  \draw[Deep,line width=1.2pt] plot[domain=0:1,samples=303,variable=\p]
+    ({1.03+6.19*\p},{.76+3.50*\p*(1+(1-\p)*302/301)});
+  \draw[Ink,dash pattern=on 4pt off 2.3pt,line width=1.05pt] (1.03,.76)--(7.22,4.26);
+  \draw[Accent,dash pattern=on .2pt off 2.7pt,line cap=round,line width=1.25pt] plot[domain=0:1,samples=303,variable=\p]
+    ({1.03+6.19*\p},{.76+3.50*\p*(1-(1-\p)*302/301)});
+  \draw[Rule,dashed] (4.125,.76)--(4.125,3.39);
+  \fill[Deep] (4.125,3.388) circle (2pt);
+  \fill[Ink] (4.125,2.51) circle (2pt);
+  \fill[Accent] (4.125,1.632) circle (2pt);
+  \node[labeltext] at (8.62,4.31) {目標};
+  \node[font=\figfont\bfseries,text=Deep] at (10.66,4.31) {一方以上};
+  \node[font=\figfont\bfseries] at (12.52,4.31) {AS 1};
+  \node[font=\figfont\bfseries,text=Accent] at (14.39,4.31) {両方};
+  \draw[Deep,line width=1.2pt] (10.15,4.03)--(11.17,4.03);
+  \draw[Ink,dash pattern=on 4pt off 2.3pt,line width=1.05pt] (12.01,4.03)--(13.03,4.03);
+  \draw[Accent,dash pattern=on .2pt off 2.7pt,line cap=round,line width=1.25pt] (13.88,4.03)--(14.90,4.03);
+  \fill[Pale,rounded corners=1mm] (7.93,1.68) rectangle (15.18,2.21);
+  \foreach \goal/\either/\one/\both [count=\i from 0] in {50/89/151/214,75/151/227/262,90/207/272/287,95/235/287/295,99/272/299/301,99.9/292/302/302,100/301/302/302}{
+    \pgfmathsetmacro{\yy}{3.61-.555*\i}
+    \node at (8.62,\yy) {\goal\%};
+    \node[font=\figfont\bfseries,text=Deep] at (10.66,\yy) {\either};
+    \node[font=\figfont\bfseries] at (12.52,\yy) {\one};
+    \node[font=\figfont\bfseries,text=Accent] at (14.39,\yy) {\both};
+  }
+  \draw[Rule] (7.93,-.04)--(15.18,-.04);
+\end{tikzpicture}

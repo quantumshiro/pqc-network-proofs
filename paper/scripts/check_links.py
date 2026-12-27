@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
+import xml.etree.ElementTree as ET
 
 
 class Markup(HTMLParser):
@@ -35,6 +36,26 @@ class Markup(HTMLParser):
                 if tag == "img" and urlsplit(link).netloc:
                     raise ValueError(f"Remote asset {link}")
                 self.links.append(link)
+
+
+def check_formulas(html, source, lang):
+    # An invalid script can occupy space in one browser and fail in another.
+    # Check the actual MathML tree and its original TeX, before opening a browser.
+    arity = dict(mfrac=2, mroot=2, msub=2, msup=2, msubsup=3, munder=2, mover=2, munderover=3)
+    parts = re.findall(r"\$\$\n([^$]+?)\n\$\$|\$([^$\n]+)\$", source)
+    expressions = re.findall(r"<math\b.*?</math>", html, re.S)
+    if len(expressions) != len(parts):
+        raise ValueError(f"{lang}: Markdown and MathML counts differ")
+    for i, (markup, (block, inline)) in enumerate(zip(expressions, parts), 1):
+        math = ET.fromstring(markup)
+        tex = math.find(".//{*}annotation[@encoding='application/x-tex']")
+        if tex is None or tex.text != (block or inline):
+            raise ValueError(f"{lang} formula {i}: TeX annotation differs from Markdown")
+        for element in math.iter():
+            name = element.tag.rsplit("}", 1)[-1]
+            if name == "merror" or (name in arity and len(element) != arity[name]):
+                raise ValueError(f"{lang} formula {i}: invalid <{name}> in {tex.text}")
+    return len(expressions)
 
 
 def verify(root, reading=False):
@@ -75,13 +96,14 @@ def verify(root, reading=False):
             count += 1
     for lang in ("en", "ja"):
         md = folder / f"report-{lang}.md"
-        article = contents[folder / f"read-{lang}.html"]
+        path = folder / f"read-{lang}.html"
+        article = contents[path]
         if not contents[md].keys <= article.keys:
             raise ValueError(f"Missing HTML anchors for {lang}")
         raw = md.read_text(encoding="utf-8")
         expected = dict(img=len(re.findall(r"^!\[", raw, re.M)),
                         table=len(re.findall(r"^\| ---", raw, re.M)),
-                        math=len(re.findall(r"\$\$\n[^$]+?\n\$\$|\$[^$\n]+\$", raw)))
+                        math=check_formulas(path.read_text(encoding="utf-8"), raw, lang))
         if article.totals != expected:
             raise ValueError((lang, expected, article.totals))
     print(f"Verified {count:,} local links, assets and anchors across {len(paths)} files.")

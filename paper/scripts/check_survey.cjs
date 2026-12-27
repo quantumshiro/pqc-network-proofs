@@ -6,10 +6,12 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const {spawnSync}=require("node:child_process");
 const {pathToFileURL}=require("node:url");
-const {chromium}=require("playwright-core");
+const {openBrowser}=require("./browser.cjs");
 const root=path.resolve(__dirname,"../..");
 const known=JSON.parse(fs.readFileSync(path.join(root,"examples","known-signers.json"),"utf8"));
 const base=JSON.parse(fs.readFileSync(path.join(root,"examples","adoption.json"),"utf8"));
+const shareCases=JSON.parse(fs.readFileSync(path.join(root,"paper/data/shares.json"),"utf8"));
+const shareCSV=fs.readFileSync(path.join(root,"paper/data/shares.csv"),"utf8").trim().split("\n").slice(1).map(r=>r.split(","));
 
 function lean(input,status=0){
   const result=spawnSync("lake",["env","lean","-DwarningAsError=true","--run","Tools/Adoption.lean","json","-"],
@@ -21,7 +23,7 @@ function lean(input,status=0){
 const subset=(xs,mask)=>xs.filter((_,i)=>mask>>i&1);
 function enumerate(){
   const ids=[1,2,3],paths=Array.from({length:8},(_,i)=>subset(ids,i));
-  const cases=[];
+  const cases=[],goals=[0,1,2500,3333,3334,5000,6666,6667,7500,8333,8334,9000,9500,9999,10000];
   for(let group=0;group<256;group++){
     const family=subset(paths,group);
     for(let installed=0;installed<8;installed++){
@@ -34,7 +36,7 @@ function enumerate(){
           const room=1+paths[installed].length-paths[signers].length;
           for(let m=0;m<=room;m++){
             cases.push({name:"case "+cases.length,population:[1,2,3,4],installed:paths[installed].concat(4),
-              signed:paths[signers],verified:[4,4],policies,losses,testAdditional:m,
+              signed:paths[signers],verified:[4,4],policies,losses,testAdditional:m,goalBasisPoints:goals[cases.length%goals.length],
               demands:[{receiver:4,name:"D",paths:family}]});
           }
         }
@@ -59,10 +61,13 @@ function verifyCounts(z,x,suggestion){
     return true;
   };
   let best=null,worst=-1,passing=0,total=0;
+  const groups=Array.from({length:pool.length+1},()=>[0,0]);
   const extra=z.testAdditional??Math.min(1,pool.length);
   for(let mask=0;mask<2**pool.length;mask++){
     const more=subset(pool,mask);
     const ok=works(more);
+    groups[more.length][1]++;
+    if(ok)groups[more.length][0]++;
     if(more.length===extra){total++;if(ok)passing++}
     if(ok)best=best===null?more.length:Math.min(best,more.length);
     else worst=Math.max(worst,more.length);
@@ -70,6 +75,16 @@ function verifyCounts(z,x,suggestion){
   assert.equal(x.additionalAny,worst===pool.length?null:worst+1);
   if(x.choiceStatus==="skipped")return;
   assert.deepEqual(x.completions,{extra,total:String(total),passing:String(passing)});
+  const target=z.goalBasisPoints;
+  if(target==null)assert.equal(x.shareGoal,null);
+  else{
+    const minimum=groups.findIndex(([p,n])=>p*10000>=n*target);
+    assert.deepEqual(x.shareGoal,{basisPoints:target,minimum:minimum<0?null:minimum,status:minimum<0?"impossible":"exact"});
+  }
+  for(let m=1;m<groups.length;m++){
+    const [a,b]=groups[m-1],[c,d]=groups[m];
+    assert(a*d<=b*c,"The share decreased with the input held fixed");
+  }
   assert.equal(x.choiceStatus,best===null?"impossible":"exact");
   assert.equal(x.additionalChosen,best);
   if(best===null)assert.equal(suggestion,null);
@@ -103,16 +118,13 @@ function verifyWitness(z,x,witnesses,direct){
   }
 }
 async function main(){
-  const browser=await chromium.launch(process.env.CHROME_BIN?
-    {executablePath:process.env.CHROME_BIN}:{channel:"chrome"});
-  try{
-    const p=await browser.newPage({acceptDownloads:true});
+  const {browser,page:p,click}=await openBrowser();
+  try {
     const url=pathToFileURL(path.join(root,"paper","survey.html")).href;
     const issues=[],checked=[];
     p.on("pageerror",e=>issues.push(e.message));
     p.on("console",e=>{if(e.type()==="error")issues.push(e.text())});
     await p.route(/^https?:/,route=>{issues.push("Unexpected network request");return route.abort()});
-    const click=sel=>p.locator(sel).click();
     const choose=i=>click('[data-index="'+i+'"]');
     const preset=id=>click('[data-case="'+id+'"]');
     const input=(selector,text)=>p.locator(selector).fill(String(text));
@@ -156,6 +168,23 @@ async function main(){
     await preset("dual");assert.deepEqual((await grab()).map(x=>x.needsClassical),[[64498],[]]);
     await preset("known");
     assert.deepEqual(await downloaded("#save"),known);
+    assert.deepEqual(await p.evaluate(()=>[pct(0,1),pct(1,1),pct(1,50000),pct(49999,50000),
+      pct(1n,10n**90n),pct(10n**90n-1n,10n**90n)]),
+      ["0%","100%","0.002%","99.998%","<0.001%",">99.999%"]);
+    assert.deepEqual((await grab()).map(y=>y.shareGoal.minimum),[2,3]);
+    assert.equal(await p.locator("#fraction").textContent(),"83.33%");
+    for(const [value,m] of [[0,0],[50,1],[50.01,2],[83.33,2],[83.34,3],[100,3]]){
+      await input("#goal",value);
+      assert.equal((await grab())[0].shareGoal.minimum,m);
+      await click("#useMinimum");
+      assert.equal(await p.locator("#more").inputValue(),String(m));
+    }
+    await input("#goal",100.01);
+    assert(await p.locator("#useMinimum").isHidden());
+    assert.equal((await downloaded("#one"))[0].goalBasisPoints,10000);
+    await input("#goal","");
+    assert.equal((await grab())[0].shareGoal,null);
+    await preset("known");
     assert.deepEqual((await grab()).map(x=>[x.additionalChosen,x.additionalAny]),[[1,3],[1,4]]);
     for(const i of [0,1]){
       await choose(i);
@@ -171,6 +200,33 @@ async function main(){
       assert.deepEqual((await downloaded("#one"))[0].signed,i===0?[1,4,2]:[2,4,1]);
       await click("#undo");assert.equal(await count(),2);
     }
+    await preset("shares");
+    assert.deepEqual(await downloaded("#save"),shareCases);
+    await p.setViewportSize({width:360,height:800});
+    for(const jump of ["probe","overview","edit","files"]){
+      await click('[data-jump="'+jump+'"]');
+      assert.equal(await p.evaluate(()=>document.activeElement.id),jump);
+      assert(await p.locator("#"+jump).evaluate(el=>el.getBoundingClientRect().top<innerHeight));
+    }
+    await p.setViewportSize({width:1280,height:800});
+    assert.deepEqual((await grab()).map(s=>s.shareGoal.minimum),[235,287,295]);
+    assert.deepEqual((await grab()).map(s=>[s.additionalChosen,s.additionalAny]),[[1,301],[1,302],[2,302]]);
+    const computed=await p.evaluate(()=>Array.from({length:303},(_,m)=>{
+      const c=reports.map(row=>countsAt(m,302,row));
+      return [String(m),c[0].total,...c.map(v=>v.passing)];
+    }));
+    assert.deepEqual(computed,shareCSV);
+    for(const i of [0,1,2]){
+      await choose(i);
+      assert(await p.locator("#goalCheck").evaluate(el=>el.classList.contains("bad")));
+      await click("#useMinimum");
+      assert.equal(await p.locator("#more").inputValue(),String([235,287,295][i]));
+      assert(await p.locator("#goalCheck").evaluate(el=>el.classList.contains("good")));
+      await p.locator("#moreSlider").press("ArrowLeft");
+      assert(await p.locator("#goalCheck").evaluate(el=>el.classList.contains("bad")));
+      const row=(await grab())[i];
+      assert.equal(row.completions.extra+1,row.shareGoal.minimum);
+    }
     await preset("large");
     const high=await grab();
     assert.deepEqual(high.map(x=>[x.population,x.installed,x.used,x.required,x.served.length,x.signersForAnyPlacement]),
@@ -181,6 +237,15 @@ async function main(){
     const half=(await grab())[2].completions;
     assert.equal(2n*BigInt(half.passing),BigInt(half.total));assert(half.total.length>80);
     assert(await p.locator("#showCounts").isVisible());
+    assert.match(await p.locator("#fraction").textContent(),/1 \/ 2.*50%/);
+    for(const [target,m] of [[50,151],[75,227],[95,287],[99,299],[99.9,302],[100,302]]){
+      await input("#goal",target);
+      const value=(await grab())[2].shareGoal;
+      assert.deepEqual(value,{basisPoints:Math.round(target*100),minimum:m,status:"exact"});
+      await click("#useMinimum");
+      const part=(await grab())[2].completions;
+      assert.equal(302n*BigInt(part.passing),BigInt(m)*BigInt(part.total));
+    }
     await choose(0);
     await select("#demands","1");await select("#rule","mixed");await click("#apply");
     assert.deepEqual((await grab())[3].policyGaps,[1000]);
@@ -189,6 +254,14 @@ async function main(){
     const saved=await downloaded("#save");await preset("roles");await open(saved);
     assert.deepEqual(saved,await downloaded("#save"));
     const a=base[0],b=a.demands[0];
+    // 2/3 rounds to 66.67%, yet the exact 66.67% threshold needs one more.
+    await open({...known[1],eligibleSigners:[1,2,3,4,5],goalBasisPoints:6667});
+    assert.equal(await p.locator("#fraction").textContent(),"66.67%");
+    assert(await p.locator("#goalCheck").evaluate(el=>el.classList.contains("bad")));
+    assert.equal((await grab())[0].shareGoal.minimum,3);
+    await input("#goal",66.66);
+    assert(await p.locator("#goalCheck").evaluate(el=>el.classList.contains("good")));
+    assert.equal((await grab())[0].shareGoal.minimum,2);
     await open({...known[0],eligibleSigners:[1,2,3,4]});
     const narrower=(await grab())[0];
     assert.deepEqual([narrower.eligibleSigners,narrower.additionalChosen,narrower.additionalAny],[4,1,1]);
@@ -205,6 +278,11 @@ async function main(){
     assert.equal(skipped.choiceStatus,"skipped");assert.equal(skipped.additionalChosen,null);
     assert.equal(skipped.additionalAny,13);
     assert.deepEqual(skipped.completions,{extra:1,total:"13",passing:null});
+    await input("#goal",75);
+    assert.equal((await grab())[0].shareGoal.status,"skipped");
+    assert(await p.locator("#useMinimum").isHidden());
+    await input("#goal",100);
+    assert.deepEqual((await grab())[0].shareGoal,{minimum:13,basisPoints:10000,status:"exact"});
     await open({...known[0],losses:0,demands:[
       {...known[0].demands[0],paths:[[1,2],[1,3]]},{receiver:5,name:"B",paths:[[2,3],[4,3]]}],
       policies:[[6,"pqOnly"],[5,"legacy"]]});
@@ -222,6 +300,7 @@ async function main(){
     assert.equal(tricky.logRange,"impossible");
     for (const [doc,code] of [["[","syntax"],[[],"size"],[Array(33).fill(a),"size"],[{...a,losses:-1},"format"],
       [{...a,eligibleSigners:[64496]},"pool"],[{...a,eligibleSigners:a.population},"pool"],
+      [{...a,goalBasisPoints:10001},"goal"],[{...a,goalBasisPoints:1.1},"goal"],
       [{...a,testAdditional:3},"count"],[{...a,testAdditional:1.5},"count"],
       [{...a,population:[-1]},"id"],[{...a,signed:[64500]},"roles"],[{...a,policies:[[64500,"dual"]]},"policy"],
       [{...a,demands:[{...b,receiver:0}]},"demand"],[{...a,demands:[{...b,paths:[[b.receiver]]}]},"path"],
@@ -235,7 +314,7 @@ async function main(){
       await p.setViewportSize({width,height:840});
       for(const lang of ["ja","en"]){
         await click("#"+lang);
-        for(const id of ["same","roles","growth","loss","dual","known","large"]){
+        for(const id of ["same","roles","growth","loss","dual","known","large","shares"]){
           await preset(id);await choose(1);
           const layout=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,
             document.documentElement.lang,document.querySelector("#status").dataset.ok]);
@@ -269,8 +348,9 @@ async function main(){
     }
     assert.deepEqual(lean(a),[sample[0]]);
     lean([{...a,signed:[64500]}],1);
+    lean([{...a,goalBasisPoints:10001}],1);
     console.log(checked.length+" surveys matched Lean, including "+more.length+" exhaustive evaluations of cuts, chosen signers and arbitrary completions.");
-    console.log("Seven examples, edits, loss and addition witnesses, 15 input errors, exact counts, exports, imports and 8 widths in both languages passed.");
+    console.log("All 909 placement counts match the independent CSV. Eight examples, edits, loss and addition witnesses, 17 input errors, exact counts and share targets, exports, imports and 8 widths in both languages passed.");
   }finally{
     await browser.close();
   }

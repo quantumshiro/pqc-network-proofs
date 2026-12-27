@@ -16,6 +16,7 @@ ALT = {
         "transition": "旧・旧から新・新へ。片側を先に替えると併記を要する二つの混在状態のどちらかを通る。",
         "provenance": "起点から中継、受信者への広告と、各署名が対象とする宛先ASおよび経路の対応。",
         "adoption": "実装4、使用3、必須1の5 AS。署名者を経路外へ移すと可用性が、必須受信者を移すと由来の保証が失われ得る。",
+        "shares": "302 ASからの追加。95%の配置で停止に耐えるには、1か600の一方でよいなら235 AS、1が必要なら287 AS、両方なら295 AS。全配置での保証には順に301、302、302 AS。",
         "known": "追加数0から4に対し、全体は順に1、4、6、4、1通り。任意の1台の停止に耐えるのは、確認済みが1と4なら0、2、5、4、1通り、2と4なら0、1、3、3、1通り。",
         "components": "A・B・Cをまとめて切り替え、D、Eの順に切り替える。最大の強連結成分は3拠点。",
         "timing": "時刻6から11までの6回の送信は、受信者の切替と配送の時刻によって新旧どちらの設定にも届き得る。",
@@ -36,6 +37,7 @@ ALT = {
         "forest": "Three sender groups change at indices zero through eight. The receivers follow at 11, 14 and 17. The bound of 13 falls four ticks short.",
         "contention": "A feeds B. C and D feed E. An optimal schedule changes A and C at zero, D at one, B at two and E at three.",
         "adoption": "Four of five ASes have PQ support. Moving the signer or the enforcing receiver off the demand changes coverage without changing any rate.",
+        "shares": "Out of 302 possible new signers, the 95% target requires 235 additions if either AS 1 or 600 suffices, 287 if AS 1 is required, and 295 if both are required. Universal coverage requires 301, 302 and 302.",
         "known": "For zero through four additions the totals are 1, 4, 6, 4 and 1. The counts surviving any one loss are 0, 2, 5, 4 and 1 with signers 1 and 4, and 0, 1, 3, 3 and 1 with 2 and 4.",
         "components": "A, B and C change together, followed by D and then E. The largest strongly connected component has three sites.",
         "capacity": "One at a time through 1,656 extra bytes, all three together through 2,411, then the new advertisement exceeds the limit.",
@@ -216,7 +218,7 @@ class Edition:
                      "paper/Barriers.lean", "paper/data/provisioning.csv",
                      "paper/data/rollouts.csv", "paper/data/deadlines.csv"):
             t = t.replace(f"`{name}`", f"[`{name}`]({name.removeprefix('paper/')})")
-        for item in ("rollouts.csv", "deadlines.csv", "provisioning.csv", "lower-bounds.csv", "mixed-delays.csv"):
+        for item in ("rollouts.csv", "deadlines.csv", "provisioning.csv", "lower-bounds.csv", "mixed-delays.csv", "shares.csv"):
             t = t.replace(f"`{item}`", f"[`{item}`](data/{item})")
         fail_if("\\" in t or "$" in t or "{" in t or "}" in t, f"Untranslated TeX in {t[:300]}")
         # GitHub's inline math parser needs a boundary after Japanese punctuation.
