@@ -1,7 +1,7 @@
 import Lean.Data.Json
 import Lean.Elab.Deriving.FromToJson
 import NetworkPQC.Threshold.Coverage
-import NetworkPQC.Threshold.KnownSigners
+import NetworkPQC.Threshold.Completions
 import NetworkPQC.Threshold.Verification
 import NetworkPQC.BGP.Retirement
 import NetworkPQC.Threshold.Sampling
@@ -37,7 +37,12 @@ structure Scenario where
   policies : List (Nat × String)
   losses : Nat
   demands : List Request
+  eligibleSigners? : Option (List Nat)
+  testAdditional? : Option Nat
   deriving FromJson
+
+def Scenario.pool (z : Scenario) : Finset Nat :=
+  (z.eligibleSigners?.getD z.installed).toFinset
 
 def phase : String → Except String Phase
   | "pqOnly" => .ok .pqOnly
@@ -51,6 +56,10 @@ def readSurvey (z : Scenario) : Except String (Survey Nat) := do
   unless w.population.Nonempty do throw "母集団が空です。"
   unless w.installed ⊆ w.population do throw "母集団に含まれない実装IDがあります。"
   unless w.users ⊆ w.installed do throw "使用記録に未実装のIDがあります。"
+  unless w.signers ⊆ z.pool ∧ z.pool ⊆ w.installed do
+    throw "署名可能なIDには確認済みの署名者全員を含め、実装済みのIDだけを指定してください。"
+  if let some m := z.testAdditional? then
+    unless w.signers.card + m ≤ z.pool.card do throw "確認済みを除いた署名可能なID数を超えています。"
   unless w.receivers ⊆ w.population do throw "母集団に含まれない受信IDがあります。"
   unless w.someRequired ⊆ w.installed do throw "未実装のIDでPQCが必須です。"
   if z.demands.isEmpty then throw "対象を1件以上指定してください。"
@@ -84,7 +93,7 @@ def parse (input : String) : Except String (List Scenario) := do
 
 def rangeText : Verdict → String
   | .guaranteed => "観測済みの署名者だけで成立"
-  | .impossible => "実装済み全員が署名しても不成立"
+  | .impossible => "署名可能な全員が署名しても不成立"
   | .undetermined => "署名記録の欠落次第で両方あり得ます"
 
 def report (z : Scenario) (plan : Bool) : Except String String := do
@@ -115,7 +124,7 @@ def report (z : Scenario) (plan : Bool) : Except String String := do
     s!"両条件に加えて全対象受信者に検証成功の記録がある　{flag (assess w r t ds && decide (r ⊆ w.verifiers))}",
     s!"両条件を満たす対象受信者　{rate covered.card r.card}　未達ID　{ids (r \ covered)}",
     s!"実装済みの受信{eligible.card} ID内で必須化の場所だけ変えた場合　対象{r.card} ID中{lo}〜{hi} IDが両条件を満たします。",
-    s!"署名ログに欠落の可能性がある場合の経路条件　{rangeText (assessRange w.signers w.installed t ds)}"]
+    s!"署名ログに欠落の可能性がある場合の経路条件　{rangeText (assessRange w.signers z.pool t ds)}"]
   for d in z.demands do
     let available := coveredPaths w.signers d.paths
     lines := lines ++ [s!"受信ID {d.receiver}　{d.name}　署名者がそろう候補　{available.length}/{d.paths.length}件"]
@@ -132,6 +141,7 @@ def report (z : Scenario) (plan : Bool) : Except String String := do
     let costs3 := candidates.image (fun p => (p ∪ r).card)
     let best3 := if h : costs3.Nonempty then rate (costs3.min' h) n else "達成不能"
     lines := lines ++ [
+      "以下は母集団全体で配置を選び直す場合です。現在の署名者や候補IDへの制限は引き継ぎません。",
       "配置を選べる場合は、全対象受信者に検証実績も求めます。",
       s!"実装・使用・署名・必須の4数を固定し、検証者数は自由　{flag feasible}",
       s!"検証者数も含む5数を固定　{flag fixedV}",
@@ -156,11 +166,9 @@ def smallChoice (I S : Finset Nat) (ds : List (List (List Nat))) : Bool := Id.ru
 /-- The two minima concern signing roles only. Existing signers stay in
 place and only installed ASes may be added. The endpoint cases follow
 from KnownSigners.zero_iff, none_iff and their targeted counterparts. -/
-def additions (w : Survey Nat) (t : Nat) (ds : List (List (List Nat))) :
+def additions (I S : Finset Nat) (verdict : Verdict) (t : Nat) (ds : List (List (List Nat))) :
     Option Nat × Option Nat × String :=
-  let S := w.signers
-  let I := w.installed
-  match assessRange S I t ds with
+  match verdict with
   | .guaranteed => (some 0, some 0, "exact")
   | .impossible => (none, none, "impossible")
   | .undetermined =>
@@ -189,11 +197,25 @@ def summary (z : Scenario) : Except String Json := do
   let eligible := Coverage.eligible w
   let reachable := Coverage.reachable w.signers t requests
   let avail := (reachable ∩ eligible).card
-  let range := match assessRange w.signers w.installed t ds with
+  let pool := z.pool
+  let verdict := assessRange w.signers pool t ds
+  let range := match verdict with
     | .guaranteed => "observed"
     | .undetermined => "uncertain"
     | .impossible => "impossible"
-  let (extra,choice,status) := additions w t ds
+  let (extra,choice,status) := additions pool w.signers verdict t ds
+  let room := pool.card - w.signers.card
+  let m := z.testAdditional?.getD (min 1 room)
+  let total := KnownSigners.ways room m
+  -- Exact decimal strings preserve integers beyond a JSON reader's numeric precision.
+  let passing := match extra with
+    | none => toJson "0"
+    | some bound =>
+      if m ≥ bound then toJson (toString total)
+      else if m = 0 then toJson "0"
+      else if status == "skipped" then Json.null
+      else toJson (toString (KnownSigners.countPassing pool w.signers t ds m))
+  let tally := Json.mkObj [("extra",toJson m), ("total",toJson (toString total)), ("passing",passing)]
   let details := (requests.zip cuts).map fun ((receiver,ps),cut) =>
     let active := coveredPaths w.signers ps
     Json.mkObj [
@@ -213,6 +235,7 @@ def summary (z : Scenario) : Except String Json := do
     ("maxServed",toJson (min x.required avail)), ("cut",toJson k),
     ("signersForAnyPlacement",if minimum > n then Json.null else toJson minimum),
     ("anyPlacement",toJson (x.required == n && decide (n - (x.signers-t) < k))),
+    ("eligibleSigners",toJson pool.card), ("completions",tally),
     ("additionalAny",toJson extra), ("additionalChosen",toJson choice),
     ("choiceStatus",toJson status), ("demands",Json.arr details.toArray)]
 
@@ -309,10 +332,13 @@ def selfTest : IO Unit := do
       output.contains "20.00%" && output.contains "5/5（100.00%）") z.name
   let [ka,kb] ← get (parse (← IO.FS.readFile "examples/known-signers.json"))
     | throw (IO.userError "Expected two known-signer cases")
-  for (z,n) in [(ka,3),(kb,4)] do
+  for (z,n,expected) in [(ka,3,"5"),(kb,4,"3")] do
     let fields ← get (summary z)
     ensure ((fields.getObjValAs? Nat "additionalAny").toOption == some n) z.name
     ensure ((fields.getObjValAs? Nat "additionalChosen").toOption == some 1) z.name
+    let tally ← get (fields.getObjVal? "completions")
+    ensure ((tally.getObjValAs? String "passing").toOption == some expected) z.name
+    ensure ((tally.getObjValAs? String "total").toOption == some "6") z.name
   let multiple := {one with demands := [
     ⟨64498,"A",[[64496,64497]]⟩,⟨64498,"B",[[64496]]⟩,⟨64497,"C",[[64496]]⟩]}
   let mult ← get (report multiple false)
@@ -326,13 +352,14 @@ def selfTest : IO Unit := do
   ensure (nv.contains "検証成功の記録がある対象受信者　0/1" && nv.contains "検証者数は自由　成立" &&
     nv.contains "5数を固定　不成立") "zero verifiers vs unconstrained verifier count"
   let both : Scenario := ⟨"overlap",[1,2,3,4],[1,2,3,4],[1,2],[3,4],[(2,"pqOnly"),(3,"pqOnly")],
-    0,[⟨2,"A",[[1]]⟩,⟨3,"B",[[2]]⟩]⟩
+    0,[⟨2,"A",[[1]]⟩,⟨3,"B",[[2]]⟩],none,none⟩
   let noCommon ← get (report both true)
   let common ← get (report {both with verified := [2,3,4]} true)
   ensure (noCommon.contains "検証者数は自由　成立" && noCommon.contains "5数を固定　不成立" &&
     common.contains "5数を固定　成立") "forced signer and verifier overlap"
   let invalid := [
-    {one with population := []}, {one with installed := []}, {one with signed := [64500]},
+    {one with eligibleSigners? := some [64497]}, {one with eligibleSigners? := some one.population},
+    {one with testAdditional? := some 3}, {one with population := []}, {one with installed := []}, {one with signed := [64500]},
     {one with policies := [(64498,"unknown")]}, {one with policies := []},
     {one with installed := [64496,64497], verified := []},
     {one with policies := [(64498,"pqOnly"), (99999,"legacy")]},
@@ -343,11 +370,11 @@ def selfTest : IO Unit := do
   for raw in ["[]","{}","not json","[{}]"] do
     if let .ok _ := parse raw then throw (IO.userError "Invalid JSON schema accepted")
   let good := (← get (report {one with losses := 1} true))
-  ensure (good.contains "実装済み全員が署名しても不成立" && good.contains "達成不能") "losses"
+  ensure (good.contains "署名可能な全員が署名しても不成立" && good.contains "達成不能") "losses"
   let fixed := (← get (report {one with losses := 12, demands := [⟨64498,"fixed",[[]]⟩]} true))
   ensure (fixed.contains "最低署名者数　0/5") "fixed path"
   let empty := (← get (report {one with demands := [⟨64498,"none",[]⟩]} true))
-  ensure (empty.contains "実装済み全員が署名しても不成立") "empty family"
+  ensure (empty.contains "署名可能な全員が署名しても不成立") "empty family"
   let args := [
     (["sample","5","4","3","2","1","2","1","0"],"1/60"),
     (["sample","5","4","3","2","1","2","1","1"],"1/40"),
