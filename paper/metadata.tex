@@ -1,8 +1,12 @@
+% The default LuaTeX trailer ID depends on the build directory.
+% Omit just that optional field in these unencrypted PDFs.
+\pdfvariable suppressoptionalinfo 512\relax
 % Unconfirmed details are omitted from the title. Update the disclosure after review.
 \newcommand{\AuthorName}{}
 \newcommand{\Affiliation}{}
 \newcommand{\AuthorDisclosure}{著者名・所属、各著者の貢献、研究費、利益相反は著者の申告前です。}
-\newcommand{\ReportDate}{2026年12月27日}
+\newcommand{\EnglishDisclosure}{Authorship, affiliations, contributions, funding and competing interests await confirmation by the authors.}
+\newcommand{\ReportDate}{2026年12月28日}
 \newcommand{\TitleJP}{耐量子署名への段階移行で経路広告を維持できる条件}
 \newcommand{\SubtitleJP}{BGPsecの部分導入と方式選択の形式検証}
 \newcommand{\TitleEN}{Preserving Route Advertisements During Post-Quantum Migration}

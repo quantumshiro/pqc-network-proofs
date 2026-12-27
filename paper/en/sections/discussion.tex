@@ -1,0 +1,21 @@
+\clearpage
+\section{Interpretation and limits}\label{sec:discussion}
+\subsection{Relation to secure routing and consistent updates}
+Lychev et al.\ \cite{lychev} showed how the ranking of security relative to other route preferences affects partial deployment. Our guarantee concerns a receiver that filters before it ranks. This makes the identity of the enforcing receivers central. A receiver outside the protected set can prefer a classical route even when every sender has installed a PQ implementation. Chen et al.\ \cite{chen} used a logic for distributed programs to verify properties of Secure BGP. Our proof obligation starts at an experimental BGPsec byte representation and separates current admission from historical authorization.
+
+Reitblatt et al.\ \cite{reitblatt} formalized per-packet and per-flow consistency. Chameleon \cite{chameleon} addresses transient routing states during BGP reconfiguration. We fix the route menu and allow only one change at each site. This restriction reduces delivery to pairwise inequalities. SCC contraction and minimum hitting sets are standard mathematical tools. The substantive modeling step is to derive the constraints from the admissible messages and to distinguish which choices an operator controls. An extra 344 bytes makes neighboring changes inseparable under one contract. Under another, the same excess imposes a direction and a waiting time.
+
+\subsection{When a short pause is acceptable}
+A separate variant allows the sender to choose a format or to defer a scheduled send. Let the receiver start using its new rule at some tick $T\in[l,u]$ and the delay range over $[a,b]$, with all integer combinations possible. A send at $s$ can reach the old state if $s+a<u$, and the new state if $s+b\ge l$. The ambiguous ticks are therefore
+\begin{equation}\label{eq:band}
+ J_0=[\max(0,l-b),\,\max(0,u-a))\cap\mathbb N.
+\end{equation}
+Assume the two single messages each work only on their own side and no dual message fits. For scheduled ticks $S_0$ with one send each, exactly $\card{S_0\cap J_0}$ deferrals are necessary and sufficient. With $T\in[10,13]$ and delays in $[1,4]$, this means ticks 6 through 11. This quantity counts deferred sends. Service interruption depends on buffering, replay and route selection.
+
+\subsection{Threats to validity}
+An authorized export can be stale. Provenance says nothing about the actual forwarding path, policy compliance by other ASes or global convergence. A candidate on each fixed demand need not remain available if choices on one feed change another. Temporary configurations, reversals and adaptive routing require additional states. Synthetic graph counts assign no likelihood to any topology. The two families in Section~\ref{sec:case} and the pair losses are planning assumptions. An unmodeled common dependency can invalidate the result. Byte budgets omit signing throughput, verification cost and queueing. Measurements of mixed PQ authentication chains in TLS illustrate the importance of these effects \cite{sikeridis}.
+
+\section{Conclusion}\label{sec:conclusion}
+For the same eight-segment feed, changing the extra overhead from 1,656 to 1,657 bytes removes the option to carry both signature blocks. Requiring the classical block before cutover then forces simultaneous changes along the line. Accepting PQ early permits a serial plan, with a gap for old messages in flight. In a network with cycles, knowing which senders can supply both blocks can determine whether any serial plan exists.
+
+A rollout assessment therefore needs the identities of enforcing receivers, the signers on each candidate and the two mixed-state outcomes on each required feed. The resulting plan preserves the specified deliveries. Provenance applies where receivers require PQ and the trust and signing premises hold.

@@ -1,0 +1,34 @@
+\clearpage
+\section{An exhaustive comparison on four sites}\label{sec:study}
+\subsection{Design and independent oracle}
+Does the benefit on a line persist when a receiver is also a sender on another feed? Fix $e=2{,}000$ and the same eight-segment workload for every directed feed. Compare the two policies at zero delay. We include each possible ordered pair of distinct sites independently as present or absent in the design, allowing reciprocal feeds. The design covers all $2^{4(4-1)}=4{,}096$ labeled graphs, including the empty graph. Even an isolated site must switch. No checkpoint, freeze or deadline limits the rollout.
+
+For each graph and policy, an independent Python implementation enumerates the 75 ordered partitions of four sites. It encodes the assignment of switch indices by consecutive integers starting at zero, so orders differing only by idle ticks count once. For each order it tests the endpoint states after each batch and every subset of the current batch. It minimizes the largest batch over valid atomic orders and records whether any order permits partial visibility. This calculation uses the four cells directly. The Lean program compiles prerequisites and computes a schedule. It takes the paired cells from the length inputs and the sender-first cells from the proved single-block admission rule. The minimum and the partial-visibility decision agreed on all 8,192 policy and graph combinations.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/policy}
+\caption{Arrows point to prerequisites. The first two panels use feeds from $A$ to $B$ and $B$ to $C$. The last adds a feed from $C$ to $A$. The resulting cycle forces a tie under atomic visibility.}\label{fig:policy}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{Joint counts by optimal atomic batch capacity. Rows use the paired policy. Columns use the sender-first policy. Each graph contributes to one cell.}\label{tab:joint}
+\centering\small
+\begin{tabular*}{.92\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Paired / sender first & 1 & 2 & 3 & 4 & Total\\
+\midrule
+1 & 1 & 0 & 0 & 0 & 1\\
+2 & 24 & 21 & 0 & 0 & 45\\
+3 & 72 & 72 & 72 & 0 & 216\\
+4 & 446 & 774 & 1,008 & 1,606 & 3,834\\
+\midrule
+Total & 543 & 867 & 1,080 & 1,606 & 4,096\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{What changes, and what remains exposed}
+Removing a prerequisite cannot make an existing order invalid. This explains the zeros above the diagonal of \tabref{tab:joint}. The minimum falls on 2,396 graphs and remains unchanged on 1,700. On 446 graphs the required batch drops from all four sites to one. Under the paired policy only the empty graph permits partial visibility. Under the sender-first policy the 543 acyclic graphs permit it, since reversing all feed directions preserves cycles.
+
+A smaller batch solves a delivery problem. The old receiver in the alternative policy still admits classical evidence. Until its cutover an arbitrary accepted route need not satisfy Theorem~\ref{thm:receive}. A directed cycle can also prevent any serial solution, as \figref{fig:policy} illustrates. The counts characterize this finite design. Traffic volumes, path frequencies, policy dependencies outside the feed and the distribution of deployment graphs could all change an operational assessment.

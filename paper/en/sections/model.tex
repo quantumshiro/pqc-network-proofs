@@ -1,0 +1,35 @@
+\clearpage
+\section{What an accepted route certifies}\label{sec:model}
+\subsection{Adversary and receiver}
+Consider a receiver $a_0$ importing an UPDATE $u$ for prefix $P$ from peer $b$. An adversary may supply arbitrary bytes. We allow an arbitrary verification function on the classical lane, including one that always succeeds. This abstracts away any protection a classical signature might provide against a quantum adversary. The PQ lane fixes one signature profile per run. Trust in the Resource Public Key Infrastructure (RPKI) covers origin authorizations and router key bindings \cite{rfc6480,rfc9582,rfc8209}. The algorithms that sign these objects may migrate on a different schedule from those used for path signatures \cite{rfc6916,rpkiPQ}.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/provenance}
+\caption{An origin and a transit AS each sign for the next AS. The diagram suppresses encoding fields and shows one signature suite. The verifier reads segments in reverse propagation order.}\label{fig:provenance}
+\end{figure}
+
+Write $H=[u_1,\ldots,u_h]$ for the secure path. Segment $u_i$ contains AS number $a_i$, a repetition count and flags. Set $H_i=[u_i,\ldots,u_h]$. A receiver selects required lanes $D_p\in\{\{c\},\{c,q\},\{q\}\}$ for classical $c$ and PQ $q$. For receiver limit $L$, the model admits $u$ precisely when
+\begin{equation}\label{eq:admit}
+ \mathrm{Admit}_p(u)\iff \card u\le L \land \mathrm{WF}(u)
+             \land \bigwedge_{\ell\in D_p}\mathrm{Check}_{\ell}(u).
+\end{equation}
+Here $\mathrm{WF}$ includes session enablement, structural checks, peer match and local loop exclusion. Each check requires a ready view, a matching origin authorization and verification of the entire aligned signature block. RFC 8205 permits validation from a single valid supported block \cite[§5.2]{rfc8205}. Requiring a particular block or both is a local admission rule. Separate checks do not bind the blocks to each other~\cite{rfc9955}. For early acceptance we take the disjunction of the two single-lane admission predicates.
+
+\subsection{A conditional safety theorem}
+Let $\mathrm{Sent}(a,b,P,H)$ mean that AS $a$ authorized exporting this specific suffix for $P$ to $b$. The following predicate refers to a world external to the verifier.
+\begin{equation}\label{eq:safe}
+\begin{aligned}
+ \mathrm{Safe}(u)\iff{} & a_1=b\land a_0\notin\mathrm{expand}(H)\land\mathrm{Licensed}(P,a_h)\\
+ &{}\land\forall i\in\{1,\ldots,h\},\
+   \bigl(\mathrm{Honest}(a_i)\Rightarrow\mathrm{Sent}(a_i,a_{i-1},P,H_i)\bigr).
+\end{aligned}
+\end{equation}
+The expansion uses the repetition counts. Each occurrence of a repeated AS has its own position.
+
+\begin{result}[Provenance]\label{thm:receive}
+Fix one of the three ML-DSA or twelve SLH-DSA profiles \cite{f204,f205}. Assume faithful PQ origin and key data, honest signers that authorize each requested export, and a canonical signing request under the same key for the exact bytes of each successful honest-key PQ verification in this update. If the packet receiver accepts and $q\in D_p$, then \eqref{eq:safe} holds and re-encoding the accepted frame reproduces its input bytes.
+\end{result}
+\begin{argument}
+Split the path at an arbitrary position. Alignment identifies its verification input. Canonical encoding binds the recorded query to the same target, suffix and prefix. Key ownership and signing discipline then give the export authorization. The remaining clauses follow from layout and origin checks.
+\end{argument}

@@ -1,0 +1,41 @@
+\clearpage
+\section{The byte cost of a mixed state}\label{sec:wire}
+\subsection{What the length model counts}
+Fix one IPv4 /24 prefix per UPDATE. Let $h\ge1$ count signed segments, including repeated occurrences of an AS, and let $e\ge0$ count additional bytes outside the path value. The fixed part outside this value occupies 47 bytes in the chosen encoding. Secure\_Path contributes $2+6h$ bytes. Each signature block adds three header bytes and, per segment, a 20-byte key identifier, two length bytes and the signature \cite[§3]{rfc8205}. The public key is external. For a constant signature length per block, the single and paired lengths are
+\begin{equation}\label{eq:wire}
+\begin{aligned}
+ L_1(s)&=52+e+h(28+s),\\
+ L_2(s_0,s_1)&=55+e+h(50+s_0+s_1).
+\end{aligned}
+\end{equation}
+Use $L=4{,}096$ bytes, or $65{,}535$ when the receiver has advertised the extended-message capability in the relevant direction \cite[§4]{rfc8654}. An identical profile needs only one block. Two different profiles may have the same length. With five segments and $e=0$, a change between the SHA2 and SHAKE variants of SLH-DSA-128s needs 39,472 bytes on either side and 78,865 bytes if both are carried.
+
+\begin{table}[htbp]
+\caption{Maximum number of signed segments with no extra bytes. Each pair gives single / paired capacity. The classical block uses 72 bytes per signature for comparison. Real ECDSA signature lengths vary.}\label{tab:sizes}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Target profile & Public key (B) & Signature (B) & 4,096 B & 65,535 B\\
+\midrule
+ML-DSA-44 & 1,312 & 2,420 & 1 / 1 & 26 / 25\\
+ML-DSA-65 & 1,952 & 3,309 & 1 / 1 & 19 / 19\\
+ML-DSA-87 & 2,592 & 4,627 & 0 / 0 & 14 / 13\\
+\addlinespace[2pt]
+SLH-DSA-128s & 32 & 7,856 & 0 / 0 & 8 / 8\\
+SLH-DSA-128f & 32 & 17,088 & 0 / 0 & 3 / 3\\
+SLH-DSA-192s & 48 & 16,224 & 0 / 0 & 4 / 4\\
+SLH-DSA-192f & 48 & 35,664 & 0 / 0 & 1 / 1\\
+SLH-DSA-256s & 64 & 29,792 & 0 / 0 & 2 / 2\\
+SLH-DSA-256f & 64 & 49,856 & 0 / 0 & 1 / 1\\
+\addlinespace[2pt]
+FN-DSA-512 (draft) & 897 & 666 & 5 / 5 & 94 / 83\\
+FN-DSA-1024 (draft) & 1,793 & 1,280 & 3 / 2 & 50 / 46\\
+\bottomrule
+\end{tabular*}
+\tabnote{Each SLH-DSA row covers both hash variants. Sizes follow FIPS 204 and 205 \cite{f204,f205} and the padded draft profiles \cite{fn}. The FN-DSA rows are length calculations only. Zero means that no positive segment count fits.}
+\end{table}
+
+\subsection{When is a length test a delivery test?}
+The size test predicts admission only for a ready feed. Its sender must be able to supply aligned signatures for all segments. The session, origin data, keys, prefix and path must pass the corresponding non-size checks. With these premises and fixed widths, Lean relates the four cells computed from lengths to the receiver's decisions on generated messages. A byte budget alone cannot establish key readiness or origin validity.
+
+RFC 8205 recommends using both suites during transition \cite[§6.1]{rfc8205}. A propagating speaker that supports both suites and receives both blocks must retain both \cite[§4.2]{rfc8205}. We model independent, pre-provisioned feeds. Our policy comparison does not give a transit AS permission to drop a block, reconstruct missing upstream signatures or renegotiate the standard.

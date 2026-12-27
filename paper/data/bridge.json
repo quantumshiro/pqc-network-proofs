@@ -1,0 +1,23 @@
+{
+  "format": "pqc-network-proofs/1",
+  "profile": "SLH-DSA-SHA2-128s",
+  "hops": 8,
+  "extra": 1656,
+  "extended": true,
+  "policy": "bridge-first",
+  "pairedSenders": [64496],
+  "visibility": "partial",
+  "capacity": 1,
+  "sites": [
+    {"id": 64496, "earliest": 0, "latest": 3, "switchAt": 2},
+    {"id": 64497, "earliest": 0, "latest": 3, "switchAt": 0},
+    {"id": 64498, "earliest": 0, "latest": 3, "switchAt": 1},
+    {"id": 64499, "earliest": 0, "latest": 3, "switchAt": 3}
+  ],
+  "feeds": [
+    {"source": 64496, "receiver": 64497, "delay": 1},
+    {"source": 64496, "receiver": 64498, "delay": 1},
+    {"source": 64497, "receiver": 64496, "delay": 1},
+    {"source": 64498, "receiver": 64496, "delay": 1}
+  ]
+}

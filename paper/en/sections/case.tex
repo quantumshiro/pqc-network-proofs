@@ -1,0 +1,34 @@
+\clearpage
+\section{Three sites, fifteen profiles and two families}\label{sec:case}
+Let $\gamma$ assign each profile to one withdrawal family. An event removes up to $f$ families. For known offers we need $\card{\gamma(C)}>f$. Intersect profile names before counting families, since two variants in the same family need not interoperate. With coordination, $\card{\gamma(B)}>f$ and $n_v>f$ for all $v$ suffice and are necessary. Provision one common profile from each of $f+1$ families. If each name is its own family, the all-assignments condition reduces to $g+f<\card B$.
+
+\subsection{A worked instance}
+Return to the three-site line with $e=2{,}000$, the paired policy, zero delay and atomic capacity three. Each feed has its own eight-segment workload with signing material available. The three planning sites are the participants here. Of the fifteen FIPS profiles, only the three ML-DSA and two SLH-DSA-128s variants fit after migration. All five can migrate in one atomic batch.
+
+\begin{table}[htbp]
+\caption{Minimum profiles per site out of fifteen. The last row allows either type of event on its own. A cross-family pair consists of one eligible profile from each family.}\label{tab:quota}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Withdrawals & Least left $b$ & Coordinated & All assignments\\
+\midrule
+None & 5 & 1 & 14\\
+Any one name & 4 & 2 & 14\\
+Either family & 2 & 2 & 15\\
+Either family or any cross-family pair & 2 & 3 & 15\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Suppose each site offers fourteen profiles and omits a different ML-DSA profile. They lose all common options when SLH-DSA is withdrawn. Two coordinated names suffice for family withdrawals. Once pairs are also at risk, two names from the same family fail together and so does every pair from distinct families. Any three eligible names spanning both families suffice.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/overlap}
+\caption{Six synthetic pair events supplement the two family events. The highlighted profiles form one minimum hitting set for the eight survivor sets. The edges specify assumed common losses.}\label{fig:overlap}
+\end{figure}
+
+Under partial visibility the paired policy retains only ML-DSA by Corollary~\ref{thm:phase}. No offer size then covers loss of ML-DSA. Switching to the bridge-first policy restores both SLH-DSA options on this line, provided receivers permit early acceptance.
+
+\subsection{Applying the test to a specific path}
+For a path campaign let $R$ include every distinct signer and the final receiver. Filter $B$ by a feasible plan and a successful PQ-only path test with all signers enabled, fixing the keys, databases, signing inputs and links per profile. Under plan validity, signer discipline, signing records and faithful origin data, membership in $C$ is equivalent to a feasible plan and a safely generated route supported by these offers. The plan may depend on the observed loss. Any old signing material required during migration must remain available. The result gives no bound on recovery time.

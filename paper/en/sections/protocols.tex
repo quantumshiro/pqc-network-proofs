@@ -1,0 +1,87 @@
+\clearpage
+\section{What changes across five other protocols}\label{sec:protocols}
+The following examples isolate protocol-specific conditions for delivery or agreement. Each uses a separate synthetic input. The BGPsec provenance theorem applies only to the routing model.
+
+\subsection{DNSSEC key rollover}
+For an uncached lookup from a trust anchor through two delegations, the example checks two DS and two DNSKEY responses before the final A response \cite{rfc4034,rfc4035}. During rollover, the child adds a new key-signing key to its existing key set. Both the old and new keys sign that set. Keeping the classical material, the resulting sizes are as follows.
+
+\begin{table}[htbp]
+\caption{Child DNSKEY response lengths in bytes, before, during and after key rollover.}\label{tab:dns}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrl@{}}
+\toprule
+Change & Before & Overlap & After & Limit\\
+\midrule
+ML-DSA-44 to ML-DSA-65 & 5,426 & 10,746 & 7,595 & 8,192 (local)\\
+SLH-DSA-192f to a new key & 36,142 & 71,913 & 36,142 & 65,535 (framing)\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Raising the local cap can help the first row. In the second, two signatures alone occupy 71,328 bytes, exceeding the two-byte length field for a DNS message over TCP \cite[§4.2.2]{rfc1035}. We assume a single response, excluding extensions such as on-demand splitting \cite{dnsstudy}. The calculation omits DS rollover timing and cache lifetimes.
+
+\subsection{TLS 1.3 authentication and resumption}
+Use ML-DSA-44 for the trust anchor, 65 for the intermediate and 87 for the server. With 256 other bytes per signed certificate body and empty per-certificate TLS extensions, \code{Certificate} and \code{CertificateVerify} require 10,925 and 4,635 bytes. With no separate certificate algorithm list, allowing only the server scheme excludes both issuer signatures \cite[§4.3.3]{rfc9846}.
+
+For $N$ linked original and resumption attempts including failures, count original hybrid exchanges $m$, original PQ authentication of the chain and server $n$, and fresh hybrid exchanges on resumption $r$ \cite[§2.2]{rfc9846}. The number $z$ of pairs meeting all three conditions attains every integer in the interval
+\begin{equation}\label{eq:tls}
+ \max(0,m+n+r-2N)\le z\le\min(m,n,r).
+\end{equation}
+With $(N,m,n,r)=(100,80,75,90)$ the joint count can range from 45 to 75.
+
+\subsection{QUIC before address validation}
+For a server flight of $Y$ bytes and $R$ bytes received on that path, the triple amplification limit gives a further receive requirement $\Delta_R=\max(0,\lceil Y/3\rceil-R)$ in UDP payload bytes \cite[§8.1]{rfc9000}. Take X25519MLKEM768 \cite{f203,rfc10024}, ML-DSA-44 authentication without an intermediate, and $Y=8{,}476$. Fill client datagrams in order, with 64 bytes of overhead each and sizes between 1,200 and 1,350 bytes.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/quic}
+\caption{At 1,506 bytes the deficit is 276 received bytes. Padding absorbs the first 916 additional ClientHello bytes. Only the third datagram, at an increase of 1,067 bytes, reaches the required total.}\label{fig:quic}
+\end{figure}
+\clearpage
+\noindent
+The gap in \figref{fig:quic} depends on framing. Two full datagrams carry only 2,700 bytes. The first byte beyond $2(1{,}350-64)$ of TLS data adds a padded third datagram. The test answers whether the server has enough credit to send the specified response. For deployment measurements and latency experiments see Nawrocki et al.\ \cite{nawrocki} and the preprint by Tolokoum et al.\ \cite{tolokoum}.
+
+\subsection{IKEv2 intermediate exchange and authentication}
+After Curve25519 in the initial exchange, add ML-KEM-768 in an encrypted intermediate exchange \cite{rfc9370,ikeML}. From an IPv6 budget of 1,280 bytes subtract 40 and 8 bytes for IPv6 and UDP, assuming no other overhead. The request needs 1,249 bytes and the response 1,153. With a 1,232-byte limit, only the request needs fragmentation. Both sides must advertise the capability \cite{rfc7383}. If only one does and the alternatives are that extra exchange or none, requiring the extra PQ exchange leaves no admissible option. The initial unencrypted exchange cannot use this mechanism.
+
+Let $L$ be the directional IKE budget, $M$ the reassembly bound and $p$ the permitted fragment count, zero without bilateral support. Our encrypted format uses 57 bytes of overhead unfragmented or 61 per fragment. A positive body of length $x$ fits iff, writing $[y]_+=\max(0,y)$,
+\begin{equation}\label{eq:ike}
+ x\le\min\{M,\max([L-57]_+,p[L-61]_+)\}.
+\end{equation}
+When fragmentation is necessary and possible, the minimum count is $\lceil x/(L-61)\rceil$. For $L=1{,}232$, $M=32{,}768$ and $p=16$, the largest count per message and the overall total impose separate constraints.
+
+\begin{table}[htbp]
+\caption{Datagrams across three exchanges with ML-KEM-768 fixed. Both authentication bodies contain 256 base bytes plus the indicated signature. The maximum includes the intermediate exchange.}\label{tab:ike}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Added signature & Body (B) & Each authentication & Maximum & Total\\
+\midrule
+None & 256 & 1 & 2 & 7\\
+ML-DSA-44 & 2,676 & 3 & 3 & 11\\
+ML-DSA-65 & 3,565 & 4 & 4 & 13\\
+ML-DSA-87 & 4,883 & 5 & 5 & 15\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+With the base body, replacing the extra exchange gives totals of 6, 7 and 8 for ML-KEM-512, 768 and 1024. Draft sizes for HQC-1, 3 and 5 give hypothetical totals of 10, 16 and 24 \cite{ikeHQC}.
+
+\subsection{SSH reserves in two directions}
+SSH selects from mutually supported algorithms in client preference order \cite[§7.1]{rfc4253}. Consider the sntrup761 and ML-KEM-768 hybrids with X25519 \cite{rfc9941,rfc10042}, the draft \code{ssh-mldsa44-ed25519} host signature \cite{host} and no host certificate. Count payloads including field lengths but excluding packet headers, padding and tags.
+
+\begin{table}[htbp]
+\caption{Minimum directional payload budgets in bytes for the two SSH alternatives.}\label{tab:ssh}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Requirement & Client INIT & Server REPLY\\
+\midrule
+Choose one available exchange & 1,195 & 4,966\\
+Retain a choice after either family is withdrawn & 1,221 & 5,015\\
+Additional reserve & 26 & 49\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Apply local budgets before advertising the lists. After negotiation, a one-byte excess gives no authority to substitute another exchange. These budgets are distinct from the SSH receive limits \cite[§6.1]{rfc4253}.

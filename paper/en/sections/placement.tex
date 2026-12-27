@@ -1,0 +1,36 @@
+\clearpage
+\section{Why deployment rates do not identify protected paths}\label{sec:placement}
+\subsection{Three observables on the same population}
+Fix a nonempty population $V$ of $N$ ASes and one observation window. Let $I$ denote installations, $S$ observed PQ signers and $J$ successful PQ verifiers. Let $E$ contain each AS that has at least one in-scope inbound session and requires a PQ check on all such sessions. Count each AS once per set, including ASes with multiple routers.
+\begin{equation}\label{eq:rates}
+ \rho_{\mathrm{installed}}=\frac{\card I}{N},\qquad
+ \rho_{\mathrm{used}}=\frac{\card{S\cup J}}{N},\qquad
+ \rho_{\mathrm{required}}=\frac{\card E}{N}.
+\end{equation}
+A valid survey has $S\cup J\subseteq I$ and $E\subseteq I$. A verifier may log a successful check without enforcing it. An enforcing receiver may be idle. Neither use nor enforcement implies the other.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/adoption}
+\caption{All three rows have 80\% installed, 60\% used and 20\% required. Arrows identify the demand. An observation can concern a different advertisement, so the second row allows $R$ to log a verification even if $A$ is idle.}\label{fig:placement}
+\end{figure}
+
+For nonempty targets $T\subseteq V$, coverage means $T\subseteq E$. A planner can cover the targets iff $\card E\ge\card T$. Guaranteeing this from the count alone requires $\card E=N$, since a missing AS could be a target.
+
+\subsection{Outages among signers}
+For each demand $d$, precheck the candidate paths with all signers enabled. Keep the sets of required signing ASes on passing paths, subtracting any permanently provisioned signers. Call the resulting family $\mathcal F_d\subseteq 2^V$. This step fixes the route menu, keys, signing inputs and per-link size checks. Use $S$ as the pool for this planning exercise. After a loss $Z\subseteq S$, demand $d$ has a candidate iff some $W\in\mathcal F_d$ satisfies $W\subseteq S\setminus Z$. Treating previously observed signers as available is an explicit assumption.
+
+\begin{result}[Placement-independent resilience]\label{thm:cut}
+Fix jointly realizable counts, including $s=\card S$, and nonempty targets. Let $\kappa_d$ be the size of a smallest subset of $V$ meeting every member of $\mathcal F_d$, and $\kappa=\min_d\kappa_d$. Every placement covers $T$ and serves all demands after any loss of at most $t$ signers iff
+\begin{equation}\label{eq:cut}
+ \card E=N\qquad\text{and}\qquad N-\max(s-t,0)<\kappa.
+\end{equation}
+An empty family gives $\kappa_d=0$. A family containing the empty set gives $\kappa_d=N+1$.
+\end{result}
+\begin{argument}
+At most $N-\max(s-t,0)$ ASes are unavailable after the loss. If this many can cover a minimum hitting set for some demand, place the missing and failed signers on that set and fill the remaining roles to their prescribed counts. Otherwise at least one candidate per demand survives.
+\end{argument}
+\par
+If only the three rates in \eqref{eq:rates} are known, every use might be verification. Then $s$ can be zero. A guarantee for every placement requires $\card E=N$ and a candidate with only permanently provisioned signers for each demand. Together these suffice.
+
+For example, the choices $\{1,2\}$ or $\{3,4\}$ tolerate one loss from four live signers. Substituting $\{1,3\}$ for $\{3,4\}$ keeps both paths the same length but makes signer 1 indispensable. The cut falls from two to one.

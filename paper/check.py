@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the typeset report against its source and the numerical examples."""
 import csv
+from collections import Counter
 from itertools import combinations
 from pathlib import Path
 import re
@@ -8,8 +9,6 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-STEM = HERE / "build/pqc-network-proofs-ja"
-PDF = STEM.with_suffix(".pdf")
 
 
 def read(path):
@@ -43,13 +42,13 @@ def numbers(cells):
             for n in re.findall(r"[0-9][0-9,]*", cell)]
 
 
-def check_evidence(tex):
+def check_evidence(tex, lang):
     data = rows("algorithm")
     base = {r["profile"]: r for r in data if r["intermediates"] == "0"
             and r["quic_variant"] == "X25519MLKEM768"}
     require(len(base) == 17, "Unexpected profile catalogue")
-    sizes = {r[0].split("（")[0]: numbers(r[1:]) for r in data_rows(tex, "sizes")}
-    cases = {r[0]: r[1:] for r in data_rows(tex, "case")}
+    sizes = {r[0].split("（")[0].split(" (")[0]: numbers(r[1:]) for r in data_rows(tex, "sizes")}
+    cases = {r[0]: r[1:] for r in data_rows(tex, "case")} if lang == "ja" else {}
     pool = set()
     for key, row in base.items():
         name = key.replace("-SHAKE-", "-").replace("-SHA2-", "-")
@@ -83,7 +82,8 @@ def check_evidence(tex):
                       if all(set(core) & d for d in survivors))
         guaranteed = min(k for k in range(16) if 3 * (15 - k) < b)
         thresholds.append([b, planned, 15, guaranteed, 15])
-    require([numbers(r[1:]) for r in data_rows(tex, "quota")] == thresholds[:3],
+    expected = thresholds[:3] if lang == "ja" else [[b, p, g] for b, p, _, g, _ in thresholds]
+    require([numbers(r[1:]) for r in data_rows(tex, "quota")] == expected,
             "Mismatch in three-site quotas")
     require(thresholds[-1] == [2, 3, 15, 15, 15] and len(mixed) == 8,
             "Overlapping withdrawal example changed")
@@ -100,7 +100,7 @@ def check_evidence(tex):
     require([int(a[k]) for k in ("client_hello_B", "received_B", "sent_B",
                                  "extra_received_B", "extra_hello_B")] == [1506, 2550, 8476, 276, 1067],
             "QUIC flight mismatch")
-    flight = read(HERE / "figures/quic.tex")
+    flight = read(HERE / ("en" if lang == "en" else "") / "figures/quic.tex")
     for size in [1506, 2422, 2572, 2573]:
         full, last = divmod(size, 1350 - 64)
         total = full * 1350 + (max(1200, last + 64) if last else 0)
@@ -117,17 +117,20 @@ def check_evidence(tex):
     print("Verified 17 profiles, BGPsec budgets, withdrawal scenarios, DNSSEC, QUIC, IKEv2 and SSH.")
 
 
-def main():
-    log = read(STEM.with_suffix(".log"))
+def check_edition(lang):
+    base = HERE / ("en" if lang == "en" else "")
+    stem = HERE / f"build/pqc-network-proofs-{lang}"
+    pdf = stem.with_suffix(".pdf")
+    log = read(stem.with_suffix(".log"))
     bad = re.findall(r"^.*(?:Warning:|Overfull |Missing character|undefined references|Fatal error).*$",
                      log, re.MULTILINE)
     require(not bad, "\n".join(bad[:12]))
-    tex = "\n".join(read(p) for p in sorted((HERE / "sections").glob("*.tex")))
-    figures = re.findall(r"\\input\{figures/([^}]+)\}", tex)
-    require(set(figures) == {p.stem for p in (HERE / "figures").glob("*.tex")}
+    tex = "\n".join(read(p) for p in sorted((base / "sections").glob("*.tex")))
+    figures = re.findall(r"\\input\{(?:en/)?figures/([^}]+)\}", tex)
+    require(set(figures) == {p.stem for p in (base / "figures").glob("*.tex")}
             and len(figures) == tex.count(r"\begin{figure}"), "Figure inventory mismatch")
     for name in figures:
-        fig = read(HERE / f"figures/{name}.tex")
+        fig = read(base / f"figures/{name}.tex")
         require(fig.count(r"\begin{tikzpicture}") == 1 and r"\includegraphics" not in fig,
                 f"Expected a native TikZ figure in {name}")
     bib = read(HERE / "references.bib")
@@ -135,12 +138,12 @@ def main():
     cites = {c.strip() for group in re.findall(r"\\cite(?:\[[^]]+\])?\{([^}]+)\}", tex)
              for c in group.split(",")}
     require(cites == set(keys) and len(keys) == len(cites), f"Check references {cites ^ set(keys)}")
-    body = poppler("pdftotext", "-layout", PDF, "-")
+    body = poppler("pdftotext", "-layout", pdf, "-")
     require(not re.search(r"\?\?|�|付録\s*付録", body), "Unresolved text or duplicate appendix prefix")
-    require(len(poppler("pdfimages", "-list", PDF).splitlines()) == 2, "Unexpected raster image")
-    fonts = poppler("pdffonts", PDF).splitlines()[2:]
+    require(len(poppler("pdfimages", "-list", pdf).splitlines()) == 2, "Unexpected raster image")
+    fonts = poppler("pdffonts", pdf).splitlines()[2:]
     require(fonts and all(r.split()[-5] == "yes" for r in fonts), "Missing embedded font")
-    urls = poppler("pdfinfo", "-url", PDF)
+    urls = poppler("pdfinfo", "-url", pdf)
     revision = re.search(r"\\newcommand\{\\Revision\}\{([a-f0-9]{40})\}", read(HERE / "metadata.tex"))[1]
     links = re.findall(r"\\src\{([^}]+)\}\{([^}]+)\}\{(\d+)\}", tex)
     for path, decl, line in links:
@@ -150,12 +153,76 @@ def main():
             src = read(ROOT / name).splitlines()
             require(re.match(rf"^(?:theorem|lemma|def) {re.escape(decl)}\b", src[int(line)-1]),
                     f"Check source revision and line {line} for {name} {decl}")
-    require(links and not re.search(r"\b(?:sorry|admit|axiom|native_decide)\b", read(HERE / "Checks.lean")),
-            "Check the supplement and theorem links")
-    print(f"{body.count(chr(12))} pages, {len(figures)} TikZ figures, "
+    require(links, "Missing proof links")
+    md = read(HERE / f"report-{lang}.md")
+    require(len(re.findall(r"^!\[", md, re.M)) == len(figures), "Missing Markdown figure")
+    for target in re.findall(r"\]\((?!https?://|#)([^)]+)\)", md):
+        path = target.split("#", 1)[0]
+        require((HERE / path).exists(), f"Missing Markdown target {target}")
+    for p in (HERE / "Checks.lean", HERE / "Policy.lean", HERE / "Windows.lean",
+              HERE / "Bridge.lean", HERE / "Provision.lean"):
+        source = read(p)
+        require(not re.search(r"\b(?:sorry|sorryAx|axiom|native_decide)\b|^\s*(?:by\s+)?admit\s*$",
+                              source, re.M), f"Check the proof supplement {p}")
+    print(f"{lang}: {body.count(chr(12))} pages, {len(figures)} TikZ figures, "
           f"{tex.count(chr(92)+'begin{table}')} tables, {len(keys)} references, {len(links)} proof links.")
-    check_evidence(tex)
+    check_evidence(tex, lang)
+    check_graphs(tex, lang)
+
+
+def check_graphs(tex, lang):
+    with (HERE / "data/rollouts.csv").open(encoding="utf-8") as f:
+        rows = [list(map(int, row)) for row in list(csv.reader(f))[1:]]
+    require(len(rows) == 4096 and all(r[0] == i for i, r in enumerate(rows)), "Check graph ordering")
+    joint = Counter((r[2], r[4]) for r in rows)
+    if lang == "ja":
+        hist = [[sum(r[col] == k for r in rows) for k in range(1, 5)] +
+                [sum(r[col+1] for r in rows)] for col in (2, 4)]
+        require([numbers(r[1:]) for r in data_rows(tex, "policy")] == hist, "Policy histograms")
+    else:
+        matrix = [[joint[a, b] for b in range(1, 5)] for a in range(1, 5)]
+        matrix = [row+[sum(row)] for row in matrix]
+        matrix.append([sum(col) for col in zip(*matrix)])
+        require([numbers(r[1:]) for r in data_rows(tex, "joint")] == matrix, "Policy joint counts")
+    with (HERE / "data/deadlines.csv").open(encoding="utf-8") as f:
+        timed = list(csv.reader(f))[1:]
+    require(len(timed) == len(rows), "Missing deadline cases")
+    for r, t in zip(rows, timed):
+        require(r[:2] == list(map(int, t[:2])), "Deadline assignment uses another graph")
+        require(bool(r[5]) == all(t[2:]) and all(bool(x) == bool(r[5]) for x in t[2:]),
+                "Changed feasibility across capacities")
+        values = [int(x) for x in t[2:] if x]
+        require(values == sorted(values, reverse=True), "Increasing capacity cannot delay an optimum")
+    result = []
+    for idx in range(2, 6):
+        counts = Counter(t[idx] for t in timed)
+        result.append([counts[str(h)] for h in range(7)] + [counts[""]])
+    require([numbers(r[1:]) for r in data_rows(tex, "deadlines")] == result,
+            "Deadline distribution differs from the paper")
+    require(sum(r[2] > r[4] for r in rows) == 2396 and sum(t[3] != t[4] for t in timed) == 8,
+            "Check stated counts of graphs with changed optima")
+    with (HERE / "data/provisioning.csv").open(encoding="utf-8") as f:
+        placement = [list(map(int, row)) for row in list(csv.reader(f))[1:]]
+    require(len(placement) == len(rows), "Missing sender placement cases")
+    for r, p in zip(rows, placement):
+        require(r[:2] == p[:2] and p[2] & 1 == r[5] and p[3] & 1 == r[5],
+                "Empty paired-sender set must match sender first")
+        require(p[2] & p[3] == p[3] and p[3] & (1 << 15), "Inconsistent loss outcomes")
+    hist = [[sum(r[i] == k for r in placement) for k in range(5)] for i in range(4, 8)]
+    require([numbers(r[1:]) for r in data_rows(tex, "provision")] == hist, "Placement table")
+    require([sum(r[i] < r[i+1] for r in placement) for i in (4, 6)] == [3546, 2718],
+            "Incorrect number of graphs benefiting from targeting")
+    for line, e in zip(data_rows(tex, "bridge"), (1656, 1657)):
+        require(numbers(line[:1]) == [e], "Wrong paired-message boundary")
+        fit = 55 + e + 8*(122+7856) <= 65535
+        for c, (p10, p01) in zip(line[1:], [(fit, fit), (True, False), (True, fit)]):
+            count = len(rows) if p01 else sum(r[5] if p10 else r[3] for r in rows)
+            cell = re.search(r"\$\(([01]),([01])\)\$[,、]\s*([\d,]+)", c)
+            require(cell and tuple(int(x.replace(",", "")) for x in cell.groups())
+                    == (int(p10), int(p01), count), f"Policy boundary mismatch {c}")
+    print("Verified policy comparison, time limits, placement and graph-by-graph consistency.")
 
 
 if __name__ == "__main__":
-    main()
+    for language in ("ja", "en"):
+        check_edition(language)

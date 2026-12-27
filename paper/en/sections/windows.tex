@@ -1,0 +1,38 @@
+\clearpage
+\section{Deadlines on an arbitrary finite network}\label{sec:windows}
+A limit of $k$ changes per tick and a latest switch index are different constraints. Even if the critical path fits and the available ticks have enough slots in total, too many senders may need the same early slot. We give an exact test for their joint effect. The test uses temporal difference constraints \cite{dechter} and the idea of separating activities in a forbidden set \cite[§1.6]{artigues}. Our specialization connects these constraints to visibility and in-flight messages and certifies both directions of the test in Lean.
+
+\subsection{Constructing a certificate}
+For partial visibility we check two obligations. Every subset visible during a batch must work, and every message sent and delivered at integer ticks must pass. Intermediate views do not persist across ticks.
+
+Give each site $v\in M$ an inclusive window $[r_v,h_v]$ of nonnegative switch indices. Write $(x,y,w)$ for a constraint $\tau(x)+w\le\tau(y)$. These arcs point from earlier to later, reversing the prerequisite convention. For each failed mixed cell, reverse its prerequisite and give it weight zero under atomic visibility, or one for distinct sites under partial visibility. Also add $(x,y,D_{xy})$ whenever the feed from $x$ to $y$ fails $P_{01}$. Parallel lower bounds combine by maximum.
+
+\begin{table}[htbp]
+\caption{Translation for a feed $x$ to $y$ with $x\ne y$. Include every applicable row. A self feed contributes only the delay when $P_{01}=0$.}\label{tab:arcs}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}llll@{}}
+\toprule
+Failure & Prerequisite & Atomic lower bound & Partial lower bound\\
+\midrule
+$P_{10}=0$ & $x\to y$ & $\tau(x)\ge\tau(y)$ & $\tau(x)\ge\tau(y)+1$\\
+$P_{01}=0$ & $y\to x$ & $\tau(y)\ge\tau(x)+D_{xy}$ & $\tau(y)\ge\tau(x)+\max(1,D_{xy})$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Choose a relation $Q\subseteq M\times M$. Require that every $X\subseteq M$ with $\card X>k$ contains two distinct sites with $(x,y)\in Q$. Add $(x,y,1)$ for each such comparison. Let $A$ be the resulting collection of arcs and $m=\card M$. Update the lower bounds in parallel at each round.
+\begin{equation}\label{eq:rounds}
+ u_0(v)=r_v,\qquad
+ u_{i+1}(v)=\max\bigl(\{u_i(v)\}\cup\{u_i(x)+w:(x,v,w)\in A\}\bigr).
+\end{equation}
+
+\begin{result}[Windows and capacity]\label{thm:windows}
+A plan respecting all windows, capacity, visibility and delays exists iff the endpoint tests pass and some such $Q$ makes $u_m$ respect all arcs and upper bounds. For that $Q$, $u_m$ is the componentwise earliest schedule. It suffices to try the strict comparisons induced by ordered partitions of the sites.
+\end{result}
+\begin{argument}
+In a feasible plan $t$, take $Q=\{(x,y):t(x)<t(y)\}$. It separates every oversized set, since equal times would exceed capacity. Ranking each site by the number of strictly earlier sites preserves every comparison. Conversely, a schedule respecting $Q$ cannot put more than $k$ sites in one batch. The other arcs encode \eqref{eq:order} and \eqref{eq:delay}.
+
+For fixed arcs, every feasible $t$ dominates $u_i$ by induction. To see why $m$ rounds suffice, define slack $s_i(v)=t(v)-u_i(v)$. At a strict increase in round $i+1$, some incoming arc attains the new value. Its source $x$ has $s_i(x)\le s_{i+1}(v)$ and must itself have increased in round $i$ unless $i=0$. Otherwise that arc would already have supplied the value. Slacks never increase. The sites with slack at most $s_i(x)$ in round $i$ therefore remain within the new bound, and $v$ joins them. By induction a strict increase in round $j$ requires at least $j+1$ sites. An unsatisfied arc after $m$ rounds would force another increase, a contradiction.
+\end{argument}
+
+The test includes isolated sites, zero-weight cycles and self feeds. An impossible window fails the upper-bound test. For a proposed order, checking the size of each tied group suffices to test capacity. There are $m^m$ rank assignments for $m>0$, many representing the same order. To verify that a feasible plan finishing at $H>0$ is optimal, cap each deadline at $H-1$ and rule out every rank assignment. Index zero is already minimal. We use this additional check on submissions of up to four sites. Larger submissions receive only the feasibility check.

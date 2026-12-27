@@ -1,0 +1,29 @@
+\thispagestyle{opening}
+\begingroup\centering
+\vspace*{1.5mm}
+{\fontsize{20.3pt}{24pt}\selectfont\heading\arttitle\par}
+\vspace{1.5mm}
+{\fontsize{13.2pt}{17pt}\selectfont\sffamily\color{Deep}\artsubtitle\par}
+\ifx\AuthorName\empty\else
+  \vspace{2mm}{\normalsize\AuthorName\ifx\Affiliation\empty\else\quad\Affiliation\fi\par}
+\fi
+\endgroup
+\vspace{4mm}
+\begingroup\setlength{\leftskip}{3mm}\setlength{\rightskip}{3mm}
+\fontsize{10.25pt}{13.1pt}\selectfont
+\noindent{\heading Abstract}\quad
+A signed route can fit in a BGP UPDATE both before and after a cryptographic migration, yet exceed the receiver's limit during the transition. We ask when this creates a coordination requirement. We model each directed advertisement by the four combinations of its sender and receiver configurations. With one change per site and feasible endpoints, the smallest atomic batch limit is the largest strongly connected component of the resulting prerequisite graph. If arbitrary parts of a batch can become visible first, any nontrivial component prevents a rollout. We connect these conditions to BGPsec signature lengths and a conditional provenance theorem in Lean 4. A verified order checker also handles site-specific change windows and messages in flight. When an eight-segment advertisement exceeds the limit by 344 bytes with both blocks, accepting PQ early reduces the minimum batch size on 2,396 of the 4,096 directed graphs on four labeled sites without self edges. The old receiver still admits classical evidence. When both blocks fit, sequential migration is possible exactly when every directed cycle includes a sender that supplies both, under our combined rule and without deadlines. We also derive exact provisioning conditions when a withdrawal can affect several signature families. In a three-site example, coordination reduces the required number of profiles per site from fifteen to two, or to three when cross-family pairs can fail together. These are worst-case results for specified inputs.\par
+\smallskip
+\noindent{\entry{Keywords}}\quad BGPsec, post-quantum signatures, partial deployment, network updates, Lean 4\par
+\endgroup
+
+\section{Introduction}\label{sec:intro}
+An eight-segment route advertisement in our running example occupies 2,852 bytes with classical signatures and 65,124 bytes with SLH-DSA-128s. The receiver accepts up to 65,535 bytes. Carrying both blocks takes 65,879 bytes. The final configuration has 411 bytes to spare, yet the transition falls short by 344. Whether this difference forces neighboring sites to switch together depends on which message each receiver can accept.
+
+BGPsec authenticates a sequence of routing decisions by autonomous systems (ASes) \cite{rfc8205}. An AS may report support for a post-quantum (PQ) signature. That observation alone leaves three questions open. Did the AS sign this route? Does the receiver require a PQ check on every relevant session? Can the receiver process the entire advertisement while neighboring sites run different configurations?
+
+We separate two obligations. \term{Provenance} constrains every accepted route, including a route chosen by an arbitrary local ranking function. \term{Availability} asks whether each specified demand has an admissible candidate. Rejecting all updates meets the former obligation vacuously. Keeping a classical-only option can meet the latter while leaving the receiver outside the provenance guarantee.
+
+Pioppini et al.\ \cite{pioppini} estimated BGPsec UPDATE sizes across 18.16 million AS paths from a Route Views 2 snapshot. We take a different quantity as input to planning. For each required feed we ask which of its four endpoint states can carry a complete advertisement. This makes a transient size violation visible even when either steady state would fit. Our examples use synthetic workloads throughout.
+
+The paper makes three contributions. First, it links acceptance of experimental BGPsec bytes to explicit assumptions on keys, origins and signing records. Second, it relates the choice of signature blocks and admission rules to simultaneous changes, deadlines and the placement of senders offering both blocks. Third, it expresses resilience to signer outages and correlated profile withdrawals in terms of hitting sets. We provide machine-checked proofs, exhaustive small cases and interoperability tests, each with a separate scope.

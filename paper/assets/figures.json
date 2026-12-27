@@ -1,0 +1,140 @@
+{
+  "dpi": 220,
+  "en": {
+    "figures": {
+      "adoption": {
+        "height": 414,
+        "png": "66eeb0d20dca0a41f2c5b38ba5c3f9b1f32144d913324501f136699b1757754c",
+        "source": "9da01740dcae4a027dec03bc969382fbdc8f964cad0642e2c1648304cb739fb7",
+        "width": 1353
+      },
+      "capacity": {
+        "height": 410,
+        "png": "402ab8d3f0a6a4934fc9976b21c2cec48711b839b05bcb967de3ed306f564433",
+        "source": "b50f515e65edae36e9cba6d125ab6fa1dbde63b546512b67c0d3328aa8b9261f",
+        "width": 1306
+      },
+      "components": {
+        "height": 250,
+        "png": "c9d99f3714f95f077c7ee379a65de62c9947f3dd7fcf245b03108316f34f37cb",
+        "source": "da6d7ee44bb00509e238af68a448835bef61c4d344dc93019e5e236114125d1f",
+        "width": 1235
+      },
+      "deadlines": {
+        "height": 423,
+        "png": "2e92e0f380118cf9657e09e9828d35f4b291540c9b6331b9d77cf237bcb8a57b",
+        "source": "055c24bae2c811e43f3553698171ed3c7394aa63c5831d9305b9f1f61f65ca6d",
+        "width": 1290
+      },
+      "overlap": {
+        "height": 384,
+        "png": "65d4fd7b9fb8ac5fc1c9a83f03cc39a05311af1d821e11d407a68e8ad4d62ea8",
+        "source": "38b018fa6438f501ab27c142b58b8cf32c20fb665944125b5e822085a6f1bd78",
+        "width": 1265
+      },
+      "policy": {
+        "height": 280,
+        "png": "6b817ca73553d73b23311939d93ca48af99b0a85a232699c8035614df5fb754d",
+        "source": "cd380867f997f1904dc610299eb37942fe0d7d54d4a83624ae64c61d892d8ce4",
+        "width": 1271
+      },
+      "provenance": {
+        "height": 280,
+        "png": "d44ca1f805b1f5ed084a844b1743c8a3a8f9fd58447cf0ad0a6c0e14669e5012",
+        "source": "aeb8efb4d205dc80b0a1528a63a79fedc52b303d6a3b66686b3ff09c8473c628",
+        "width": 1329
+      },
+      "provision": {
+        "height": 228,
+        "png": "5de4f8b2e124be36e1f8fe5de84ed6a96f9e8e92d9abfb1f9234d70c0277ec45",
+        "source": "38140fd304aaf5040e0235d409b7070bfe366d5c40a35c6aa26705555dfd6eb9",
+        "width": 1333
+      },
+      "quic": {
+        "height": 338,
+        "png": "88013bcd6d54d36f23ecc7246b31f6f26d3f18802491aa8abd95c568690a921a",
+        "source": "93f59ecfa025e9ef1d82c9eb28871a5d7a44c36567345406d871f8103a6041fd",
+        "width": 1320
+      }
+    },
+    "preamble": "ac82cd72e687de6df331e756d1767c50f7448fb2e756177829ccb6aa103fabb5"
+  },
+  "ja": {
+    "figures": {
+      "adoption": {
+        "height": 434,
+        "png": "79628c80e19964bdb4f9fc36e6112d6398e8ff0f4099c48bb7a8f0cfa41d9858",
+        "source": "f53583662ca5a3e983a9d7a96fcde82c5d7f72c554a35db7cb9a6521a12b1edb",
+        "width": 1331
+      },
+      "capacity": {
+        "height": 408,
+        "png": "91bddc5446f571a9b6a4a8c7744ee61dfc46a570c7c0dc6aa8181cb578278e19",
+        "source": "a3dc795913cfb477f7842ccbbc506855b793c40b764623e25e3fbaa620c1742e",
+        "width": 1305
+      },
+      "common": {
+        "height": 456,
+        "png": "0fb3617b18346e258de27a954f640087470c6e17aaeb09f917f9dfd4d37fdacc",
+        "source": "abb3287fb7ce676d73298286383e321ebcbc7e662aa7105862b7b0198878f9e6",
+        "width": 1226
+      },
+      "components": {
+        "height": 261,
+        "png": "1be663330854152582db7299b1b113029fa85f51a527786e7936e7b94fe0465d",
+        "source": "dc27a1d6b197bb96db79ae767745ad5d1504502884043f722e0b92e2cb13e1ef",
+        "width": 1231
+      },
+      "deadlines": {
+        "height": 421,
+        "png": "70a936abac39f2507a94196601c84834da422c52c460a21bd9dca7cb24d979b0",
+        "source": "859626ceb2855de840dbe489354a1771e8c668553d74148212cf60ee02078b36",
+        "width": 1290
+      },
+      "overlap": {
+        "height": 383,
+        "png": "00bdeea1a63603439202755f2cdad94bfa22757519c30be53cde9f1ef80d0854",
+        "source": "70e75077aed15199091082474677687be65f6ec7ca4877dfc55612b18aab2830",
+        "width": 1265
+      },
+      "policy": {
+        "height": 279,
+        "png": "a71a0dc690107ad68c3fd27e05e9eb57bb0831b5b89ad2b55a06fbede7d29889",
+        "source": "a5e2c06b8f4288d3ad58843fba0994d5d345ceba45ca73642cb1e30dd893ee01",
+        "width": 1274
+      },
+      "provenance": {
+        "height": 280,
+        "png": "ded9c94c243b6a871cc9836574bc0038436bb9ed8844c84f58476bcd45e347cf",
+        "source": "a252c5c8adf351038dd73f06f0370c31361573dd124919a7e3270c7704a2ee0a",
+        "width": 1301
+      },
+      "provision": {
+        "height": 226,
+        "png": "04d6ebbf37f1928ce10bc869e43115a743d9490e528fafda18227617f5ddf370",
+        "source": "22097598fbc8f806c07e7fa5f315023d874b6598236cdadda36d45b731933614",
+        "width": 1333
+      },
+      "quic": {
+        "height": 337,
+        "png": "82c053a8109298b2f86a7a109a14e2aa3fd5f89cddc65a7f65a2c4ee9275f55b",
+        "source": "41e383f89052b313abac02fb5dcd85c59c43a82a82ca58b1e77279b5080054f4",
+        "width": 1320
+      },
+      "timing": {
+        "height": 344,
+        "png": "4899f0ca38bc84896d316fa1262c5513b86253a5715b4eab9a58aa85d1728c56",
+        "source": "fa5b2fc4862e8bca0912450cceb04e4363d7b0e8317be68773c00db4ac5d9fcc",
+        "width": 1230
+      },
+      "transition": {
+        "height": 360,
+        "png": "0edd135f41bab055f6e6408d9b74db75c98b349fd092f0925735b76790c5b234",
+        "source": "fa93944b057521bf9b7f0b2451aafc59027330fe586209f3ae3e84246bee1da3",
+        "width": 1331
+      }
+    },
+    "preamble": "119fb65570fc7f5e584f96e2d4168121bfb0f42e777bca2ce5398fae678629e1"
+  },
+  "style": "5b8e6cf70d592100525d745adf7a9b342bd4bb496354095b29115cd89c0f00c3"
+}

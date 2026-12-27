@@ -1,0 +1,25 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \i/\ttl in {0/{Paired blocks},1/{Sender first},2/{Sender first, plus a cycle}}{
+    \begin{scope}[shift={({5.18*\i},0)}]
+      \node[font=\figfont\bfseries] at (2,2.05) {\ttl};
+      \foreach \u/\x in {A/.42,B/2,C/3.58} \node[vertex] (\u) at (\x,1.2) {\u};
+      \foreach \x/\y in {B/A,C/B}{
+        \ifnum\i=0
+          \draw[dep] (\x) to[bend left=17] (\y);
+          \draw[dep] (\y) to[bend left=17] (\x);
+        \else
+          \draw[dep] (\x) -- (\y);
+        \fi
+      }
+      \ifnum\i=2
+        \draw[dep] (A.south) to[out=-40,in=-140,looseness=.85] (C.south);
+      \fi
+      \ifnum\i=1
+        \node[font=\figfont,text=Deep] at (2,-.22) {$A$, then $B$, then $C$};
+      \else
+        \node[font=\figfont,text=Accent] at (2,-.22) {One batch of three};
+      \fi
+    \end{scope}
+  }
+  \foreach \x in {4.59,9.77} \draw[Rule] (\x,-.54)--(\x,2.26);
+\end{tikzpicture}

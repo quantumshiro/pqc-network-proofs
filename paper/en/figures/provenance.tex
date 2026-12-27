@@ -1,0 +1,12 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \x/\siteid/\role/\pathlabel in {1.45/A/Origin/{Signs $[A]$},7.35/B/Transit/{Extends to $[B,A]$},13.25/R/Receiver/{Checks both hops}}{
+    \node[vertex] (\siteid) at (\x,1.06) {$\siteid$};
+    \node[font=\figfont\bfseries] at (\x,1.78) {\role};
+    \node[labeltext] at (\x,.31) {\pathlabel};
+  }
+  \draw[flow] (A) -- node[above=1pt] {$\sigma_A$} node[below,font=\ffsmall] {target $B$} (B);
+  \draw[flow] (B) -- node[above=1pt] {$\sigma_B,\ \sigma_A$} node[below,font=\ffsmall] {target $R$} (R);
+  \draw[Rule] (-.15,-.08)--(14.82,-.08);
+  \node[anchor=west] at (0,-.54) {Input to $\sigma_A$\quad $B,\,[A],\,P$};
+  \node[anchor=west] at (6.26,-.54) {Input to $\sigma_B$\quad $R,\,[B,A],\,\sigma_A,\,P$};
+\end{tikzpicture}

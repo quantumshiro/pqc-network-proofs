@@ -1,0 +1,31 @@
+\ifdefined\EnglishPaper
+  \usepackage{fontspec}
+  \providecommand{\gtfamily}{}
+\else
+  \usepackage{luatexja-fontspec}
+\fi
+\usepackage{amsmath,amsthm,unicode-math}
+\setmainfont{LibertinusSerif-Regular.otf}[BoldFont=LibertinusSerif-Bold.otf,ItalicFont=LibertinusSerif-Italic.otf,
+  BoldItalicFont=LibertinusSerif-BoldItalic.otf,Numbers=Monospaced]
+\setsansfont{LibertinusSans-Regular.otf}[BoldFont=LibertinusSans-Bold.otf,ItalicFont=LibertinusSans-Italic.otf]
+\setmonofont{Inconsolatazi4-Regular.otf}[BoldFont=Inconsolatazi4-Bold.otf,Scale=MatchLowercase]
+\setmathfont{LibertinusMath-Regular.otf}
+\ifdefined\EnglishPaper\else
+\setmainjfont{HaranoAjiMincho-Regular.otf}[BoldFont=HaranoAjiGothic-Medium.otf]
+\setsansjfont{HaranoAjiGothic-Regular.otf}[BoldFont=HaranoAjiGothic-Medium.otf]
+\fi
+\usepackage{booktabs,array,tabularx,enumitem,fancyhdr,xcolor,tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,decorations.pathreplacing,patterns.meta,backgrounds,fit}
+\definecolor{Ink}{HTML}{17344A}
+\definecolor{Deep}{HTML}{006960}
+\definecolor{Accent}{HTML}{99461F}
+\definecolor{Grey}{HTML}{425668}
+\definecolor{Pale}{HTML}{EFF5F5}
+\definecolor{Rule}{HTML}{A4B6C0}
+\newcommand{\figfont}{\fontsize{9pt}{12.3pt}\selectfont\sffamily\gtfamily}
+\newcommand{\ffsmall}{\fontsize{8.3pt}{11pt}\selectfont\sffamily\gtfamily}
+\tikzset{every picture/.style={font=\figfont,draw=Ink,text=Ink,line join=round},
+  flow/.style={-{Stealth[length=2.1mm,width=1.6mm]},line width=.83pt,draw=Ink},
+  dep/.style={-{Stealth[length=2mm]},line width=.84pt,draw=Accent},
+  vertex/.style={draw=Ink,line width=.75pt,circle,minimum size=7.7mm,inner sep=0,fill=white,font=\figfont\bfseries},
+  labeltext/.style={font=\ffsmall,align=center,text=Grey}}

@@ -1,0 +1,41 @@
+\clearpage
+\section{When a single byte reverses the comparison}\label{sec:bridge}
+The comparison in Section~\ref{sec:study} changes two decisions at once. The sender stops using pairs and the old receiver starts accepting a new block on its own. At $e=2{,}000$ a pair exceeds the limit, so the sender transmits the same single block under either policy. Only the change in admission matters. Reducing $e$ to 1,656 makes the choice of transmission consequential.
+
+\begin{table}[htbp]
+\caption{A change at the boundary. Each cell shows $(P_{10},P_{01})$ followed by the number of four-site graphs admitting partial visibility at zero delay. The endpoint cells pass throughout.}\label{tab:bridge}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}llll@{}}
+\toprule
+Extra bytes & Paired policy & Sender first & Pair when possible, accept early\\
+\midrule
+1,656 & $(1,1)$, 4,096 & $(1,0)$, 543 & $(1,1)$, 4,096\\
+1,657 & $(0,0)$, 1 & $(1,0)$, 543 & $(1,0)$, 543\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+At 1,656 extra bytes a pair fills the 65,535-byte message exactly. Both directions of a mismatch work, so any order works. Sending singles alone reintroduces a prerequisite. At 1,657 extra bytes the paired message would take 65,536 bytes. The two baselines then give exactly the cells studied at 2,000 bytes. The counts in \tabref{tab:bridge} follow from those same tables.
+
+\subsection{Combining the two rules per feed}
+Consider a third policy. Send both blocks throughout the transition on a feed with a working, permitted pair. Otherwise send the current single block. Accept either check before cutover and require PQ afterwards. Call this the \term{bridge-first policy}. The decision to send a pair is fixed per feed and does not depend on the receiver's instantaneous state.
+
+\begin{result}[Delivery under the combined policy]\label{thm:bridge}
+Keep the feeds, working endpoints, pair availability, windows, capacity, visibility and delivery bounds fixed. Any plan feasible under either baseline, even if the baseline differs by feed, works at the same times under the bridge-first policy.
+\end{result}
+\begin{argument}
+If a pair is available, it passes at both receivers. Otherwise the rule reduces to sender first. Thus each resulting cell equals the disjunction of the two baseline cells. Every visible subset and every send and arrival pair accepted under the chosen baseline remains admissible. The other constraints depend only on the switch times.
+\end{argument}
+
+\subsection{An exact deadline on the line}
+With the assumptions of Theorem~\ref{thm:deadline}, the combined policy can switch all $n+1$ sites by $H$ iff
+\begin{equation}\label{eq:bridge}
+\begin{cases}
+ n+1\le (H+1)k & e\le1{,}656,\\
+ k\ge1\ \land\ n\max(1,D)\le H & 1{,}657\le e\le2{,}411,\\
+ \text{false} & e>2{,}411.
+\end{cases}
+\end{equation}
+With a pair, counting slots gives the lower bound. Assigning $\tau_i=\lfloor i/k\rfloor$ attains it. Without a pair the sender-first bound applies. For three sites, $D=2$ and $k=3$, the earliest last index jumps from zero to four.
+
+The cost of retaining both signing capabilities can change throughput and delay. Theorem~\ref{thm:bridge} holds the delay bound fixed. Early acceptance still permits classical-only evidence, and each interface must independently support the chosen emission rule.

@@ -1,0 +1,29 @@
+\begin{tikzpicture}[x=1cm,y=.93cm,
+  role/.style={circle,draw=Grey,minimum size=6.7mm,inner sep=0pt,font=\ffsmall},
+  signer/.style={role,fill=Deep,text=white,draw=Deep},
+  chosen/.style={circle,draw=Accent,line width=1pt,minimum size=8.3mm,inner sep=0pt}]
+  \foreach \x/\a in {3.65/A,5.42/B,7.19/R,8.60/X,9.97/Y} \node at (\x,3.48) {$\a$};
+  \node[anchor=west] at (0,3.48) {Placement};
+  \node at (11.9,3.48) {$R$ requires PQ};
+  \node at (14.26,3.48) {Both sign};
+  \draw[Rule] (0,3.11)--(15.25,3.11);
+  \foreach \y/\name/\gate/\sign in {2.54/Baseline/Yes/Yes,1.41/{Move signer}/Yes/No,.28/{Move requirement}/No/Yes}{
+    \node[anchor=west] at (0,\y) {\name};
+    \draw[flow] (4.11,\y)--(4.96,\y);
+    \draw[flow] (5.88,\y)--(6.73,\y);
+    \node[signer] at (5.42,\y) {S};
+    \node[role,fill=Ink!10] at (7.19,\y) {V};
+    \node[role,densely dashed] at (9.97,\y) {N};
+    \node at (11.9,\y) {\gate};
+    \node at (14.26,\y) {\sign};
+  }
+  \foreach \y in {2.54,.28}{
+    \node[signer] at (3.65,\y) {S};
+    \node[role] at (8.60,\y) {I};
+  }
+  \node[role] at (3.65,1.41) {I};
+  \node[signer] at (8.60,1.41) {S};
+  \foreach \x/\y in {7.19/2.54,7.19/1.41,5.42/.28} \node[chosen] at (\x,\y) {};
+  \draw[Rule] (0,-.29)--(15.25,-.29);
+  \node[labeltext] at (7.62,-.69) {S = signed\qquad V = verified\qquad I = installed, idle\qquad N = unavailable\qquad Outer ring = PQ required};
+\end{tikzpicture}

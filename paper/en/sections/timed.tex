@@ -1,0 +1,33 @@
+\clearpage
+\subsection{The same graphs with messages in flight}\label{sec:timed}
+Keep the sender-first policy and require partial visibility. Set all release indices to zero and all delay bounds to two. For each graph and capacity $k\in\{1,2,3,4\}$, minimize the last switch index $H$. Every directed cycle is infeasible because each feed requires a gap of at least two. A topological order at indices $0,2,4,6$ suffices for any acyclic graph even with $k=1$. Thus seven tick values suffice to find every finite optimum in this design.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/deadlines}
+\caption{Three senders supply a single receiver. The left arrows indicate sends. The right arrows show the two-tick gap from the last sender to D. A site switching at index $i$ uses its new state at tick $i+1$.}\label{fig:deadlines}
+\end{figure}
+
+The graph in \figref{fig:deadlines} has a one-edge critical path of weight two. With $k=2$ and $H=2$ there are six slots for four changes. Yet all three senders would have to change at index zero for D to switch by index two. At most two can do so. Delaying D to index three suffices. This is one reason to retain capacity in Theorem~\ref{thm:windows} even when every SCC is a singleton.
+
+\begin{table}[htbp]
+\caption{Number of labeled graphs by minimum last switch index and batch limit. Each row sums to 4,096. The final column counts graphs infeasible at every deadline.}\label{tab:deadlines}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+Limit & $H=0$ & 1 & 2 & 3 & 4 & 5 & 6 & Infeasible\\
+\midrule
+$k=1$ & 0 & 0 & 0 & 73 & 158 & 120 & 192 & 3,553\\
+$k=2$ & 0 & 1 & 78 & 8 & 264 & 0 & 192 & 3,553\\
+$k=3$ & 0 & 1 & 86 & 0 & 264 & 0 & 192 & 3,553\\
+$k=4$ & 1 & 0 & 86 & 0 & 264 & 0 & 192 & 3,553\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Among the 543 acyclic graphs, exactly eight require more time at capacity two than at three. They consist of a choice of one of four centers with all three edges pointing in or all three pointing out. In the empty graph all four sites can change at index zero if $k=4$.
+
+\subsection{Two independent checks of the time calculation}
+The Python oracle enumerated $7^4=2{,}401$ assignments and recorded each assignment on every subgraph it serves. The Lean harness instead examined the 75 orders per graph. It discarded orders violating a sender prerequisite and checked the remaining 2,849 graph and order combinations with the certificate verifier. All 16,384 optima or infeasibility decisions agreed.
+
+A second test exercised release windows and self feeds. It used two sites, one feed, all 16 Boolean tables, all four directed endpoint pairs, six windows per site, three delay bounds, three capacities and two visibility modes. A direct simulation of visible subsets and packet delivery agreed with the Lean search in all 41,472 cases. The tests cover small instances only. The equivalence in Theorem~\ref{thm:windows} is independent of these sizes.

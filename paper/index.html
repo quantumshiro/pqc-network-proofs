@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>耐量子署名への段階移行 · PQC Network Proofs</title>
+<style>
+:root{color-scheme:light;--ink:#15334a;--green:#00675b;--muted:#486276;--rule:#cddadf;--soft:#eef6f4}
+*{box-sizing:border-box}body{color:var(--ink);margin:0;font:16px/1.78 system-ui,-apple-system,"Segoe UI","Hiragino Sans",Meiryo,sans-serif}
+a{color:var(--green);font-weight:600;text-underline-offset:.25em;text-decoration-thickness:1px}
+a:hover{color:var(--ink);text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #bd5d1e;outline-offset:4px}
+.bar,main,footer{width:min(1040px,92%);margin:auto}
+header{color:white;background:var(--ink)}.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:12px 0;font-size:1.03rem;font-weight:750}
+button{appearance:none;border:1px solid #c8d9e3;text-decoration:none;font-family:inherit;font-size:.9rem;font-weight:600;line-height:1.5;cursor:pointer;background:transparent;color:white;border-radius:6px;padding:.38rem .8rem}
+button:hover{background:white;color:var(--ink)}.languages{display:flex;flex-wrap:wrap;gap:1rem}
+section{margin-top:2.3rem}
+h1{font-size:clamp(1.75rem,3.55vw,2.38rem);line-height:1.4;letter-spacing:-.035em;margin:.35rem 0 .7rem;text-wrap:balance}
+h2{font-size:1.25rem;margin:0 0 1rem}
+p{margin:.4rem 0;color:var(--muted);max-width:80ch}
+time,.label{font-size:.91rem;color:var(--green);font-weight:700}
+.editions{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin:1.7rem 0 2rem}
+.edition{padding:1.2rem 1.45rem;border-top:3px solid var(--green);background:var(--soft);display:flex;flex-direction:column}
+.edition h2{line-height:1.53;font-size:1.2rem;margin:.3rem 0 1.24rem;text-wrap:balance}
+.edition[lang=en] h2{font-family:Georgia,"Times New Roman",serif;font-size:1.35rem;line-height:1.45}
+.edition div{display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap;margin-top:auto;font-size:.94rem}
+.main{background:var(--green);color:white;text-decoration:none;padding:.38rem .9rem;border-radius:6px}
+.main:hover{background:var(--ink);color:white}
+.item{border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr 2fr;gap:1.6rem;padding:1rem 0 .9rem}
+.item a:first-child{font-size:1.02rem}
+.item p{margin:0;font-size:.93rem}.examples{display:flex;gap:1rem;flex-wrap:wrap;font-size:.9rem;margin-top:.48rem}
+footer{border-top:1px solid var(--rule);padding:1.2rem 0 2.6rem;margin-top:1.6rem;font-size:.85rem}
+footer nav{display:flex;flex-wrap:wrap;gap:.5rem 1.3rem}
+@media(max-width:730px){.editions,.item{grid-template-columns:1fr;gap:.6rem}.editions{gap:1.1rem}.edition{padding:1rem}.edition div{gap:.85rem}.bar{font-size:.92rem}h1{font-size:1.65rem}section{margin-top:1.45rem}body{font-size:15px}}
+@media(max-width:350px){.edition div{font-size:.82rem}.bar{gap:4px}.main{padding:.32rem .55rem}}
+</style>
+</head>
+<body>
+<header><div class="bar"><span>PQC Network Proofs</span><button type="button" lang="en" id="switch">English</button></div></header>
+<main>
+ <section>
+  <time datetime="2026-12-28" data-en="Research artifact · 28 December 2026">研究資料　2026年12月28日</time>
+  <h1 data-en="Can neighboring sites switch independently?">隣り合う拠点を一つずつ切り替えられるか</h1>
+  <p data-en="In an eight-segment BGPsec example, the new advertisement has 411 bytes to spare. Retaining the old signature block puts it 344 bytes over the limit. Explore how the admission rule and the placement of paired senders change the schedule.">BGPsecの8区間の例では、新しい署名だけなら411バイトの余裕があります。旧署名も残すと344バイト超過します。どの拠点で両方の署名を送るか、受信側で何を必須とするかによって、移行できる順序が変わります。</p>
+  <div class="editions">
+   <div class="edition" lang="ja">
+    <span class="label">日本語技術報告</span>
+    <h2>耐量子署名への段階移行で経路広告を維持できる条件</h2>
+    <div><a class="main" href="read-ja.html">本文を読む</a><a href="report-ja.md">Markdown</a><a href="../output/pdf/pqc-network-proofs-ja.pdf">PDF</a></div>
+   </div>
+   <div class="edition" lang="en">
+    <span class="label">English manuscript</span>
+    <h2>When Can BGPsec Migrate One Site at a Time?</h2>
+    <div><a class="main" href="read-en.html">Read paper</a><a href="report-en.md">Markdown</a><a href="../output/pdf/pqc-network-proofs-en.pdf">PDF</a></div>
+   </div>
+  </div>
+ </section>
+ <section>
+  <h2 data-en="Try the examples">例を変えて試す</h2>
+  <div class="item">
+   <div><a href="explorer.html" data-lab data-en="Plan a BGPsec change">BGPsecの切替計画</a></div>
+   <div><p data-en="Edit the feeds, delay bounds and site windows. Compare the earliest feasible indices or export a schedule for Lean.">接続・遅延・作業時間帯を変えて最短計画を比較できます。結果をJSONに保存してLeanで検査できます。</p>
+    <div class="examples"><a href="explorer.html?case=star" data-lab data-en="Three senders">3送信者が集中</a><a href="explorer.html?case=provision" data-lab data-en="Two cycles">2つの閉路</a><a href="explorer.html?case=overlap" data-lab data-en="Paired blocks">併記の境界</a></div>
+   </div>
+  </div>
+  <div class="item"><div><a href="../docs/adoption-lab.html" data-en="Adoption rates (Japanese)">実装率・使用率・必須率</a></div><p data-en="Move signers and enforcing receivers among five ASes and compare which paths remain available.">5つのASのうち、どこで署名し、どこで検証を必須にするかを変え、残る経路を調べます。</p></div>
+  <div class="item"><div><a href="../docs/algorithms-lab.html" data-en="Profile selection (Japanese)">署名方式と停止への備え</a></div><p data-en="Compare 17 signature sizes and check the impact of losing a family of signatures.">17方式の署名長と経路の区間数を比較し、方式や系統を停止したときの候補を調べます。</p></div>
+  <div class="item"><div><a href="../docs/waves-lab.html" data-en="Batches and prerequisites (Japanese)">同時切替数と依存関係</a></div><p data-en="Change per-feed limits and examine the groups of sites that must switch together.">接続ごとに上限や併記の可否を変えて、どの拠点を同時に切り替える必要があるかを確認します。</p></div>
+ </section>
+</main>
+<footer>
+ <nav><a href="README.md" data-en="Reproduction">再現手順</a><a href="data/README.md" data-en="Data guide">データの読み方</a><a href="review-ja.md" id="review" data-en="Review notes">査読観点の点検記録</a><a href="https://github.com/quantumshiro/pqc-network-proofs" data-en="Repository (online)">公開リポジトリ（オンライン）</a></nav>
+ <p data-en="The examples are synthetic. The results are conditional on the stated trust, signing and timing assumptions. No live routers are contacted.">入力は合成例です。結果は信頼情報・署名・時刻などの前提に依存します。実際のルーターには接続しません。</p>
+</footer>
+<script>
+"use strict";
+const texts=[...document.querySelectorAll("[data-en]")].map(e=>[e,e.textContent]);
+const toggle=document.getElementById("switch");
+const labs=[...document.querySelectorAll("[data-lab]")].map(a=>[a,a.getAttribute("href")]);
+function language(en){
+  document.documentElement.lang=en?"en":"ja";
+  document.title=en?"BGPsec migration · PQC Network Proofs":"耐量子署名への段階移行 · PQC Network Proofs";
+  toggle.textContent=en?"日本語":"English";
+  toggle.lang=en?"ja":"en";
+  for(const [e,jp] of texts)e.textContent=en?e.dataset.en:jp;
+  for(const [a,href] of labs)a.href=href+(en?(href.includes("?")?"&":"?")+"lang=en":"");
+  document.getElementById("review").href="review-"+(en?"en":"ja")+".md";
+}
+toggle.addEventListener("click",()=>language(document.documentElement.lang==="ja"));
+language(new URLSearchParams(location.search).get("lang")==="en");
+</script>
+</body>
+</html>

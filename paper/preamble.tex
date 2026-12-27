@@ -1,33 +1,19 @@
 \usepackage[paper=a4paper,left=24mm,right=24mm,top=25mm,bottom=25mm,
   headheight=26pt,headsep=7mm,footskip=12mm]{geometry}
-\usepackage{luatexja-fontspec}
-\usepackage{amsmath,amsthm,unicode-math}
-\setmainfont{LibertinusSerif-Regular.otf}[BoldFont=LibertinusSerif-Bold.otf,ItalicFont=LibertinusSerif-Italic.otf,
-  BoldItalicFont=LibertinusSerif-BoldItalic.otf,Numbers=Monospaced]
-\setsansfont{LibertinusSans-Regular.otf}[BoldFont=LibertinusSans-Bold.otf,ItalicFont=LibertinusSans-Italic.otf]
-\setmonofont{Inconsolatazi4-Regular.otf}[BoldFont=Inconsolatazi4-Bold.otf,Scale=MatchLowercase]
-\setmathfont{LibertinusMath-Regular.otf}
-\setmainjfont{HaranoAjiMincho-Regular.otf}[BoldFont=HaranoAjiGothic-Medium.otf]
-\setsansjfont{HaranoAjiGothic-Regular.otf}[BoldFont=HaranoAjiGothic-Medium.otf]
-\usepackage{booktabs,array,tabularx,enumitem,fancyhdr,xcolor,tikz}
-\usetikzlibrary{arrows.meta,calc,positioning,decorations.pathreplacing,patterns.meta,backgrounds,fit}
+\input{style}
 \usepackage[backend=biber,style=numeric-comp,sorting=none,sortcites=true,giveninits=true,
   maxbibnames=7,minbibnames=3,isbn=false,doi=true,url=true,eprint=false]{biblatex}
+\DeclareDelimFormat{postnotedelim}{\addcomma\nobreakspace}
+\DeclareDelimFormat{multicitedelim}{\addcomma\nobreakspace}
 \usepackage{xurl}
 \usepackage[unicode,bookmarksnumbered=true,pdfdisplaydoctitle=true]{hyperref}
 \usepackage{bookmark}
-\definecolor{Ink}{HTML}{17344A}
-\definecolor{Deep}{HTML}{006960}
-\definecolor{Accent}{HTML}{99461F}
-\definecolor{Grey}{HTML}{425668}
-\definecolor{Pale}{HTML}{EFF5F5}
-\definecolor{Rule}{HTML}{A4B6C0}
 \hypersetup{colorlinks=true,linkcolor=Deep,citecolor=Deep,urlcolor=Deep}
 \urlstyle{same}
 \DeclareFieldFormat{doi}{\href{https://doi.org/#1}{\textsf{doi}\addspace\nolinkurl{#1}}}
 \DeclareFieldFormat{url}{\href{#1}{\textsf{[online]}}}
-\renewcommand{\bibfont}{\fontsize{10.15pt}{14.6pt}\selectfont}
-\setlength{\bibitemsep}{5.8pt plus .35pt minus .15pt}
+\renewcommand{\bibfont}{\fontsize{10pt}{14.15pt}\selectfont}
+\setlength{\bibitemsep}{3.8pt plus .3pt minus .15pt}
 \setlength{\biblabelsep}{.75em}
 \AtBeginBibliography{\raggedright\interlinepenalty=10000\def\UrlFont{\sffamily\small}}
 \pagestyle{fancy}
@@ -87,11 +73,4 @@
 \newcommand{\rn}[1]{\textnormal{#1}}
 \newcommand{\notepara}[1]{\par\smallskip\noindent{\heading #1}\enspace}
 \newcommand{\entry}[1]{{\small\sffamily\gtfamily\bfseries\color{Ink}#1}}
-\newcommand{\tabnote}[1]{\par\vspace{3pt}{\footnotesize\color{Grey}\noindent #1\par}}
-\newcommand{\figfont}{\fontsize{9pt}{12.3pt}\selectfont\sffamily\gtfamily}
-\newcommand{\ffsmall}{\fontsize{8.3pt}{11pt}\selectfont\sffamily\gtfamily}
-\tikzset{every picture/.style={font=\figfont,draw=Ink,text=Ink,line join=round},
-  flow/.style={-{Stealth[length=2.1mm,width=1.6mm]},line width=.83pt,draw=Ink},
-  dep/.style={-{Stealth[length=2mm]},line width=.84pt,draw=Accent},
-  vertex/.style={draw=Ink,line width=.75pt,circle,minimum size=7.7mm,inner sep=0,fill=white,font=\figfont\bfseries},
-  labeltext/.style={font=\ffsmall,align=center,text=Grey}}
+\newcommand{\tabnote}[1]{\par\vspace{3pt}{\footnotesize\color{Grey}\raggedright\noindent #1\par}}

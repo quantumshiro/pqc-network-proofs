@@ -1,0 +1,35 @@
+\begin{tikzpicture}[x=1cm,y=1cm,
+    ready/.style={vertex,draw=Deep,fill=Deep,text=white}]
+  \foreach \i/\when/\outcome in {
+    0/{A で併記}/{両方の閉路を解消},
+    1/{B で併記}/{A と C に循環が残る},
+    2/{A・B・C で併記}/{1拠点が併記機能を失っても可}}{
+    \begin{scope}[shift={({5.18*\i},0)}]
+      \node[font=\figfont\bfseries] at (2,1.64) {\when};
+      \node[vertex] (D) at (3.96,.78) {D};
+      \ifnum\i=1
+        \node[vertex] (A) at (1.50,.78) {A};
+      \else
+        \node[ready] (A) at (1.50,.78) {A};
+      \fi
+      \ifnum\i=0
+        \node[vertex] (B) at (.08,.78) {B};
+      \else
+        \node[ready] (B) at (.08,.78) {B};
+      \fi
+      \ifnum\i=2
+        \node[ready] (C) at (2.92,.78) {C};
+      \else
+        \node[vertex] (C) at (2.92,.78) {C};
+      \fi
+      \foreach \a/\b in {B/A,A/B,A/C,C/A}
+        \draw[flow] (\a) to[bend left=21] (\b);
+      \ifnum\i=1
+        \node[font=\figfont,text=Accent] at (2,-.08) {\outcome};
+      \else
+        \node[font=\figfont,text=Deep] at (2,-.08) {\outcome};
+      \fi
+    \end{scope}
+  }
+  \foreach \x in {4.59,9.77} \draw[Rule] (\x,-.34)--(\x,1.9);
+\end{tikzpicture}

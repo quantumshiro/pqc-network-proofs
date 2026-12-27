@@ -1,0 +1,85 @@
+\usepackage[paper=a4paper,left=24mm,right=24mm,top=25mm,bottom=25mm,
+  headheight=26pt,headsep=7mm,footskip=12mm]{geometry}
+\def\EnglishPaper{1}
+\input{style}
+\usepackage[protrusion=true,expansion=true]{microtype}
+\usepackage[backend=biber,style=numeric-comp,sorting=none,sortcites=true,giveninits=true,
+  maxbibnames=7,minbibnames=3,isbn=false,doi=true,url=true,eprint=false]{biblatex}
+\DeclareDelimFormat{postnotedelim}{\addcomma\nobreakspace}
+\DeclareDelimFormat{multicitedelim}{\addcomma\nobreakspace}
+\usepackage{xurl}
+\usepackage[unicode,bookmarksnumbered=true,pdfdisplaydoctitle=true]{hyperref}
+\usepackage{bookmark}
+\hypersetup{colorlinks=true,linkcolor=Deep,citecolor=Deep,urlcolor=Deep}
+\urlstyle{same}
+\DeclareFieldFormat{doi}{\href{https://doi.org/#1}{\textsf{doi}\addspace\nolinkurl{#1}}}
+\DeclareFieldFormat{url}{\href{#1}{\textsf{[online]}}}
+\renewcommand{\bibfont}{\fontsize{10pt}{14.15pt}\selectfont}
+\setlength{\bibitemsep}{5.1pt plus .35pt minus .15pt}
+\setlength{\biblabelsep}{.75em}
+\AtBeginBibliography{\raggedright\interlinepenalty=10000\def\UrlFont{\sffamily\small}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\bfseries\color{Ink}PQC Network Proofs}
+\fancyhead[R]{\small\sffamily\color{Grey}Post-quantum BGPsec migration}
+\fancyfoot[L]{\footnotesize\sffamily\color{Grey}Research manuscript\enspace\textbar\enspace\EnglishDate}
+\fancyfoot[R]{\normalsize\sffamily\bfseries\color{Ink}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{Rule}\leaders\hrule height .45pt\hfill}}
+\fancypagestyle{opening}{
+  \fancyhead[L]{\small\sffamily\bfseries\color{Ink}PQC Network Proofs}
+  \fancyhead[R]{\small\sffamily\color{Grey}Network security and formal methods}
+}
+\newcommand{\heading}{\sffamily\bfseries\color{Ink}}
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{1.55\baselineskip \@plus 3pt \@minus 2pt}{.45\baselineskip}{\normalfont\Large\heading}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}{.9\baselineskip \@plus 2pt \@minus 2pt}{.22\baselineskip}{\normalfont\large\heading}}
+\renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{\z@}{.65\baselineskip}{.2\baselineskip}{\normalfont\normalsize\heading}}
+\long\def\@makecaption#1#2{%
+  \vskip\abovecaptionskip
+  \begingroup\fontsize{9.7pt}{12.1pt}\selectfont
+  \noindent{\heading #1}\hspace{.85em}#2\par\endgroup
+  \vskip\belowcaptionskip}
+\makeatother
+\setcounter{secnumdepth}{2}
+\setlength{\abovecaptionskip}{5.5pt}
+\setlength{\belowcaptionskip}{1pt}
+\setlength{\textfloatsep}{11pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{9pt plus 1pt minus 2pt}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.8}
+\renewcommand{\textfraction}{.1}
+\renewcommand{\arraystretch}{1.18}
+\setlist{topsep=3pt,itemsep=2pt,parsep=0pt,leftmargin=2.1em}
+\setlist[enumerate]{label=\textsf{\arabic*.}}
+\setlength{\parskip}{0pt plus .25pt}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\widowpenalty=5000 \clubpenalty=5000
+\newtheoremstyle{jp}{7pt}{5pt}{\normalfont}{}{\heading}{}{.8em}{\thmname{#1}\thmnumber{\,#2}\thmnote{ (#3).}}
+\theoremstyle{jp}
+\newtheorem{result}{Theorem}
+\newtheorem{corollary}[result]{Corollary}
+\renewcommand{\proofname}{Proof}
+\newenvironment{argument}{\begin{proof}[{\normalfont\heading Proof sketch}]}{\end{proof}}
+\newcommand{\term}[1]{{\sffamily\bfseries #1}}
+\newcommand{\unitB}{\nobreak\hspace{.19em}\mathrm{B}}
+\newcommand{\bsize}[1]{\ensuremath{#1\unitB}}
+\newcommand{\card}[1]{\lvert#1\rvert}
+\newcommand{\set}[1]{\{#1\}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\src}[3]{\href{\ProjectURL/blob/\Revision/NetworkPQC/#1.lean\#L#3}{\code{#2}}}
+\newcommand{\eqjp}[1]{Equation~\eqref{#1}}
+\newcommand{\tabref}[1]{Table~\ref{#1}}
+\newcommand{\figref}[1]{Figure~\ref{#1}}
+\newcommand{\rn}[1]{\textnormal{#1}}
+\newcommand{\notepara}[1]{\par\smallskip\noindent{\heading #1}\enspace}
+\newcommand{\entry}[1]{{\small\sffamily\bfseries\color{Ink}#1}}
+\newcommand{\tabnote}[1]{\par\vspace{3pt}{\footnotesize\color{Grey}\raggedright\noindent #1\par}}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{1.3pt plus .5pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\arttitle}{When Can BGPsec Migrate One Site at a Time?}
+\newcommand{\artsubtitle}{Post-quantum signatures, routing policy, and the cost of overlap}
+\newcommand{\EnglishDate}{28 December 2026}
+\hyphenation{BGP-sec multi-cast work-loads}

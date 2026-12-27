@@ -1,0 +1,31 @@
+\clearpage
+\section{From local compatibility to a global rollout}\label{sec:order}
+\subsection{One change per site}
+Fix a target profile. Every site in a finite set $M$ changes once, at a nonnegative integer index $\tau(x)$. At tick $s$ the new state is visible when $s>\tau(x)$. For each directed feed $(x,y)$, let $P_{ij}$ indicate whether the required advertisement can pass with sender state $i$ and receiver state $j$. State 0 denotes old and 1 denotes new. We require $P_{00}=P_{11}=1$ for every feed. All feed constraints are fixed, pairwise and conjunctive. Several feeds may share endpoints.
+
+Draw a prerequisite arc $x\to y$ if $P_{10}=0$, and $y\to x$ if $P_{01}=0$. These arcs point to prerequisites. For an atomic batch, only complete batches are observed. For partial visibility, any subset of the batch may become visible first. A prerequisite $x\to y$ with $x\ne y$ imposes
+\begin{equation}\label{eq:order}
+ \tau(y)\le\tau(x)\quad\text{under atomic visibility},\qquad
+ \tau(y)<\tau(x)\quad\text{under partial visibility}.
+\end{equation}
+Each inequality is sufficient because the forbidden state cannot occur. It is necessary because the violating order, or exposing $x$ alone during a tie, would exhibit that state.
+
+\begin{result}[Minimum batch capacity]\label{thm:scc}
+Let $w$ be the maximum cardinality of a strongly connected component (SCC) in the prerequisite graph, including isolated vertices. Set $w=0$ on an empty vertex set. A schedule changing at most $k$ sites at any index exists iff $w\le k$ for atomic visibility, and iff $w\le\min(1,k)$ for partial visibility.
+\end{result}
+\begin{argument}
+Chain the inequalities along paths. Mutual reachability forces equality of switch indices in an atomic schedule and contradicts strict precedence between distinct vertices in a partially visible schedule. Contract the SCCs and process one component at a time, prerequisites first. The condensation graph is acyclic \cite{tarjan}. The Lean construction orders reachability sets by size and then lexicographically to break ties.
+\end{argument}
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/components}
+\caption{A batch of three is necessary and sufficient for atomic changes. No batch size accommodates arbitrary partial visibility in this graph.}\label{fig:components}
+\end{figure}
+
+\subsection{Messages that span a cutover}
+A message emitted at tick $s$ can be checked at any tick $s+\delta$ with $0\le\delta\le D_{xy}$. We assume continuous sending, no buffering and nonnegative integer delays. If $P_{01}=0$, the last old send must arrive before the receiver starts using the new rule. Thus
+\begin{equation}\label{eq:delay}
+                       \tau(x)+D_{xy}\le\tau(y).
+\end{equation}
+Together with atomic precedence and the endpoint tests, this condition on each affected feed is necessary and sufficient. A new send cannot arrive earlier than its send tick. An old send can arrive no later than the bound in \eqref{eq:delay}. A positive gap inside an SCC makes a plan impossible, even with atomic changes. Otherwise spacing consecutive components by more than the largest delay preserves the optimal batch capacity when the completion time is unconstrained.

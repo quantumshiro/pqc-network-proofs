@@ -1,0 +1,53 @@
+\clearpage
+\section{Artifact and proof index}\label{sec:artifact}
+\subsection{What to inspect}
+\tabref{tab:proofs} links to research code at revision
+\href{\ProjectURL/tree/\Revision}{\texttt{\Revision}} of \href{\ProjectURL}{PQC Network Proofs}. In \code{paper/Checks.lean}, \code{atomic} and \code{partialVisibility} specialize Corollary~\ref{thm:phase}, and \code{coordinated} and \code{arbitrary} establish Theorem~\ref{thm:mixed}. In \code{paper/Policy.lean}, \code{delivery_eq} gives the alternative feed semantics and \code{eight_iff} proves Theorem~\ref{thm:deadline}. In \code{paper/Windows.lean}, see \code{order_iff} for Theorem~\ref{thm:windows}, \code{schedule_iff} for feasibility and \code{optimal_iff} for earliest completion. See \code{paper/Bridge.lean} for Theorem~\ref{thm:bridge} and \eqref{eq:bridge}, and \code{paper/Provision.lean} for Theorem~\ref{thm:provision}.
+
+\begin{table}[htbp]
+\caption{Selected declarations in Lean. Each link points to the source line. We omit namespace prefixes.}\label{tab:proofs}
+\centering\small
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule
+Claim or application & Declarations\\
+\midrule
+Theorem~\ref{thm:receive} and traces & \src{BGP/Algorithms/Verifier}{receive_safe}{81}, \src{BGP/MainResult}{migration_from_packets}{71}\\
+Risk bound \eqref{eq:risk} & \src{BGP/TraceRisk}{network_bound}{102}\\
+Target coverage & \src{Threshold/Adoption}{targeted_security_iff}{147}, \src{Threshold/Adoption}{arbitrary_security_iff}{158}\\
+Theorem~\ref{thm:cut} and missing counts & \src{BGP/Adoption}{arbitrary_iff}{97}, \src{Threshold/Marginals}{three_arbitrary_iff}{47}\\
+Theorem~\ref{thm:scc} & \src{Migration/Schedule}{atomic_minimum}{156}, \src{Migration/Schedule}{interleaved_minimum}{167}\\
+Delay \eqref{eq:delay} and deferrals \eqref{eq:band} & \src{Migration/Transit}{inFlight_minimum}{158}, \src{Migration/Guard}{mem_band}{60}, \src{BGP/Guard}{hold_budget_iff}{124}\\
+Ready feeds & \src{BGP/Waves}{reaches_iff}{70}, \src{BGP/Algorithms/Verifier}{classical_entry}{98}\\
+Lengths \eqref{eq:wire} and the line & \src{BGP/Algorithms/Cost}{paired_bytes}{59}, \src{BGP/Algorithms/Line}{work_iff}{113}, \src{BGP/Algorithms/Line}{partial_iff}{106}\\
+Theorem~\ref{thm:common} & \src{PQC/Common}{realize}{74}, \src{PQC/Common}{attainable_iff}{113}\\
+Family withdrawal & \src{PQC/Diversity}{planned_groups_iff}{55}, \src{PQC/Diversity}{guaranteed_groups_iff}{83}\\
+Quotas \eqref{eq:minimum} and paths & \src{PQC/Requirements}{quota_iff}{29}, \src{BGP/Algorithms/Service}{supported_iff}{72}, \src{BGP/Algorithms/Service}{guaranteed_iff}{97}\\
+DNSSEC rollover & \src{DNSSEC/Algorithms/Main}{mixed_overlap}{81}, \src{DNSSEC/Algorithms/Wire}{overlap_impossible}{179}\\
+TLS authentication & \src{TLS/Algorithms/Main}{mixed_chain}{65}, \src{TLS/Resumption/Cohort}{attainable_iff}{114}, \src{TLS/Resumption/Main}{hundred}{102}\\
+QUIC padding & \src{QUIC/Algorithms/Flight}{extra_client_iff}{78}, \src{QUIC/Algorithms/Main}{padding_threshold}{68}\\
+IKEv2 fragmentation & \src{IKEv2/Algorithms/Fragmentation}{fits_iff}{147}, \src{IKEv2/Algorithms/Comparison}{budgets_iff}{124}, \src{IKEv2/Algorithms/Main}{partial_rollout}{66}\\
+SSH reserves & \src{SSH/Algorithms/Threshold}{reserve_iff}{76}, \src{SSH/Algorithms/Main}{exact_reserve}{48}\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Reproduction}
+Use Elan, Git, Python 3 and OpenSSL with the tested ML-DSA and SLH-DSA profiles. The project pins Lean and library revisions in \code{lean-toolchain} and \code{lake-manifest.json}. From the repository root run the following commands.
+\begingroup\small
+\begin{verbatim}
+lake exe cache get
+python3 scripts/check.py --interop
+python3 scripts/emit_slh.py --native --all
+make -C paper reproduce
+lake env lean --run Tools/Waves.lean --compare examples/algorithms.json
+make -C paper check
+\end{verbatim}
+\endgroup
+\noindent
+See \code{paper/data/} for graph results in \code{rollouts.csv}, \code{deadlines.csv} and \code{provisioning.csv}. Building the paper requires LuaLaTeX, Biber, latexmk and Poppler. See \href{\ProjectURL/tree/\Revision/examples}{\code{examples/}} for the comparison inputs and \href{\ProjectURL/blob/\Revision/docs/reproduction.md}{\code{docs/reproduction.md}} for dependency and test details.
+
+\notepara{Data and ethics.}
+All workloads are synthetic. No messages were sent to live routing peers and no personal traffic traces were collected.
+
+\notepara{Disclosure.}
+OpenAI Codex assisted with drafting, figures, supplementary proofs and reproducibility checks. \EnglishDisclosure

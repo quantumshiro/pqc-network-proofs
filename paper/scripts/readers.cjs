@@ -1,0 +1,97 @@
+/* Two offline readers. All prose, links, captions and math come from the
+   committed Markdown. KaTeX runs at build time. The reader itself needs
+   neither JavaScript nor a network connection. */
+"use strict";
+const fs = require("node:fs");
+const {createHash} = require("node:crypto");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const katex = require("katex");
+const md = require("markdown-it")({html: true, linkify: false, typographer: false});
+const root = path.resolve(__dirname, "..");
+const read = file => fs.readFileSync(path.join(root, file), "utf8");
+const esc = md.utils.escapeHtml;
+const write = process.argv.includes("--write");
+
+function convert(lang) {
+  const ja = lang === "ja";
+  const pick = (j, e) => ja ? j : e;
+  const other = pick("en","ja");
+  const source = read("report-" + lang + ".md");
+  const title = source.match(/^# (.+)$/m)[1];
+  const math = [];
+  // Protect math before the Markdown parser encounters pipes, numbered
+  // lists, typographic underscores or the end of an aligned row.
+  const plain = source.replace(/\$\$\n([^$]+?)\n\$\$|\$([^$\n]+)\$/g, (_, block, inline) => {
+    const expression = block ?? inline;
+    const markup = katex.renderToString(expression, {
+      output: "mathml", displayMode: !!block, throwOnError: true, trust: false, strict: "ignore"
+    });
+    assert(!markup.includes("katex-error"));
+    const number = math.push(markup) - 1;
+    return block ? "\n\n<div class=\"equation\">FORMULA" + number + "END</div>\n\n" : "FORMULA" + number + "END";
+  });
+  assert(!plain.includes("$"), "Unmatched math delimiter");
+  const places = Array.from(source.matchAll(/<a name="([^"]+)"><\/a>/g), r=>r[1]);
+  const entries = Array.from(source.matchAll(/^- \[(.+?)\]\(#([^)]+)\)$/gm));
+  assert(entries.length >= 10);
+  const nav = entries.map(([, name, id]) => '<li><a href="#' + id + '">' + esc(name) + '</a></li>').join("\n");
+  const figures = JSON.parse(read("assets/figures.json"))[lang].figures;
+  let body = md.render(plain);
+  body = body
+    .replace(/<p><a name="([^"]+)"><\/a><\/p>/g, '<div class="anchor" id="$1"></div>')
+    .replace(/<a name="([^"]+)"><\/a>/g, '<div class="anchor" id="$1"></div>')
+    .replace(/<p><img (.+?)><\/p>\s*<p><strong>(Figure [0-9]+\.|図[0-9]+)<\/strong>(.+?)<\/p>/g,
+      '<figure><img loading="lazy" $1><figcaption><strong>$2</strong>$3</figcaption></figure>')
+    .replace(/<img loading="lazy" src="assets\/(?:en|ja)\/([a-z]+)\.png"/g, (start, key) => {
+      const f=figures[key];
+      return start+' width="'+f.width+'" height="'+f.height+'"';
+    })
+    .replace(/<div class="equation">/g, '<div class="equation" tabindex="0" role="group" aria-label="'+pick("数式","Equation")+'">')
+    .replace(/<table>/g, '<div class="scroll" tabindex="0" role="region" aria-label="'+pick("表","Table")+'"><table>')
+    .replace(/<\/table>/g, '</table></div>')
+    .replace(/<h2>(Contents|目次)<\/h2>\s*<ul>[\s\S]*?<\/ul>/, "")
+    .replace('href="report-'+other+'.md"', 'href="read-'+other+'.html"')
+    .replace('href="README.md#try"', 'href="explorer.html?lang='+lang+'"')
+    .replace(/FORMULA([0-9]+)END/g, (_, n) => math[+n]);
+  assert(!body.includes("FORMULA"));
+  for (const id of places) assert(body.includes('id="'+id+'"'), id);
+  assert.equal((body.match(/<math /g)||[]).length, math.length);
+  assert.equal((body.match(/<figure>/g)||[]).length, (source.match(/^!\[/gm)||[]).length);
+  assert.equal((body.match(/<table>/g)||[]).length, (source.match(/^\| ---/gm)||[]).length);
+  // Native MathML, external links on explicit navigation only.
+  const out = [
+    '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src \'self\' file:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">',
+    '<title>'+esc(title)+' · PQC Network Proofs</title>',
+    '<style>',read("scripts/reader.css").trim(),'</style></head><body>',
+    '<a class="skip" href="#article">'+pick("本文へ","Skip to paper")+'</a>',
+    '<header><div><a class="brand" href="index.html?lang='+lang+'">PQC Network Proofs</a>',
+    '<nav aria-label="'+pick("形式とツール","Formats and tools")+'">',
+    '<a href="read-'+other+'.html" hreflang="'+other+'">'+pick("English","日本語")+'</a>',
+    '<a href="report-'+lang+'.md">Markdown</a>',
+    '<a href="../output/pdf/pqc-network-proofs-'+lang+'.pdf">PDF</a>',
+    '<a href="explorer.html?lang='+lang+'">'+pick("計算例","Explore")+'</a></nav></div></header>',
+    '<main><aside><nav aria-label="'+pick("目次","Contents")+'">',
+    '<a class="return" href="#top">'+pick("先頭へ戻る","Back to top")+'</a>',
+    '<ul>',nav,'</ul></nav></aside>',
+    '<article id="article"><div id="top" class="anchor"></div>',
+    '<details class="mobile"><summary>'+pick("目次を開く","Table of contents")+'</summary><ul>'+nav+'</ul></details>',
+    '<p class="scrollhint">'+pick("横に長い数式と表は左右にスクロールできます。","Scroll wide equations and tables sideways.")+'</p>',
+    body.trim().replace('<div class="anchor" id="top"></div>', ''),'</article></main><a class="jump" href="#top">'+pick("目次 ↑","Top ↑")+'</a></body></html>',''
+  ].join("\n");
+  const file="read-"+lang+".html";
+  if (write) fs.writeFileSync(path.join(root,file), out, "utf8");
+  assert.equal(read(file)===out,true, file+" is stale. Run npm --prefix paper run readers");
+  console.log(file+" · "+math.length+" formulas · "+places.length+" anchors · "+entries.length+" contents links");
+}
+for (const lang of ["en","ja"]) convert(lang);
+
+const inputs = ["report-en.md", "report-ja.md", "read-en.html", "read-ja.html",
+                "scripts/readers.cjs", "scripts/reader.css", "package-lock.json"];
+const manifest = JSON.stringify(Object.fromEntries(inputs.map(name =>
+  [name, createHash("sha256").update(read(name)).digest("hex")])), null, 2)+"\n";
+const record="assets/readers.json";
+if(write) fs.writeFileSync(path.join(root,record),manifest);
+assert.equal(read(record),manifest,"Refresh the reader manifest with npm run readers");

@@ -4,9 +4,14 @@ Lean 4 proofs for the migration of network protocols to post-quantum cryptograph
 
 **ネットワークプロトコルを耐量子暗号（PQC）へ段階的に移行するとき、安全性と可用性をどの条件で維持できるか**をLean 4で検証します。従来方式とPQCの併用、対応ノードの数と配置、署名サイズの増加による影響を扱います。
 
-**日本語技術報告**　[耐量子署名への段階移行で経路広告を維持できる条件](output/pdf/pqc-network-proofs-ja.pdf)
+| Read the paper · 論文とレポート | Markdown | PDF | LaTeX |
+|---|---|---|---|
+| When Can BGPsec Migrate One Site at a Time? | [English](paper/report-en.md) | [Paper](output/pdf/pqc-network-proofs-en.pdf) | [Source](paper/english.tex) |
+| 耐量子署名への段階移行で経路広告を維持できる条件 | [日本語](paper/report-ja.md) | [技術報告](output/pdf/pqc-network-proofs-ja.pdf) | [原稿](paper/main.tex) |
 
-BGPsecの導入割合、同時切替数、複数方式の停止を扱い、DNSSEC、TLS 1.3、QUIC、IKEv2、SSHと比較します。[TeX原稿と再現手順](paper/)・[TikZ図](paper/figures/)・[補足証明](paper/Checks.lean)
+**Try it offline**　[Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it and open `paper/index.html`. Both readers and the BGPsec planner work without TeX, Lean or a server. [Results and reproduction](paper/README.md) · [Review notes](paper/review-en.md)
+
+**手元で試す**　[切替計画の画面だけを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/explorer.html)してブラウザーで開けます。「2つの閉路」を選び、併記できる拠点をAからBへ入れ替えると、台数が同じでも移行の可否が変わります。[配置の定理](paper/report-ja.md#sec-provision)・[日程の検査](paper/README.md#verify)・[グラフ別CSV](paper/data/README.md)・[点検記録](paper/review-ja.md)
 
 | 対象 | 検証内容 |
 |---|---|
@@ -34,7 +39,7 @@ lake env lean --run examples/Protocols.lean
 
 ## PQCの方式を変えると何が変わるか
 
-3拠点を結ぶ2接続で、各接続が8区間のBGPsec広告を扱う合成例です。IPv4 /24を1件、追加属性2,000 B、上限65,535 B、切替前の署名は各区間72 Bとします。
+3拠点を結ぶ2接続で、各接続が8区間のBGPsec広告を扱う合成例です。IPv4 /24を1件、追加属性2,000 B、上限65,535 B、切替前の署名は各区間72 Bとします。下表は、両端の設定が異なるときは両署名の併記を必要とし、同時の変更は一括反映、配送遅延はゼロとした場合です。
 
 | 切替先 | 切替後 | 切替前後を併記 | 必要な切替 |
 |---|---:|---:|---|
@@ -43,6 +48,8 @@ lake env lean --run examples/Protocols.lean
 | SLH-DSA-128f | 138,980 B | 139,735 B | 切替後も上限超過 |
 
 [この例の証明](NetworkPQC/Examples/Algorithms.lean)では、FIPS 204と205の15方式のうち一括反映で5方式が候補に残ります。ML-DSAかSLH-DSAのどちらかを一括停止しても共通の切替先を残すには、**事前に方式をそろえれば各拠点2方式、各拠点の対応数だけから保証するなら15方式すべて**が必要です。途中の変更が一部でも先に見える条件では、候補がML-DSAだけになり、1系統の停止には対応できません。
+
+[旧受信側が新署名だけでも受け入れる場合](paper/report-ja.md#sec-policy)は、SLH-DSA-128sでも送信側から順に切り替えられます。最大遅延が2なら切替時刻は0、2、4です。併記が上限内に収まる場合には[別の結論](paper/report-ja.md#sec-bridge)になります。切替前に従来署名だけで通る広告には、耐量子署名の検証を前提とする保証は及びません。
 
 [比較の条件と証明](docs/algorithms.md)　｜　[比較画面をダウンロード](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/docs/algorithms-lab.html)　｜　[署名方式のCSV](examples/algorithm-results.csv)　｜　[IKEv2のCSV](examples/ikev2-results.csv)　｜　[SSHのCSV](examples/ssh-results.csv)
 

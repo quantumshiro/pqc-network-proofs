@@ -2,11 +2,11 @@
 \section{再現手順と定理の対応}\label{sec:artifact}
 \subsection{研究コードと補足証明}
 \href{\ProjectURL}{PQC Network Proofs} の研究コードは
-\href{\ProjectURL/tree/\Revision}{\texttt{\Revision}} を使用しました。表のリンクはこの版を指します。原稿に同梱した \code{paper/Checks.lean} には、系\ref{thm:phase}の \code{Paper.atomic} と \code{Paper.partialVisibility}、定理\ref{thm:mixed}の \code{Paper.Survivors.coordinated} と \code{arbitrary}、及び8事象の例の証明があります。
+\href{\ProjectURL/tree/\Revision}{\texttt{\Revision}} を使用しました。補足証明は原稿に同梱しています。系\ref{thm:phase}と定理\ref{thm:mixed}は \code{paper/Checks.lean}、定理\ref{thm:deadline}は \code{paper/Policy.lean} の \code{eight_iff}、定理\ref{thm:windows}は \code{paper/Windows.lean} の \code{order_iff} で確認できます。定理\ref{thm:bridge}と\eqjp{eq:bridge}は \code{paper/Bridge.lean}、定理\ref{thm:provision}は \code{paper/Provision.lean} に収録しました。
 
 \begin{table}[htbp]
 \caption{主要な結論とLeanの宣言名。リンクを開くと対応するソースを確認できます。名前空間の接頭辞は省略しました。}\label{tab:proofs}
-\centering\small
+\centering\small\renewcommand{\arraystretch}{1.08}
 \begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}ll@{}}
 \toprule
 本文の箇所 & 宣言名\\
@@ -37,7 +37,7 @@ Elan、Git、Python 3、ML-DSAとSLH-DSAの全対象方式に対応するOpenSSL
 lake exe cache get
 python3 scripts/check.py --interop
 python3 scripts/emit_slh.py --native --all
-lake env lean -DwarningAsError=true paper/Checks.lean
+make -C paper reproduce
 lake env lean --run Tools/Waves.lean --compare examples/algorithms.json
 make -C paper check
 \end{verbatim}

@@ -1,0 +1,21 @@
+\clearpage
+\section{Evidence and its scope}\label{sec:evidence}
+\subsection{From one packet to a selected route}
+For ML-DSA, start with an empty protected routing table and replay a finite sequence of packets and control events. Suppose the receiver requires PQ verification at a prefix of this sequence. The modeled transitions preserve that requirement and revalidate stored candidates on changes to the table's configuration. The receiver can retain a dual-signed route learned before cutover if it passes again.
+
+For any subsequent selection, assume sound trust anchors and issuance rules, an issuance record, a current database matching the repository view, honest signing discipline and the signing records in Theorem~\ref{thm:receive}. The selected route then satisfies \eqref{eq:safe}. Its exact packet occurred in the ingress history and passed admission at reception. It also passes under the current policy and database. The choice of ranking function is arbitrary within the admitted candidates.
+
+\subsection{What a probabilistic claim would require}
+For finitely many observations indexed by $i$, let $B_i$ denote an unsafe selection after cutover. Let $F_i$ denote a failure of database fidelity, signing discipline, coverage of honest keys or reconciliation of logged queries with canonical signing requests. Suppose that for every observation and key the corresponding marginal distribution is realized by a client in the specified ML-DSA signing experiment. Then
+\begin{equation}\label{eq:risk}
+ \Pr\!\left[\bigcup_i B_i\right]\le
+ \Pr\!\left[\bigcup_i F_i\right]+\sum_{i,k,j}\mathrm{Adv}_{i,k,j}.
+\end{equation}
+Outside the failure event an unsafe selection exposes a successful verification on an unqueried input. A union bound sums the success probabilities of the corresponding experiments over observations $i$, keys $k$ and bounded path positions $j$. The observations may be correlated. The experiment uses classical signing queries. We give neither a numerical estimate of these terms nor a reduction for a quantum signing oracle. An arbitrary classical-lane verifier in Theorem~\ref{thm:receive} does not remove the assumptions on the PQ lane or the RPKI.
+
+\subsection{Proof checking, finite checks and interoperability}
+We checked the 165 research modules in Lean 4.37.0 \cite{lean} with kernel replay. The audit covered 9,326 declarations. Of these, 4,579 were theorem declarations, including generated lemmas. Their only axiom dependencies were \code{propext}, \code{Classical.choice} and \code{Quot.sound}. The separate audit of five supplementary modules covered 283 declarations, including 201 theorem declarations, under the same restriction. We replayed these proofs as well. Independently of Section~\ref{sec:study}, enumeration checked 25,643 cases, comprising 4,096 prerequisite graphs, 512 graph and checkpoint pairs, 291 boundary cases and 20,744 size cases. All agreed with the implementation.
+
+We tested the VCVio implementations \cite{vcvio} against OpenSSL 4.1.0 on macOS arm64. We fixed a single PQ profile per run, bound its name in the context and used documentation identifier \code{0xFB} \cite{rfc8608}. For all three ML-DSA profiles, two-segment messages agreed in both directions. The inbound tests also covered a second ECDSA P-256 block.
+
+Across twelve SLH-DSA profiles, Lean verified 50 OpenSSL signatures. The 38 complete in-budget UPDATEs matched byte for byte. Twelve one-segment extensions exceeded the length limit, so the harness never serialized a truncated length. In reverse, OpenSSL accepted all twelve one-segment signatures produced by Lean and rejected all 48 trials changing the hash identifier, context, target AS or a signature bit. Comparisons between two PQ profiles use the length and planning models only.

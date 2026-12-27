@@ -1,56 +1,114 @@
-# 耐量子署名への段階移行で経路広告を維持できる条件
+# When Can BGPsec Migrate One Site at a Time?
 
-**BGPsecの部分導入と方式選択の形式検証**
+**耐量子署名への段階移行で経路広告を維持できる条件**　2026-12-28
 
-日本語の技術報告です。日英の要旨、TikZの図、形式証明と計算例、関連文献、再現手順を収録しています。
+| Edition | Read on GitHub | Print | Source and figures |
+|---|---|---|---|
+| English manuscript | [Full text](report-en.md) | [PDF](../output/pdf/pqc-network-proofs-en.pdf) | [LaTeX](english.tex) · [TikZ](en/figures/) |
+| 日本語技術報告 | [全文](report-ja.md) | [PDF](../output/pdf/pqc-network-proofs-ja.pdf) | [LaTeX](main.tex) · [TikZ](figures/) |
 
-[組版済みPDF](../output/pdf/pqc-network-proofs-ja.pdf) · [主原稿](main.tex) · [本文](sections/) · [TikZ図](figures/) · [文献](references.bib) · [補足証明](Checks.lean)
+[English review notes](review-en.md) · [査読観点の点検記録](review-ja.md) · [Data guide / データの読み方](data/README.md) · [References / 文献](references.bib)
 
-## 読みどころ
+These are two presentations of the same research. The English manuscript leads with BGPsec. The Japanese report gives a more detailed walkthrough of the examples. Both include the five other protocols. The cases are synthetic and the security statements have explicit trust and signing assumptions. Neither document has undergone external peer review.
 
-- **第2〜3節**　受理した経路の由来を保証できる条件と、実装・使用・必須化の割合が同じでも保護範囲が異なる理由を示します。
-- **第4〜5節**　片側だけの変更が許されない接続から依存グラフを作ります。図6では、8区間の広告で両署名の併記が難しくなる境界を示します。
-- **第6〜7節**　移行先を選び直す条件を、方式ごとの停止、系統の停止、複数の方式に影響する停止に分けます。図7と図8は、同じ3拠点の例です。
-- **第8〜9節**　DNSSEC、TLS 1.3、QUIC、IKEv2、SSHとの比較、Leanの証明検査、有限の照合、OpenSSLとの双方向試験を扱います。
+日英で節番号と説明の順序が異なります。英語論文ではBGPsecの結果を中心に据え、他の5プロトコルを付録にまとめました。日本語版では具体例の計算を詳しく追えます。どちらも外部査読前の原稿です。
 
-本稿の数値は指定した入力に関する境界と合成例です。実際のインターネットに必要な導入率の推定、署名方式自体の耐量子安全性の証明、特定製品の検証は範囲外です。
+## Find a result · 読みたい箇所を探す
 
-## 原稿のビルド
+| Question | English | 日本語 |
+|---|---|---|
+| Which routes have a provenance guarantee? | [Assumptions and theorem](report-en.md#sec-model) · [Quantum threat model](report-en.md#sec-evidence) | [受理の安全性](report-ja.md#sec-safety) |
+| Can three deployment rates predict coverage? | [Placement and outages](report-en.md#sec-placement) | [実装率・使用率・必須率](report-ja.md#sec-adoption) |
+| Which changes must be simultaneous? | [Components](report-en.md#sec-order) · [Byte budgets](report-en.md#sec-wire) | [最小同時切替数](report-ja.md#sec-schedule)・[署名長](report-ja.md#sec-capacity) |
+| Is a schedule possible by the deadline? | [Certificate](report-en.md#sec-windows) · [Four sites](report-en.md#sec-timed) | [時間帯と遅延](report-ja.md#sec-windows)・[4拠点の計算](report-ja.md#sec-timed) |
+| What changes at 65,535 bytes? | [Boundary](report-en.md#sec-bridge) · [Which senders need both blocks](report-en.md#sec-provision) | [1バイトの差](report-ja.md#sec-bridge)・[併記拠点の配置](report-ja.md#sec-provision) |
+| What if a family is unavailable? | [Profile selection](report-en.md#sec-case) | [方式の組合せ](report-ja.md#sec-case)・[系統をまたぐ停止](report-ja.md#sec-overlap) |
+| What transfers to other protocols? | [DNSSEC, TLS, QUIC, IKEv2 and SSH](report-en.md#sec-protocols) | [他の5プロトコルとの比較](report-ja.md#sec-protocols) |
 
-リポジトリのルートまたはソースZIPを展開したディレクトリで実行します。通常の組版にLeanやネットワーク接続は不要です。ZIP版は `paper/` と `examples/` を同じ階層に置いてください。
+<a name="try"></a>
 
-```sh
-make -C paper
-make -C paper check
-```
+## Try the examples · 例を試す
 
-- TeX Live 2025のLuaLaTeX、LuaTeX-ja、latexmk、Biber、BibLaTeX、TikZを使って組版しました。フォントには原ノ味、Libertinus、Inconsolataを使用します。TeX Liveのフル構成で確認しています。
-- `check` にはPython 3.9以降とPopplerの `pdftotext`、`pdffonts`、`pdfimages`、`pdfinfo` が必要です。文献、図、フォント、証明リンクを検査し、CSVと表の数値を照合します。リポジトリ全体がある場合はリンク先のLean宣言名と行番号も調べます。
-- PDFは `output/pdf/pqc-network-proofs-ja.pdf`、補助ファイルは `paper/build/` に出力します。`make -C paper archive` は検査後に `zip` コマンドで `output/pqc-network-proofs-tex.zip` を作ります。
-- 著者・所属は空欄です。[metadata.tex](metadata.tex) の `\AuthorName`、`\Affiliation`、`\AuthorDisclosure` は著者確認後に設定できます。原稿を改訂したら、参照する研究コードの版と付録のリンクも確認してください。
+**No installation needed.** [Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it, and open `paper/index.html` locally. Use the English button for the portal and the migration planner. The offline articles use browser-native MathML. Keep the `assets/` directory beside the articles. GitHub shows HTML source when opened from the file list.
 
-## 証明の再検査
+**インストール不要です。** [リポジトリ一式](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip)を展開して `paper/index.html` をブラウザーで開きます。Markdownの数式が読みにくければ [日本語HTML](read-ja.html) または [英語HTML](read-en.html) を手元で開けます。図を表示するため `assets/` も同じ場所に残してください。
 
-基礎となる研究コードを [39f25af3c2aa](https://github.com/quantumshiro/pqc-network-proofs/tree/39f25af3c2aaab86f2883d990d6c40246568d181) に固定しました。補足証明は原稿に付属します。ZIP版から再検査する場合は、この版のリポジトリのルートに `paper/` を置きます。Lean 4.37.0と依存ライブラリを用意する手順は [再現ガイド](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/docs/reproduction.md) にあります。
+[Download the planner alone / 計画画面だけを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/explorer.html) · [Source](explorer.html)
+
+| Example · 例 | Change one input · 一つだけ変えてみる | Expected result · 結果 |
+|---|---|---|
+| Three senders · 3送信者が集中 | Increase `k` from 2 to 3. | The earliest final index falls from 3 to 2. 最終時刻が3から2へ。 |
+| Paired blocks · 3拠点で併記 | Select partial visibility, then change extra bytes from 1,657 to 1,656. | All mixed states become admissible. 1バイト減ると部分反映も可能。 |
+| Sender first · 送信側を先行 | Increase `D` from 2 to 3 while `H=4`. | The earliest indices become 0, 3, 6. 期限に2刻み不足。 |
+| Two cycles · 2つの閉路 | Move permission to pair from A to B alone. | A and C still conflict. 同じ1拠点でも可否が変わる。 |
+| Two cycles · 2つの閉路 | Apply the minimum set for one possible loss. | A, B and C suffice with replanning. 台数しか分からなければ4拠点必要。 |
+
+The matrix sends from rows to columns. A site switching at index `i` uses the new rule from tick `i+1`. Even isolated sites must switch. The results count delivery of the specified independent advertisements. A pre-cutover receiver can still accept classical-only evidence. The provisioning panel changes the order after a loss. A downloaded JSON contains one concrete schedule for the currently selected senders.
+
+行が送信側、列が受信側です。時刻0から数え、切替の次の時点で新設定を使います。併記を許可した送信拠点が新旧両署名を実際に送れるのは、上限に収まる場合です。実装・使用・必須の3率は [導入率の画面](../docs/adoption-lab.html) で別に調べられます。併記拠点の割合からPQCの安全性は判定できません。
+
+<a name="verify"></a>
+
+## Check a saved schedule · 保存した切替計画を検査する
+
+Run from the repository root. For a new checkout first obtain the pinned dependencies with Elan, Git and Lake. See the [environment guide](../docs/reproduction.md). The example has three senders and one receiver. The file format and exit statuses are documented in the [data guide](data/README.md#plan).
 
 ```sh
 lake exe cache get
-make -C paper proof
+make -C paper verify
+make -C paper verify FILE="$HOME/Downloads/bgpsec-plan.json"
 ```
 
-| 補足証明の宣言 | 対応する記述 |
-|---|---|
-| `Paper.atomic`、`Paper.partialVisibility` | 系4。両方のハッシュ関数と任意の正の接続数で、追加属性長と切替予算の必要十分条件を示します。 |
-| `Paper.Survivors.coordinated` | 定理7。停止後の各候補集合と交わる最小の共通集合を事前に用意できる条件を示します。 |
-| `Paper.Survivors.arbitrary` | 定理7。配置が未知なら、どの停止後も未対応の組の総数より多く候補が残ることが必要十分です。 |
-| `Paper.Survivors.exampleCoordinated`、`Paper.Survivors.exampleArbitrary` | 図8。3拠点、15方式、8通りの停止に対する最低対応数をそれぞれ3と15と証明します。 |
+`make -C paper verify` checks [the included example](data/star.json) by default. Use the last command with your downloaded file. Relative paths start from `paper/`. The Lean checker evaluates the submitted indices. For up to four sites it also rules out an earlier finish by searching bounded ranks independently of the browser. For larger site sets it returns `optimal: null`. The checker says nothing about the software that supplied the file or the readiness of a live router.
 
-付録の一覧は基礎となる研究コードの定理にリンクします。全モジュールの検査とOpenSSLによる実行試験は別に実行できます。これらの試験には、対象方式と署名コンテキストに対応するOpenSSLが必要です。
+実行場所はリポジトリのルートです。初回は依存の取得とビルドに時間がかかります。2行目は同梱例、3行目は保存した日程の検査です。`accepted` は保存した時刻の可否です。成立する日程なら、4拠点までは最終切替をさらに早められないかも調べます。`optimal` が `true` なら最短、`false` なら短縮可能、`null` なら最短性は未判定です。
+
+<a name="reproduce"></a>
+
+## Reproduce · 再現する
+
+Use the **current full checkout** for the supplementary files. The manuscript's source links pin the [research core](https://github.com/quantumshiro/pqc-network-proofs/tree/39f25af3c2aaab86f2883d990d6c40246568d181). The five proof supplements and graph studies accompany this edition. They are absent from that older core revision.
+
+研究本体の参照先は固定版です。論文で加えた補足証明を再検査する場合は、この原稿が入った版のリポジトリ全体を使ってください。
+
+| Command from the repository root | Scope · 対象 |
+|---|---|
+| `make -C paper` | Build both PDFs. `en` or `ja` builds one edition. PDFのみならLean不要。 |
+| `make -C paper check` | Recompute the three CSVs in Python. Check the figures, Markdown, labels, citations, fonts, links and tables against the PDFs and data. |
+| `make -C paper proof` | Build the research core, audit all five supplementary modules and replay them with `leanchecker`. |
+| `make -C paper reproduce` | Run `proof` and cross-check the exhaustive studies and JSON checker against independent cases. |
+| `python3 scripts/check.py --interop` | Audit and replay the 165 research modules. Run the core tests and OpenSSL interoperability tests. |
+| `python3 scripts/emit_slh.py --native --all` | Produce SLH-DSA test signatures in Lean and verify them with OpenSSL. |
+| `python3 paper/scripts/check_github.py` | Optional after publication. Use GitHub CLI to compare the two local Markdown files with the published sources and check the rendered formulas, anchors, figures and tables. Reads only. |
+| `make -C paper archive` | Check the manuscript and produce reading and source ZIPs under `output/`. |
+
+**Build tools.** Python 3.9 or later, GNU Make, TeX Live 2025 with LuaLaTeX, LuaTeX-ja, Biber, latexmk and the Libertinus, Harano Aji and Inconsolata fonts. Poppler supplies `pdfinfo`, `pdftotext`, `pdffonts`, `pdfimages` and `pdftocairo`. The Lean checks use the pinned `lean-toolchain` and `lake-manifest.json`. Interoperability checks need OpenSSL with the relevant signature profiles. See [tested versions](report-en.md#sec-evidence).
+
+**Dependencies for editing the web editions.** The checked-in HTML is readable offline. Updating it requires Node.js and the pinned packages. The optional browser checks use Chrome or the executable specified in `CHROME_BIN`. Run these after editing the sources.
 
 ```sh
-python3 scripts/check.py --interop
-python3 scripts/emit_slh.py --native --all
-lake env lean --run Tools/Waves.lean --compare examples/algorithms.json
+make -C paper figures
+make -C paper markdown
+npm ci --prefix paper --ignore-scripts
+npm --prefix paper run readers
+npm --prefix paper run check
+make -C paper browser
+make -C paper check
 ```
 
-SLH-DSAの逆方向試験では公開の試験入力を使います。実験用の方式番号は文書用で、実ネットワークへの広告や方式交渉は行いません。
+公開後は `python3 paper/scripts/check_github.py` でGitHub上の数式と手元の原稿を比較できます。既定では公開リポジトリの `main` を読み取り、`--ref` で別のコミットを指定できます。ローカルのファイルは送信しません。
+
+原稿の編集元は [英語本文](en/sections/) と [日本語本文](sections/) です。図を変更したらTikZからMarkdown用の画像を再生成します。Markdownは本文、組版時のラベルと文献順から生成し、HTMLはMarkdownから生成します。生成先の直接編集は次回更新で上書きされます。著者名・所属・開示事項は [metadata.tex](metadata.tex) にまとめました。
+
+## Proof map · 証明の入口
+
+| File | Where to start |
+|---|---|
+| [Checks.lean](Checks.lean) | `atomic`, `partialVisibility`, `coordinated`, `arbitrary`. Length boundaries and failure scenarios. |
+| [Policy.lean](Policy.lean) | `delivery_eq`, `eight_iff`, `eight_blocked`. Sender-first admission and the last old message. |
+| [Windows.lean](Windows.lean) | `certificate_iff`, `order_iff`, `schedule_iff`, `optimal_iff`. Order search, feasibility of the supplied indices and earliest completion. |
+| [Bridge.lean](Bridge.lean) | `bridge_eq`, `preserves`, `bridge_iff`. Combining two cutover rules and the piecewise deadline. |
+| [Provision.lean](Provision.lean) | `placement_iff`, `outage_iff`, `arbitrary_iff`, `fixed_iff` and `check_iff`. Targeted, arbitrary and fixed-order guarantees. |
+| [Audit.lean](Audit.lean) | Declaration-level axiom audit. The [JSON reader](CheckPlan.lean) and test harnesses remain outside this proof count. |
+
+[Source-line links for the core results](report-en.md#tab-proofs) · [本体の定理と本文の対応](report-ja.md#tab-proofs)

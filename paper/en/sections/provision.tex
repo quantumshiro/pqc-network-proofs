@@ -1,0 +1,41 @@
+\clearpage
+\section{Which senders need both blocks?}\label{sec:provision}
+Suppose each single block fits. All sites can process PQ evidence and accept either check before cutover. Let $B$ be the senders able to supply a working pair on every outgoing feed. Other senders use only their current block. We count this extra capability separately from PQ installation. Assume no self feeds, partial visibility, $k\ge1$, bounded delays and no calendar constraints.
+
+\begin{result}[Placement of paired senders]\label{thm:provision}
+Allow up to $z$ senders to lose pairing before the schedule is chosen. A plan exists after every such loss iff every directed cycle $C$ contains more than $z$ members of $B$. If only $\card B\ge b$ is known on $m$ sites, with $0\le b\le m$, the guarantee for all placements is equivalent to
+\begin{equation}\label{eq:shortest}
+ m-\max(b-z,0)<\card C \qquad\text{for every directed cycle }C.
+\end{equation}
+If the times must be fixed before the loss and $z\ge1$, the original graph must be acyclic, and that suffices.
+\end{result}
+\begin{argument}
+Each unpaired sender must precede its receivers. A residual cycle makes this impossible. Otherwise take a topological order and space successive changes by more than the largest delay. Every cycle must therefore keep a paired sender. For arbitrary placements the complement of the surviving set can cover a cycle exactly when its size reaches the cycle length. A fixed plan must respect every feed, since any particular sender may lose pairing.
+\end{argument}
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/provision}
+\caption{An arrow in each direction joins A to B and A to C. Filled circles supply pairs. D is isolated. In the last panel an order can be chosen after any one loss, although no single order works for every loss.}\label{fig:provision}
+\end{figure}
+
+In \figref{fig:provision}, choosing A suffices with no loss. A count alone must reach three. After one possible loss, the two thresholds rise to three and four. If A loses pairing, A must precede B. If B loses pairing, the order reverses.
+
+At $z=0$ the minimum is the directed feedback vertex set number \cite{dfvs}. Lean uses nonempty sets in which every member has a feed to another member. Each such set contains a cycle by finiteness, and the vertices of every cycle form such a set. The proof repeatedly removes a site with no remaining outgoing precedence and schedules it last.
+
+\begin{table}[htbp]
+\caption{Number of four-site graphs by minimum number of paired senders, with all pairs fitting. Targeted placement chooses the identities. Arbitrary placement guarantees the result from the count alone.}\label{tab:provision}
+\centering\small
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Placement and losses & 0 sites & 1 & 2 & 3 & 4\\
+\midrule
+Targeted, $z=0$ & 543 & 2,632 & 920 & 1 & 0\\
+Arbitrary, $z=0$ & 543 & 6 & 180 & 3,367 & 0\\
+Targeted, $z=1$ & 543 & 0 & 1,440 & 1,284 & 829\\
+Arbitrary, $z=1$ & 543 & 0 & 6 & 180 & 3,367\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+We enumerated 24 serial orders for each surviving set. The results matched the Lean test on all $4{,}096\times16\times2=131{,}072$ graph, placement and loss-budget combinations. Targeting reduced the required count on 3,546 graphs at $z=0$ and 2,718 at $z=1$.

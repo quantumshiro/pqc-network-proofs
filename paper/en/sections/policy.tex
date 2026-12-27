@@ -1,0 +1,39 @@
+\clearpage
+\section{Two cutover policies with identical endpoint sizes}\label{sec:policy}
+Consider $n+1$ sites on a directed line with $n\ge1$ feeds. Each feed carries a separate eight-segment advertisement. The sites are policy endpoints. They need not be the eight signers on any path. All receivers support extended messages, every classical signature occupies 72 bytes and the target is either hash variant of SLH-DSA-128s. The old, new and paired advertisements occupy $852+e$, $63{,}124+e$ and $63{,}879+e$ bytes, respectively.
+
+\subsection{Paired blocks across a mismatch}
+The old receiver requires classical evidence and the new one requires PQ evidence. A complete dual message, allowed and verifiable under both rules, can bridge a mismatch in either direction. If no bridge is available, the sender emits the single block for its local state. Thus $P_{10}=P_{01}$, and both cells pass precisely when the dual message fits under the stated readiness assumptions.
+
+\begin{corollary}[Paired policy]\label{thm:phase}
+For a per-batch limit $k$, the two static feasibility conditions are
+\begin{equation}\label{eq:phase}
+\begin{aligned}
+ \text{Atomic:}\quad & e\le2{,}411\quad\land\quad
+          k\ge\begin{cases}1 & (e\le1{,}656),\\ n+1 &(e>1{,}656),\end{cases}\\
+ \text{Partial:}\quad & e\le1{,}656\quad\land\quad k\ge1.
+\end{aligned}
+\end{equation}
+\end{corollary}
+\begin{argument}
+Subtract the single and paired fixed costs from 65,535. Where only the single messages fit, every link induces both prerequisites, so all sites share an SCC. Apply Theorem~\ref{thm:scc}. Any positive allowed delay on a blocked link then defeats uninterrupted delivery by \eqref{eq:delay}.
+\end{argument}
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/capacity}
+\caption{Paired policy for three sites. Solid markers include the boundary. For the 755 integer overheads from 1,657 to 2,411, both endpoints fit but sequential migration fails. At $e=2{,}000$, removing 344 bytes restores overlap.}\label{fig:phase}
+\end{figure}
+
+\subsection{A receiver that can accept the new block early}
+As a controlled alternative, the sender always emits its own single block. The receiver accepts either complete check before switching and requires the PQ check afterwards. With feasible endpoints, $(P_{10},P_{01})=(1,0)$. The receiver still accepts classical-only evidence until its own cutover.
+
+\begin{result}[Earliest final switch index]\label{thm:deadline}
+Require partial visibility and acceptance of every send at delays $0,\ldots,D$ under this policy. A plan with batch limit $k$ and last switch index at most $H$ exists iff
+\begin{equation}\label{eq:deadline}
+ e\le2{,}411\quad\land\quad k\ge1\quad\land\quad n\max(1,D)\le H.
+\end{equation}
+\end{result}
+\begin{argument}
+Each receiver must follow its sender by at least one index under partial visibility and by at least $D$ to drain old messages. Starting at index zero, $\tau_i=i\max(1,D)$ attains both bounds. The last site starts using its new policy on the next tick.
+\end{argument}

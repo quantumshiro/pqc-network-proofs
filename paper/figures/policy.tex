@@ -1,0 +1,25 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \i/\ttl in {0/{混在時に併記を要求},1/{送信側が先なら新方式だけで可},2/{同じ方針でも閉路がある場合}}{
+    \begin{scope}[shift={({5.18*\i},0)}]
+      \node[font=\figfont\bfseries] at (2,2.05) {\ttl};
+      \foreach \u/\x in {A/.42,B/2,C/3.58} \node[vertex] (\u) at (\x,1.2) {\u};
+      \foreach \x/\y in {B/A,C/B}{
+        \ifnum\i=0
+          \draw[dep] (\x) to[bend left=17] (\y);
+          \draw[dep] (\y) to[bend left=17] (\x);
+        \else
+          \draw[dep] (\x) -- (\y);
+        \fi
+      }
+      \ifnum\i=2
+        \draw[dep] (A.south) to[out=-40,in=-140,looseness=.85] (C.south);
+      \fi
+      \ifnum\i=1
+        \node[font=\figfont,text=Deep] at (2,-.22) {順に $A,\ B,\ C$};
+      \else
+        \node[font=\figfont,text=Accent] at (2,-.22) {3拠点一括};
+      \fi
+    \end{scope}
+  }
+  \foreach \x in {4.59,9.77} \draw[Rule] (\x,-.54)--(\x,2.26);
+\end{tikzpicture}

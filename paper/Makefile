@@ -1,27 +1,89 @@
 SHELL := /bin/sh
-JOB := pqc-network-proofs-ja
+NAME := pqc-network-proofs
 DEST ?= ../output/pdf
 LATEXMK ?= latexmk
+TEXFLAGS := -lualatex -file-line-error -interaction=nonstopmode -halt-on-error -outdir=build
+LEAN := lake env lean -DwarningAsError=true
+FILE ?= data/star.json
+export FILE
+# Midnight on the manuscript date, Japan Standard Time.
+export SOURCE_DATE_EPOCH ?= 1798383600
+export FORCE_SOURCE_DATE := 1
+.PHONY: all ja en check figures markdown proof reproduce verify archive clean dependencies browser readers
+# Relative paths work even if the containing folder includes spaces.
+PROOFENV = LEAN_PATH="$(CURDIR)/build$${LEAN_PATH:+:$$LEAN_PATH}"
+CORE_INPUTS := $(wildcard ../NetworkPQC.lean ../lean-toolchain ../lake-manifest.json)
+ifneq ($(wildcard ../NetworkPQC),)
+CORE_INPUTS += $(shell find ../NetworkPQC -type f -name '*.lean')
+endif
 
-.PHONY: all check proof archive clean
-all:
+all: ja en
+
+ja:
 	@mkdir -p build "$(DEST)"
-	$(LATEXMK) -lualatex -file-line-error -interaction=nonstopmode -halt-on-error -outdir=build -jobname=$(JOB) main.tex
-	cp build/$(JOB).pdf "$(DEST)/$(JOB).pdf"
+	$(LATEXMK) $(TEXFLAGS) -jobname=$(NAME)-ja main.tex
+	cp build/$(NAME)-ja.pdf "$(DEST)/$(NAME)-ja.pdf"
+
+en:
+	@mkdir -p build "$(DEST)"
+	$(LATEXMK) $(TEXFLAGS) -jobname=$(NAME)-en english.tex
+	cp build/$(NAME)-en.pdf "$(DEST)/$(NAME)-en.pdf"
+
+# Reading the tracked Markdown requires neither TeX nor Lean.
+figures:
+	python3 scripts/figures.py --write
+
+markdown: all
+	python3 scripts/markdown.py --write
+
+readers: markdown
+	node scripts/readers.cjs --write
 
 check: all
+	python3 scripts/figures.py
+	python3 scripts/markdown.py
+	python3 scripts/policy_study.py
+	python3 scripts/windows_study.py
+	python3 scripts/provision_study.py
 	python3 check.py
+	python3 scripts/check_links.py
 
-proof:
-	cd .. && lake build NetworkPQC && lake env lean -DwarningAsError=true paper/Checks.lean
+# Ordinary verification only needs the modules imported by the saved-plan
+# checker. The full audit and both replays run separately under reproduce.
+dependencies:
+	@mkdir -p build
+	cd .. && lake build NetworkPQC
+
+build/Bridge.olean: build/Policy.olean build/Windows.olean
+build/Provision.olean: build/Bridge.olean
+
+build/%.olean: %.lean $(CORE_INPUTS) | dependencies
+	cd .. && $(PROOFENV) $(LEAN) --root=paper -o paper/$@ paper/$<
+
+proof: build/Checks.olean build/Provision.olean
+	cd .. && $(PROOFENV) $(LEAN) paper/Audit.lean
+	cd .. && $(PROOFENV) lake env leanchecker --verbose Checks Policy Windows Bridge Provision
+
+# FILE may be absolute or relative to the paper directory.
+verify: build/Bridge.olean
+	@case "$$FILE" in /*) plan="$$FILE" ;; *) plan="$$PWD/$$FILE" ;; esac; \
+	cd .. && $(PROOFENV) $(LEAN) --run paper/CheckPlan.lean "$$plan"
+
+browser: build/Bridge.olean
+	node scripts/readers.cjs
+	node scripts/check_reader.cjs
+	node scripts/check_explorer.cjs
+
+reproduce: proof
+	python3 scripts/policy_study.py --lean
+	python3 scripts/windows_study.py --lean --compiled
+	python3 scripts/provision_study.py --lean
+	python3 scripts/check_plans.py
 
 archive: check
-	mkdir -p ../output
-	cd .. && zip -q -X -FS output/pqc-network-proofs-tex.zip \
-		paper/README.md paper/Makefile paper/Checks.lean paper/check.py \
-		paper/*.tex paper/*.bib paper/figures/*.tex paper/sections/*.tex \
-		examples/algorithms.json examples/algorithm-results.csv \
-		examples/ikev2-results.csv examples/ssh-results.csv
+	python3 scripts/package.py
 
 clean:
-	$(LATEXMK) -C -outdir=build -jobname=$(JOB) main.tex
+	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-ja main.tex
+	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-en english.tex
+	rm -f build/Checks.olean build/Windows.olean build/Policy.olean build/Bridge.olean build/Provision.olean build/figures-en.* build/figures-ja.*

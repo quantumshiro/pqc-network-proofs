@@ -1,0 +1,29 @@
+% !TeX program = lualatex
+% Run "make -C paper en" at the repository root.
+\documentclass[11pt,a4paper,oneside]{article}
+\input{en/preamble}
+\input{metadata}
+\hypersetup{pdftitle={\arttitle\space\artsubtitle},pdfsubject={Network security and formal methods}}
+\addbibresource{references.bib}
+\begin{document}
+\input{en/sections/opening}
+\input{en/sections/model}
+\input{en/sections/placement}
+\input{en/sections/order}
+\input{en/sections/wire}
+\input{en/sections/policy}
+\input{en/sections/windows}
+\input{en/sections/study}
+\input{en/sections/timed}
+\input{en/sections/bridge}
+\input{en/sections/provision}
+\input{en/sections/survivors}
+\input{en/sections/case}
+\input{en/sections/evidence}
+\input{en/sections/discussion}
+\appendix
+\input{en/sections/protocols}
+\input{en/sections/artifact}
+\clearpage
+\printbibliography[title={References}]
+\end{document}

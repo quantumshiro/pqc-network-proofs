@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>BGPsecの切替計画 · PQC Network Proofs</title>
+<style>
+:root{--ink:#163348;--muted:#475f70;--line:#d3dfdf;--green:#00685c;--soft:#e3f3ef;--amber:#963b10;--alert:#fff0e5;--bg:#f5f8f8;--white:#fff;--radius:14px}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",Arial,sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;line-height:1.35}
+button,select,label:has(input[type=radio]){cursor:pointer}
+button,select,input[type=number]{border:1px solid #adc1c4;background:white;border-radius:8px;padding:.62rem .74rem;min-height:42px}
+input[type=number],select{width:100%;min-width:0}
+input[type=number]:invalid{background:var(--alert);border-color:var(--amber)}
+button{font-weight:600;min-height:40px}
+button:hover:not(:disabled){border-color:var(--green);color:var(--green);background:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #2871be;outline-offset:3px}
+button:disabled{opacity:.46;cursor:not-allowed}
+button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+button.primary:not(:disabled):hover{color:white;background:#084f47}
+button.active,button[aria-pressed=true]{background:#deeee9;color:#075c52;border-color:#318278}
+a{color:var(--green);text-underline-offset:.18em}
+small,.help,.hint{color:var(--muted);font-size:.84rem}
+p,h1,h2,h3{margin:0}
+h1{font-size:clamp(1.63rem,3.05vw,2.28rem);letter-spacing:-.035em;line-height:1.27;margin-bottom:.3rem}
+h2{font-size:1.1rem;line-height:1.35}
+h3{font-size:.94rem}
+p+p{margin-top:.55rem}
+header{background:var(--ink);color:white}
+.shell{max-width:1210px;padding:0 24px;margin:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wrap{flex-wrap:wrap}
+header .shell{min-height:62px}
+.brand{display:flex;align-items:center;gap:.6rem;letter-spacing:.015em;font-size:1rem;font-weight:650}
+.lang{display:flex;border:1px solid #8da8ae;border-radius:8px;overflow:hidden;flex-shrink:0}
+.lang button,.lang button:hover:not(:disabled){padding:.29rem .65rem;font-size:.82rem;border:none;border-radius:0;min-height:32px;color:#ecf2f4;background:transparent}
+.lang button[aria-pressed=true],.lang button:hover:not(:disabled){background:white;color:var(--ink)}
+.lang button:focus-visible{outline-offset:-4px}
+.intro{padding:24px 0 18px}
+.intro p{font-size:.95rem;color:var(--muted)}
+.presets{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:18px}
+.presets button,.presets span{font-size:.84rem}
+.presets span{margin-right:4px;font-weight:700}
+.presets button{padding:.44rem .75rem;min-height:35px}
+.layout{display:grid;grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);gap:18px;align-items:start}
+.stack{display:grid;gap:16px;min-width:0}
+.box{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:19px 21px;min-width:0}
+.box h2+*,.sub{margin-top:11px}
+.no{display:inline-grid;place-items:center;margin-right:.55rem;font-size:.77rem;border-radius:50%;width:1.55rem;height:1.55rem;color:white;background:var(--ink);vertical-align:.12em}
+.field{display:grid;font-size:.84rem;font-weight:600;gap:4px;min-width:0}
+.field > select,.field > input{font-size:.925rem;font-weight:450}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 14px}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.full{grid-column:1 / -1}
+.select-slim{width:auto;min-height:32px;padding:.3rem 1.6rem .3rem .55rem;font-size:.88rem}
+.details{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+summary{cursor:pointer;color:var(--green);font-size:.91rem;font-weight:650}
+summary:hover{text-decoration:underline}
+.matrix-zone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}
+#diagram{width:100%;max-height:202px;display:block}
+#diagram text{font-size:15px;fill:var(--ink);font-weight:650;text-anchor:middle;dominant-baseline:central}
+.matrix{margin:auto;border-collapse:separate;border-spacing:4px;width:auto;text-align:center;line-height:1.12}
+.matrix td,.matrix th{padding:0;text-align:center;border:none;line-height:1}
+.matrix th{min-width:22px;font-weight:600;background:transparent;color:var(--muted);font-size:.8rem;padding:3px}
+.matrix button{display:grid;width:36px;min-height:34px;place-items:center;padding:0;font-size:1.12rem;color:#738791;border-color:#c6d6d8;background:#f6f9f9;border-radius:7px}
+.matrix button[aria-pressed=true]{color:white;background:var(--green)}
+.matrix button[aria-pressed=true]:hover:not(:disabled){background:#06463e;color:white}
+.matrix .self{color:#84999e}
+.ghost{font-size:.78rem;min-height:30px;padding:.3rem .6rem;border:1px solid var(--line);border-radius:7px}
+.subtle{font-size:.87rem;color:var(--muted)}
+.m-actions{margin-top:6px}
+.output{border-top:4px solid var(--green);padding-top:16px}
+.output.blocked{border-top-color:var(--amber)}
+.flag{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--green);border-radius:30px;padding:4px 11px;font-size:.8rem;font-weight:700;line-height:1.5}
+.blocked .flag{color:var(--amber);background:var(--alert)}
+.big{font-size:1.7rem;font-weight:730;letter-spacing:-.03em;line-height:1.34;margin-top:14px;overflow-wrap:anywhere}
+.big em{font-style:normal;color:var(--green)}
+.blocked .big em,.bad{color:var(--amber)}
+#reason{margin-top:.5rem;font-size:.92rem}
+.timeline{display:flex;align-items:stretch;gap:8px;margin-top:14px}
+.tick{padding:8px;flex:1;text-align:center;position:relative;min-width:0;color:var(--ink);background:#f0f5f6;border-radius:9px}
+.tick:last-child{background:var(--soft);color:var(--green)}
+.tick b{display:block;font-size:1.07rem;margin-top:5px}
+.tick small{font-size:.76rem;font-weight:650;display:block}
+#caution{border-left:3px solid #a8bebe;margin-top:14px;color:var(--muted);font-size:.84rem;padding-left:10px}
+#allCaps{display:grid;grid-template-columns:repeat(var(--sites,4),minmax(0,1fr));gap:5px;margin-top:9px}
+#allCaps button{border:1px solid var(--line);border-radius:8px;padding:8px 3px;line-height:1.35}
+#allCaps button[aria-pressed=true]{border-color:var(--green)}
+#allCaps strong{display:block;font-size:1.02rem;line-height:1.5}
+#allCaps small{font-weight:500;font-size:.79rem}
+#allCaps button small{display:block}
+.sizes{display:grid;gap:11px}
+.bar{background:#e7eff0;width:100%;height:7px;border-radius:4px;overflow:hidden}
+.bar > div{background:var(--green);height:100%;border-radius:4px}
+.bar .excess{background:var(--amber)}
+.sizes .row{font-size:.89rem;margin-bottom:4px}
+.sizes strong{white-space:nowrap;font-size:.9rem}
+.gap{display:block;font-size:.8rem;color:var(--muted)}
+.gap.bad{color:var(--amber)}
+.values{border-collapse:collapse;width:100%;margin:7px 0;font-size:.83rem;text-align:left}
+.values th,.values td{padding:.36rem .44rem;border-bottom:1px solid var(--line)}
+.values thead th{color:var(--muted);background:#f1f6f6;font-weight:600}
+.values tbody tr:last-child td,.values tbody tr:last-child th{border-bottom:0}
+.values input{max-width:125px;min-height:34px;font-size:.88rem;padding:.38rem .46rem}
+.pair-buttons{display:flex;gap:7px;margin:.6rem 0}
+.pair-buttons button{min-width:0;flex:1;padding:.5rem .2rem}
+.pair-buttons button[aria-pressed=true]{color:#fff;background:var(--green);border-color:var(--green)}
+.pair-buttons button[aria-pressed=true]:hover{background:#004a41}
+.planChoice{font-size:.87rem;padding:.3rem .6rem;min-height:34px}
+#coverageBox .values td,#coverageBox .values th{vertical-align:middle;text-align:center}
+#coverageBox .values td:first-child,#coverageBox .values th:first-child{text-align:left}
+#diagram .paired circle{fill:var(--green)}
+#diagram .paired text{fill:white}
+#diagram .paired .rim{stroke:white;stroke-width:1;fill:none}
+#diagram .paired .rim,#diagram .neutral .rim{pointer-events:none}
+#diagram .neutral .rim{display:none}
+#placementResult{font-weight:650;margin-top:.8rem}
+.export{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.jump{position:fixed;bottom:0;left:0;right:0;background:var(--ink);color:#fff;border-radius:0;display:flex;justify-content:space-between;text-decoration:none;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));font-size:.88rem;align-items:center;z-index:5;box-shadow:0 -2px 10px #16334818}
+.jump:focus-visible{outline-offset:-5px}
+.jump span{font-weight:450;color:#d5e7ee}
+.export button{padding:.5rem .72rem;font-size:.87rem;flex:1;white-space:nowrap}
+.note{font-size:.9rem;padding:1rem 0}
+.note p{max-width:86ch}
+code{font: .82rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.code{padding:11px 13px;background:#eef3f4;border-radius:8px;margin-top:.5rem;white-space:pre-wrap}
+footer{margin:18px 0 34px;border-top:1px solid var(--line);padding-top:13px;font-size:.82rem;color:var(--muted)}
+noscript{padding:3rem}
+[hidden]{display:none!important}
+@media(max-width:1000px){
+.shell{padding:0 16px}.layout{gap:13px}.box{padding:16px}
+.matrix-zone{gap:3px}.matrix button{width:32px;min-height:32px}
+}
+@media(max-width:820px){
+.shell{max-width:675px}.layout{display:flex;flex-direction:column}.stack{display:contents}.box{width:100%}footer{padding-bottom:49px}
+#resultBox{order:0}#network{order:1}#policyBox{order:2}#sizesBox{order:3}#windowsBox{order:4}#capacityBox{order:5}#guide{order:7}#coverageBox{order:6}
+.intro{padding:19px 0 15px}
+}
+@media(max-width:510px){
+body{font-size:14px}.shell{padding:0 12px}.brand{font-size:.84rem}.brand svg{width:27px}.lang button{padding:.35rem .5rem}
+header .shell{min-height:53px}.intro p{font-size:.87rem}.box{padding:14px}.controls{gap:11px 9px}
+.three{grid-template-columns:repeat(2,minmax(0,1fr))}.third{grid-column:1/-1}
+.matrix-zone{grid-template-columns:minmax(0,1fr) auto}.matrix button{min-height:34px;width:32px}
+.matrix{border-spacing:3px}.matrix th{min-width:16px}#diagram{min-height:92px}
+.presets span{width:100%}.presets{gap:6px}.presets button{font-size:.8rem}
+.big{font-size:1.42rem}.tick{padding:8px 2px}.tick b{font-size:.96rem}.tick small{font-size:.73rem}
+.values{font-size:.77rem}.values th,.values td{padding:.34rem .26rem}.hint,.help{font-size:.8rem}
+}
+@media(max-width:365px){.matrix-zone{grid-template-columns:1fr}.matrix button{width:40px}#diagram{max-height:150px}.export button{white-space:normal}}
+@media(min-width:821px){.jump{display:none}}
+@media print{.jump{display:none}.shell{max-width:none;padding:0}.presets,.lang,.export,.ghost,footer{display:none}.layout{display:grid;grid-template-columns:1fr 1fr}.box{border:1px solid #a9b7bc;break-inside:avoid}.stack{display:grid}header{color:var(--ink);background:white}body{font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="shell row">
+  <div class="brand"><svg aria-hidden="true" width="32" height="30" viewBox="0 0 34 30"><g fill="none" stroke="#9ddad1" stroke-width="1.75"><path d="M4 5L4 25L28 15ZM4 15H28"/></g><g fill="white"><circle cx="4" cy="5" r="3"/><circle cx="4" cy="15" r="3"/><circle cx="4" cy="25" r="3"/><circle cx="28" cy="15" r="4" fill="#84dfcf"/></g></svg>PQC Network Proofs</div>
+  <div class="lang" role="group" aria-label="Language"><button id="ja" lang="ja" aria-pressed="true">日本語</button><button id="en" lang="en" aria-pressed="false">English</button></div>
+ </div>
+</header>
+<noscript>この検討画面にはJavaScriptが必要です。日本語の本文は report-ja.md で読めます。 Enable JavaScript for the explorer or read report-en.md.</noscript>
+<main class="shell">
+ <div class="intro row wrap">
+  <div><h1 data-en="When can every site switch?">全拠点をいつ切り替えられるか</h1>
+   <p data-en="Explore the BGPsec examples. Change a feed, a signature profile or a deadline to recompute the earliest plan.">BGPsecの合成例です。接続・署名方式・期限を変えると、最短の計画を再計算します。</p>
+  </div>
+ </div>
+ <div class="presets" role="group" aria-label="Examples">
+  <span data-en="Examples">例を選ぶ</span>
+  <button data-preset="star" data-en="Three senders">3送信者が集中</button>
+  <button data-preset="overlap" data-en="Paired blocks">3拠点で併記</button>
+  <button data-preset="line" data-en="Sender first">送信側を先行</button>
+  <button data-preset="cycle" data-en="Directed cycle">閉路あり</button>
+  <button data-preset="provision" data-en="Two cycles">2つの閉路</button>
+  <button data-preset="ml" data-en="Switch to ML-DSA">ML-DSAへ変更</button>
+ </div>
+ <div class="layout">
+  <div class="stack">
+   <section class="box" id="network">
+    <div class="row"><h2><span class="no">1</span><span data-en="Feeds">広告する接続</span></h2>
+     <select id="n" class="select-slim" aria-label="Number of sites">
+      <option value="3" data-en="3 sites">3拠点</option><option value="4" selected data-en="4 sites">4拠点</option>
+     </select>
+    </div>
+    <div class="matrix-zone">
+      <svg id="diagram" viewBox="0 0 232 194" role="img" aria-label="Feeds"></svg>
+      <table class="matrix" id="adj" aria-label="Sender rows and receiver columns"></table>
+    </div>
+    <div class="row m-actions"><p class="hint" data-en="Select a cell. Rows send to columns.">行から列へ送ります。マスを押して変更できます。</p><button class="ghost" id="empty" data-en="Clear">全解除</button></div>
+    <details class="details">
+     <summary data-en="Set delays per feed">接続ごとに遅延を指定</summary>
+     <p class="help" data-en="Blank cells use the common delay below. Delays can range from zero to this upper bound.">空欄は下の共通値を使います。遅延は0から指定上限までのすべての整数を取り得ます。</p>
+     <div id="delays"></div>
+    </details>
+   </section>
+   <section class="box" id="policyBox">
+    <h2><span class="no">2</span><span data-en="Messages and admission">広告長と受信方針</span></h2>
+    <div class="controls">
+     <label class="field full"><span data-en="Target signature profile">移行先の署名方式</span><select id="profile"></select></label>
+     <label class="field"><span data-en="Signed segments">署名区間数</span><input type="number" inputmode="numeric" required id="hops" min="1" max="65535" value="8"></label>
+     <label class="field"><span data-en="Extra bytes per UPDATE">追加分（B）</span><input type="number" inputmode="numeric" required id="extra" min="0" max="1000000" value="2000"></label>
+     <label class="field"><span data-en="Receiver limit">受信上限</span><select id="limit"><option value="65535">65,535 B</option><option value="4096">4,096 B</option></select></label>
+     <label class="field"><span data-en="Cutover policy">移行方針</span><select id="policy"><option value="paired" data-en="Paired blocks">混在時に併記</option><option value="sender-first" selected data-en="Sender first">送信側の先行を許可</option><option value="bridge-first" data-en="Bridge first">併記優先</option></select></label>
+    </div>
+    <p class="help sub" id="policyHint"></p>
+    <div id="pairChoices" hidden>
+     <h3 class="sub" data-en="Senders permitted to pair">併記を許可する送信拠点</h3>
+     <div class="pair-buttons" id="choosePair"></div>
+     <p id="chosenStatus" class="help"></p>
+    </div>
+   </section>
+   <section class="box" id="windowsBox">
+    <h2><span class="no">3</span><span data-en="Timing and visibility">切替時刻と反映方法</span></h2>
+    <div class="controls">
+     <label class="field"><span data-en="Batch limit k">同時切替上限 k</span><select id="k"></select></label>
+     <label class="field"><span data-en="Visibility">反映方法</span><select id="visibility"><option value="atomic" data-en="Atomic">一括反映</option><option value="partial" selected data-en="Partial">部分反映</option></select></label>
+     <label class="field"><span data-en="Common delay bound D">共通の最大遅延 D</span><input type="number" inputmode="numeric" required min="0" max="1000000" id="delay" value="2"></label>
+     <label class="field"><span data-en="Last switch by H">全拠点の切替期限 H</span><input type="number" inputmode="numeric" required min="0" max="10000000" id="deadline" value="3"></label>
+    </div>
+    <p id="visHint" class="help sub"></p>
+    <details class="details">
+      <summary data-en="Change windows at each site">拠点ごとの変更可能時間帯</summary>
+      <p class="help" data-en="Bounds include both ends. A blank upper bound uses H. Any earlier local limit still applies.">両端を含みます。期限が空欄なら H を使い、個別の期限があれば H と小さい方を使います。</p>
+      <table class="values"><thead><tr><th data-en="Site">拠点</th><th data-en="Earliest">開始</th><th data-en="Latest">期限</th></tr></thead><tbody id="windows"></tbody></table>
+    </details>
+   </section>
+  </div>
+  <div class="stack">
+   <section class="box output" id="resultBox" tabindex="-1">
+    <div class="row"><h2 data-en="Earliest plan">最短の切替計画</h2><span class="flag" id="flag"></span></div>
+    <div role="status" aria-live="polite" aria-atomic="true">
+      <div class="big" id="headline"></div><p id="reason"></p>
+    </div>
+    <div id="ticks" class="timeline"></div>
+    <p id="caution"></p>
+    <div class="export"><button class="primary" id="download" data-en="Save plan for Lean">Lean検査用JSONを保存</button><button id="csv" data-en="Save comparison CSV">比較CSVを保存</button></div>
+    <p class="help sub" id="saveHint"></p>
+   </section>
+   <section class="box" id="capacityBox">
+    <h2 data-en="Can a larger batch help?">同時に変えられる数を増やすと</h2>
+    <div id="allCaps"></div>
+    <p id="capHelp" class="help sub"></p>
+   </section>
+   <section class="box" id="sizesBox">
+    <div class="row"><h2 data-en="Bytes per advertisement">広告1件の長さ</h2><small id="limitLabel"></small></div>
+    <div id="sizes" class="sizes"></div>
+    <p class="help sub" id="sizeHint"></p>
+    <details class="details">
+     <summary data-en="See all four endpoint states">送受信の4状態を確認</summary>
+     <table class="values">
+      <thead><tr><th data-en="Sender">送信</th><th data-en="Receiver">受信</th><th data-en="Accepted">受理</th></tr></thead>
+      <tbody id="cells"></tbody>
+     </table>
+    </details>
+   </section>
+   <section class="box" id="coverageBox" hidden>
+    <h2 data-en="How many senders need to pair?">何拠点で併記できればよいか</h2>
+    <p class="help" data-en="The table minimizes the number of permitted senders. Each loss removes only pairing. Switch times can change after a loss. The current deadline, capacity, delays and local windows apply.">併記を許可する拠点数の最小値です。喪失するのは併記機能だけで、発生後に日程を組み直せます。入力した期限・同時切替枠・遅延・時間帯は変えません。</p>
+    <table class="values">
+     <thead><tr><th data-en="Losses">喪失</th><th data-en="Targeted">配置を選べる</th><th data-en="Count alone">台数のみ</th><th data-en="Apply a set">配置例を適用</th></tr></thead>
+     <tbody id="placementTable"></tbody>
+    </table>
+    <p id="placementResult" class="help"></p>
+    <p id="beforeLoss" class="help sub"></p>
+   </section>
+   <section class="box" id="guide">
+    <h2 data-en="Recheck the saved indices">保存した時刻を再検査する</h2>
+    <p class="help" data-en="From a clone with Lean dependencies ready, run this at the repository root. Replace the file path with the one you saved.">Leanの依存を用意したリポジトリのルートで実行します。保存先に合わせてファイルのパスを変更してください。</p>
+    <div class="code" dir="ltr"><code>make -C paper verify FILE="$HOME/Downloads/bgpsec-plan.json"</code></div>
+    <p class="help sub" data-en="Lean checks the submitted indices and tests whether any plan could finish earlier. For this browser’s 3 or 4 sites, look for accepted and optimal in the result. Both refer to the model only.">Leanは保存した時刻の可否と、さらに早く完了できないかを検査します。画面の3・4拠点の例では、出力の accepted と optimal を確認してください。判定はこのモデルに限ります。</p>
+   </section>
+  </div>
+ </div>
+ <footer>
+  <p data-en="Each directed feed carries an independent IPv4 /24 advertisement with 72-byte classical signatures. Keys, signing, trust data and sessions are assumed ready. All sites switch once, including isolated sites. No production routing data is used.">各接続は独立したIPv4 /24の広告を扱い、従来署名を各72 Bとします。鍵・署名・信頼情報・接続は準備済みと仮定します。孤立した拠点も1回変更します。実ネットワークの経路データは使いません。</p>
+  <p data-en="This tool checks delivery under local rules. Origin trust, honest signing records, convergence and processing time need separate evidence. A transit AS may not discard a required block. All calculations and downloads stay on this device.">この画面では局所方針に従った広告の配送を調べます。起点の信頼、誠実な署名の記録、経路の収束、処理時間は別途確認が必要です。中継ASが保持すべき署名を外すことは想定していません。計算と保存は端末内で完結します。</p>
+ </footer>
+</main>
+<a class="jump" id="jump" href="#resultBox" hidden><b id="short"></b><span data-en="Results ↑">結果へ ↑</span></a>
+<script>
+"use strict";
+// Pure functions are exercised against the three published CSV files.
+const profiles = {
+  "ML-DSA-44":2420,"ML-DSA-65":3309,"ML-DSA-87":4627
+};
+for (const hash of ["SHA2","SHAKE"]) {
+  for (const [set,len] of Object.entries({"128s":7856,"128f":17088,"192s":16224,"192f":35664,"256s":29792,"256f":49856})) {
+    profiles["SLH-DSA-"+hash+"-"+set]=len;
+  }
+}
+Object.assign(profiles,{"FN-DSA-512":666,"FN-DSA-1024":1280});
+function sizesFor(p) {
+  const s=profiles[p.profile], h=p.hops, e=p.extra;
+  const old=52+e+100*h, next=52+e+(28+s)*h, both=55+e+(122+s)*h;
+  const ok=old<=p.limit, after=next<=p.limit, paired=both<=p.limit;
+  return {old,next,both,ok,after,p10:p.policy==="paired"?paired:after,p01:p.policy!=="sender-first"&&paired};
+}
+const range=n=>Array.from({length:n},(_,i)=>i);
+const orderCache = new Map();
+function ordersOf(n) {
+  if (orderCache.has(n)) return orderCache.get(n);
+  const out=[], ids=range(n);
+  for (let code=0;code<n**n;code++) {
+    const rank=ids.map(i=>Math.floor(code/n**i)%n);
+    const groups=new Set(rank);
+    if (groups.size!==Math.max(...rank)+1) continue;
+    const width=Math.max(...[...groups].map(a=>rank.filter(v=>v===a).length));
+    const arcs=[];
+    for (const i of ids) for (const j of ids) if (rank[i]<rank[j]) arcs.push([i,j,1]);
+    out.push({rank,width,arcs});
+  }
+  orderCache.set(n,out);
+  return out;
+}
+function lowerBounds(p,sizes) {
+  const strict=+(p.visibility==="partial"), arcs=[];
+  for (const [x,y,d] of p.feeds) {
+    const gap=x===y?0:strict;
+    if (!sizes.p10) arcs.push([y,x,gap]);
+    const pairAllowed=p.policy!=="bridge-first"||!!(p.pairMask & (1<<x));
+    if (!sizes.p01||!pairAllowed) arcs.push([x,y,Math.max(gap,d)]);
+  }
+  return arcs;
+}
+function relax(n,r,arcs) {
+  let u=r.slice();
+  for (let i=0;i<n;i++) {
+    const v=u.slice();
+    for (const [a,b,w] of arcs) v[b]=Math.max(v[b],u[a]+w);
+    if(v.every((t,j)=>t===u[j])) return u;
+    u=v;
+  }
+  return arcs.every(([a,b,w])=>u[b]>=u[a]+w)?u:null;
+}
+function lexEarlier(xs,ys) {
+  const i=xs.findIndex((x,j)=>x!==ys[j]);
+  return i>=0&&xs[i]<ys[i];
+}
+function positiveCycle(n,arcs) {
+  // Among simple cycles choose a shortest witness to a contradictory
+  // sum of precedence inequalities. At most four vertices in this UI.
+  let found=null;
+  function walk(path,total){
+    for(const [x,y,w] of arcs){
+      if(x!==path[path.length-1])continue;
+      if(y===path[0]&&total+w>0){
+        if(!found||found.path.length>path.length+1) found={path:[...path,y],gap:total+w};
+      }else if(!path.includes(y)){
+        walk([...path,y],total+w);
+      }
+    }
+  }
+  for(let x=0;x<n;x++) walk([x],0);
+  return found;
+}
+function bestPlans(p) {
+  const s=sizesFor(p), scores=range(p.n).map(()=>null);
+  const none=issue=>({s,issue,scores});
+  if (p.feeds.length&&(!s.ok||!s.after)) return none("length");
+  const req=lowerBounds(p,s), baseline=relax(p.n,p.r,req);
+  if(!baseline) return {...none("cycle"),cycle:positiveCycle(p.n,req)};
+  const late=baseline.findIndex((t,i)=>t>p.due[i]);
+  if(late!==-1) return {...none("local"),late,earliest:baseline[late]};
+  for(const {arcs,width} of ordersOf(p.n)) {
+    const times=relax(p.n,p.r,req.concat(arcs));
+    if(!times||times.some((v,i)=>v>p.due[i])) continue;
+    const last=Math.max(...times), total=times.reduce((a,b)=>a+b,0);
+    const actual=Math.max(...times.map(t=>times.filter(x=>x===t).length));
+    if(actual>width) throw new Error("Order does not certify capacity");
+    for(let j=width-1;j<p.n;j++) {
+      const prev=scores[j];
+      if(!prev||last<prev.last||(last===prev.last&&(total<prev.total||total===prev.total&&lexEarlier(times,prev.times)))) scores[j]={times,last,total,actual};
+    }
+  }
+  return {s,scores,issue:null};
+}
+function coverage(p) {
+  // No adaptation of site windows or feed delays. Compute the best valid
+  // plan for each surviving set, then quantify over losses and placements.
+  const masks=range(1<<p.n), members=m=>range(p.n).filter(i=>(m>>i)&1);
+  const eligible=masks.map(m=>{
+    const opt=bestPlans({...p,policy:"bridge-first",pairMask:m}).scores[p.k-1];
+    return !!opt&&opt.last<=p.deadline;
+  });
+  const byLoss=[eligible,eligible.map((ok,m)=>ok&&members(m).every(i=>eligible[m^(1<<i)]))];
+  const ascending=masks.slice().sort((a,b)=>members(a).length-members(b).length);
+  const rows=byLoss.map(flags=>{
+    const best=ascending.find(m=>flags[m]);
+    const arbitrary=range(p.n+1).find(k=>masks.every(m=>members(m).length<k||flags[m]));
+    return {best,arbitrary,count:best===undefined?null:members(best).length};
+  });
+  return {byLoss,rows};
+}
+function toPlan(p,score) {
+  if(!score||score.last>p.deadline) throw new Error("No admissible schedule");
+  return {format:"pqc-network-proofs/1",profile:p.profile,hops:p.hops,extra:p.extra,extended:p.limit===65535,
+    policy:p.policy,visibility:p.visibility,capacity:p.k,
+    ...(p.policy==="bridge-first"?{pairedSenders:range(p.n).filter(i=>p.pairMask&(1<<i)).map(i=>64496+i)}:{}),
+    sites:score.times.map((t,i)=>({id:64496+i,earliest:p.r[i],latest:Math.min(p.due[i],p.deadline),switchAt:t})),
+    feeds:p.feeds.map(([x,y,d])=>({source:64496+x,receiver:64496+y,delay:d}))};
+}
+const byId=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString("en-US"), site=i=>"ABCD"[i], pair=(x,y)=>site(x)+" → "+site(y);
+let en=location.hash==="#en"||new URLSearchParams(location.search).get('lang')==="en";
+const tr=(ja,english)=>en?english:ja;
+const ui=[...document.querySelectorAll("[data-en]")].map(el=>[el,el.textContent]);
+let active="star", links=new Map(), win=[], selected=null, pairedSites=15;
+const presets={
+  star:{n:4,edges:[[0,3],[1,3],[2,3]],k:2,delay:2,deadline:3},
+  overlap:{n:3,edges:[[0,1],[1,2]],policy:"paired",visibility:"atomic",k:3,delay:0,deadline:2},
+  line:{n:3,edges:[[0,1],[1,2]],k:1,delay:2,deadline:4},
+  cycle:{n:3,edges:[[0,1],[1,2],[2,0]],k:3,delay:0,deadline:3},
+  provision:{n:4,edges:[[0,1],[0,2],[1,0],[2,0]],policy:"bridge-first",k:1,extra:1656,delay:1,deadline:3},
+  ml:{n:3,edges:[[0,1],[1,2]],k:1,policy:"paired",profile:"ML-DSA-87",delay:2,deadline:2}
+};
+const defaults={profile:"SLH-DSA-SHA2-128s",extra:2000,limit:65535,hops:8,policy:"sender-first",visibility:"partial"};
+function preset(name) {
+  active=name;
+  pairedSites=name==="provision"?1:15;
+  const spec={...defaults,...presets[name]};
+  for(const key of Object.keys(spec)) if(key!=="edges"&&key!=="k") byId(key).value=String(spec[key]);
+  links=new Map(spec.edges.map(([x,y])=>[x*4+y,""]));
+  win=range(4).map(()=>["0",""]);
+  build(spec.k);
+}
+function options(k) {
+  const n=+byId("n").value;
+  const choice=byId("profile").value||defaults.profile;
+  byId("profile").replaceChildren(...Object.keys(profiles).map(name=>new Option(name+(name.startsWith("FN-")?tr("（草案、長さのみ）"," (draft sizes)"):""),name)));
+  byId("profile").value=choice;
+  byId("k").replaceChildren(...range(n).map(i=>new Option(tr((i+1)+"拠点",(i+1)+(i?" sites":" site")),i+1)));
+  byId("k").value=String(Math.min(n,k));
+  byId("n").setAttribute("aria-label",tr("拠点数","Number of sites"));
+  byId("adj").setAttribute("aria-label",tr("行が送信側、列が受信側","Sender rows and receiver columns"));
+  document.querySelector(".presets").setAttribute("aria-label",tr("計算例","Examples"));
+}
+function translate(lang) {
+  en=lang==="en";
+  document.documentElement.lang=lang;
+  document.title=tr("BGPsecの切替計画","BGPsec migration planner")+" · PQC Network Proofs";
+  for (const [el,ja] of ui) el.textContent=tr(ja,el.dataset.en);
+  for (const code of ["ja","en"]) byId(code).setAttribute("aria-pressed",String(code===lang));
+}
+function draw(ids) {
+  const node=byId("diagram");
+  const pts=ids.length===4?[[41,31],[191,31],[41,163],[191,163]]:[[32,159],[116,31],[200,159]];
+  const paths=[], labels=[];
+  for(const [id] of links){
+    const x=Math.floor(id/4), y=id%4;
+    if(!pts[x]||!pts[y]) continue;
+    const a=pts[x], b=pts[y], dx=b[0]-a[0], dy=b[1]-a[1], norm=Math.hypot(dx,dy);
+    const u=dx/norm,v=dy/norm,z=links.has(y*4+x)?7.5:0;
+    const xa=a[0]+u*22-v*z, ya=a[1]+v*22+u*z, xb=b[0]-u*24-v*z,yb=b[1]-v*24+u*z;
+    const d="M"+xa+" "+ya+"L"+xb+" "+yb;
+    paths.push('<path d="'+d+'" stroke="white" stroke-width="6"/><path d="'+d+'" marker-end="url(#arr)" stroke="#00685c" stroke-width="2.5"/>');
+    labels.push(pair(x,y));
+  }
+  node.innerHTML='<defs><marker id="arr" markerWidth="7" markerHeight="7" orient="auto" refX="5.5" refY="3"><path d="M0 0L6 3L0 6Z" fill="#00685c"/></marker></defs>'+paths.join("")+
+    pts.map(([x,y],i)=>'<g data-node="'+i+'" class="neutral"><circle cx="'+x+'" cy="'+y+'" r="19.8" fill="#e9f5f2" stroke="#00685c" stroke-width="1.8"/><circle cx="'+x+'" cy="'+y+'" r="16.5" class="rim"/><text x="'+x+'" y="'+y+'">'+site(i)+'</text></g>').join("");
+  node.setAttribute("aria-label",labels.length?labels.join(", "):tr("接続なし","No feeds"));
+}
+function renderLinks() {
+  const ids=range(+byId("n").value);
+  const header=ids.map(i=>'<th scope="col">'+site(i)+'</th>').join("");
+  byId("adj").innerHTML='<thead><tr><th aria-hidden="true">↘</th>'+header+'</tr></thead><tbody>'+ids.map(x=>
+    '<tr><th scope="row">'+site(x)+'</th>'+ids.map(y=>{
+      if(x===y) return '<td class="self">·</td>';
+      const id=4*x+y, on=links.has(id);
+      return '<td><button data-link="'+id+'" aria-pressed="'+on+'" aria-label="'+pair(x,y)+'">'+(on?"✓":"+")+'</button></td>';
+    }).join("")+'</tr>').join("")+'</tbody>';
+  draw(ids);
+  const feedIds=[...links.keys()].sort((a,b)=>a-b);
+  const dd=byId("delays");
+  if(!feedIds.length) dd.textContent=tr("接続を選択してください。","Select a feed above.");
+  else {
+    dd.innerHTML='<table class="values"><thead><tr><th>'+tr("接続","Feed")+'</th><th>'+tr("最大遅延","Upper bound")+'</th></tr></thead><tbody>'+feedIds.map(id=>{
+      const name=pair(Math.floor(id/4),id%4);
+      return '<tr><th scope="row">'+name+'</th><td><input aria-label="'+name+' '+tr("最大遅延","maximum delay")+'" data-edge="'+id+'" type="number" inputmode="numeric" min="0" max="1000000" placeholder="D"></td></tr>';
+    }).join("")+'</tbody></table>';
+    for(const input of dd.querySelectorAll("input")) input.value=links.get(+input.dataset.edge);
+  }
+}
+function build(k) {
+  const n=+byId("n").value;
+  for(const id of [...links.keys()]) if(Math.floor(id/4)>=n||id%4>=n) links.delete(id);
+  options(k);
+  byId("windows").innerHTML=range(n).map(i=>'<tr><th scope="row">'+site(i)+'</th>'+[0,1].map(j=>
+    '<td><input aria-label="'+site(i)+' '+(j?tr("期限","latest"):tr("開始","earliest"))+
+    '" data-site="'+i+'" data-field="'+j+'" type="number" inputmode="numeric" min="0" max="10000000" '+(j?'placeholder="H"':'required')+'></td>').join("")+'</tr>').join("");
+  for (const input of byId("windows").querySelectorAll("input")) input.value=win[+input.dataset.site][+input.dataset.field];
+  renderLinks();
+  update();
+}
+function config() {
+  const n=+byId("n").value, delay=+byId("delay").value;
+  return {
+    n,limit:+byId("limit").value,hops:+byId("hops").value,extra:+byId("extra").value,
+    profile:byId("profile").value,policy:byId("policy").value,visibility:byId("visibility").value,
+    k:+byId("k").value,deadline:+byId("deadline").value,delay,pairMask:pairedSites&((1<<n)-1),
+    feeds:[...links.keys()].sort((a,b)=>a-b).map(id=>[Math.floor(id/4),id%4,links.get(id)===""?delay:+links.get(id)]),
+    r:range(n).map(i=>+win[i][0]),due:range(n).map(i=>win[i][1]===""?Infinity:+win[i][1])
+  };
+}
+function membersOf(p,mask) {return range(p.n).filter(i=>mask&(1<<i))}
+function renderPairing(p,plan) {
+  const use=p.policy==="bridge-first";
+  const guideParent=byId(use?"windowsBox":"resultBox").parentElement;
+  if(byId("guide").parentElement!==guideParent)guideParent.append(byId("guide"));
+  for(const g of document.querySelectorAll("[data-node]")){
+    const on=use&&plan?.s.p01&&(p.pairMask & (1<<g.dataset.node));
+    g.setAttribute("class",on?"paired":"neutral");
+  }
+  byId("pairChoices").hidden=!use;
+  byId("coverageBox").hidden=!use||!plan;
+  if(!use) return;
+  byId("choosePair").innerHTML=range(p.n).map(i=>'<button data-pair="'+i+'" aria-pressed="'+!!(p.pairMask & (1<<i))+'">'+site(i)+'</button>').join("");
+  const on=membersOf(p,p.pairMask).map(site);
+  byId("chosenStatus").textContent=on.length?tr(on.join("・")+"の計 "+on.length+" 拠点で許可しています。",on.join(", ")+" selected ("+on.length+")."):tr("全拠点が単独送信します。","All senders use single blocks.");
+  if(!plan)return;
+  if(on.length&&!plan.s.p01) byId("chosenStatus").textContent+=" "+tr("併記すると受信上限を超えるため、全拠点が単独送信します。","The pair exceeds the limit. All senders use single blocks.");
+  if(plan.s.p01&&on.length) byId("chosenStatus").textContent+=tr(" 図では二重丸です。"," Double circles mark these sites.");
+  const {rows,byLoss}=coverage(p);
+  byId("placementTable").innerHTML=rows.map(({best,count,arbitrary},z)=>{
+    const applied=best===p.pairMask;
+    const title=membersOf(p,best??0).map(site).join(" · ")||tr("なし","None");
+    const apply=best===undefined?"—":'<button class="planChoice" data-place="'+best+'" aria-pressed="'+applied+'">'+title+'</button>';
+    return '<tr><th scope="row">'+(z?tr("最大1","Up to 1"):tr("なし","None"))+'</th><td>'+(count??"—")+'</td><td>'+(arbitrary??"—")+'</td><td>'+apply+'</td></tr>';
+  }).join("");
+  byId("placementResult").textContent=byLoss[1][p.pairMask]?
+    tr("現在の配置なら、どの1拠点が併記できなくなっても日程を組めます。","The current placement works after any one loss of pairing."):
+    byLoss[0][p.pairMask]?
+    tr("現在の配置で併記機能を失うと期限を守れない拠点があります。","The current placement cannot tolerate every single loss of pairing."):
+    tr("現在の配置は、機能喪失がなくても条件を満たしません。","This placement is infeasible even before any loss.");
+  byId("beforeLoss").textContent=(byLoss[0][0]?
+    tr("喪失前に固定できる日程もあります。","A common plan can also be fixed before a loss."):
+    tr("最大1拠点の喪失に備えて、事前に固定できる共通の日程はありません。","No fixed plan handles every possible single loss."))+
+    tr("「—」はどの台数でも不可。上の時刻とJSONは喪失前の1案です。"," A dash means no count suffices. The displayed times and JSON cover one plan before any loss.");
+}
+function renderSizes(p,s) {
+  byId("limitLabel").textContent=tr("上限 ","Limit ")+fmt(p.limit)+" B";
+  byId("sizes").innerHTML=[[tr("従来のみ","Classical only"),s.old],[tr("移行先のみ","Target only"),s.next],[tr("両方を併記","Both blocks"),s.both]].map(([label,size])=>{
+    const over=size>p.limit;
+    const gap=over?tr(fmt(size-p.limit)+" B 超過",fmt(size-p.limit)+" B over"):tr("残り "+fmt(p.limit-size)+" B",fmt(p.limit-size)+" B spare");
+    return '<div><div class="row"><span>'+label+'</span><strong class="'+(over?"bad":"")+'">'+fmt(size)+' B</strong></div><div class="bar"><div class="'+(over?"excess":"")+'" style="width:'+Math.min(100,100*size/p.limit)+'%"></div></div><span class="gap '+(over?"bad":"")+'">'+gap+'</span></div>';
+  }).join("");
+  let tip;
+  if(!s.after) tip=tr("新方式だけで上限を超えます。区間数や方式、受信上限を見直します。","The target alone exceeds the cap. Revisit the profile, segment count or receiver limit.");
+  else if (s.both>p.limit) tip=tr("併記に必要な削減量は ","Paired blocks require a reduction of ")+fmt(s.both-p.limit)+tr(" Bです。"," B.")+
+          ((s.both-p.limit)>p.extra?tr("追加分をすべて除いても足りません。"," Removing all extra bytes would still be insufficient."):"");
+  else tip=tr("両署名を収容できます。混在時に併記する方針なら片側ずつの移行が可能です。","Both blocks fit. A paired transition can bridge either mixed state.");
+  if(p.profile.startsWith("FN-")) tip+=" "+tr("FN-DSAは草案の長さだけを使った試算です。","FN-DSA uses draft lengths only.");
+  byId("sizeHint").textContent=tip;
+  const phase=[tr("旧","Old"),tr("新","New")];
+  const subset=p.policy==="bridge-first"&&s.p01&&p.pairMask!==(1<<p.n)-1;
+  const label=(yes,i)=>i===2&&subset&&p.pairMask?membersOf(p,p.pairMask).map(site).join(", ")+tr(" のみ"," only"):(yes?tr("可","Pass"):tr("不可","Fail"));
+  byId("cells").innerHTML=[s.ok,s.p10,s.p01&&(!subset||p.pairMask),s.after].map((yes,i)=>'<tr><th>'+phase[i%2]+'</th><td>'+phase[i>>1]+'</td><td class="'+(yes?"":"bad")+'">'+label(yes,i)+'</td></tr>').join("");
+}
+function update() {
+  document.querySelectorAll("[data-preset]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.preset===active)));
+  const p=config(), paired=p.policy==="paired";
+  byId("policyHint").textContent=paired?
+    tr("旧受信側は従来署名、新受信側は耐量子署名を要求します。併記できない接続では両端の切替が同時に必要です。","The old receiver needs classical evidence, the new one PQ evidence. Without overlap the endpoints have to change together."):
+    p.policy==="bridge-first"?
+    tr("併記を許可した拠点は、収まる限り両署名を送ります。他は自分の設定の署名だけを送ります。旧受信側はどちらか一方、新受信側は耐量子署名を要求します。","Selected senders use both blocks when they fit. Others send their own block. Old receivers accept either check. New ones require PQ."):
+    tr("送信側は自分の設定の署名だけを付けます。旧受信側はどちらの方式も許し、新受信側は耐量子署名を要求します。","Senders emit their own single block. Old receivers accept either check. New receivers require the PQ check.");
+  byId("visHint").textContent=p.visibility==="partial"?
+    tr("同時に切り替える拠点の任意の一部が先に反映されても、全広告が通ることを要求します。","Every subset of a batch may become visible first. Each such state must pass."):
+    tr("同じ時刻の変更はまとめて反映されます。配送中の旧広告には遅延の条件が残ります。","Each batch becomes visible together. Old messages in flight must still be accepted.");
+  const invalid=document.querySelector("input:invalid");
+  const disabled=!!invalid;
+  const plan=disabled?null:bestPlans(p);
+  const current=plan?.scores[p.k-1];
+  const pass=!!current&&current.last<=p.deadline;
+  selected=disabled?null:{p,plan,current,pass};
+  renderPairing(p,plan);
+  byId("resultBox").classList.toggle("blocked",!pass);
+  byId("download").disabled=!pass;
+  byId("csv").disabled=disabled;
+  byId("flag").textContent=pass?tr("条件を満たす","Feasible"):disabled?tr("入力を確認","Check input"):tr("条件を満たさない","Infeasible");
+  byId("ticks").replaceChildren();
+  byId("saveHint").textContent=pass?
+    tr("時刻は0から数え、各拠点は切替時刻の次の時点から新設定を使います。","Indices start at zero. The new configuration takes effect on the next tick."):
+    tr("すべての条件を満たすときだけ計画を保存できます。","The plan can be saved only when every constraint passes.");
+  if(invalid){
+    byId("short").textContent=byId("headline").textContent=tr("入力値を確認してください","Check the highlighted value");
+    byId("reason").textContent=tr("赤い欄に範囲内の整数を指定してください。","Use an integer in the allowed range.")+" "+invalid.min+" – "+fmt(+invalid.max);
+    byId("caution").textContent="";
+    for(const id of ["sizes","limitLabel","cells","sizeHint","allCaps","capHelp"]) byId(id).replaceChildren();
+    return;
+  }
+  renderSizes(p,plan.s);
+  const soon=plan.scores.findIndex(x=>x&&x.last<=p.deadline)+1;
+  let title,detail;
+  if(plan.issue==="length") {
+    title=tr("受信上限を超えます","Message too large");
+    detail=tr("切替の前後のどちらかで広告が収まりません。同時切替数や期限を変えても解消しません。","A steady state exceeds the receiver limit. A larger batch or later deadline cannot fix this.");
+  } else if(plan.issue==="cycle"){
+    const loop=plan.cycle;
+    title=tr("切替順が循環します","Conflicting prerequisites");
+    const witness=loop.path.map(site).join(" → ");
+    const gap=fmt(loop.gap);
+    const why=tr("時刻の制約を "+witness+" とたどると、出発点自身より "+gap+" 刻み以上後に戻ります。", "The time constraints "+witness+" require a gap of "+gap+" back to the same site. ");
+    detail=why+(paired?tr("併記ができず同時切替が必要です。部分反映または配送中の広告のため、同時に変えても成立しません。","Overlap is unavailable. The need to change together conflicts with partial visibility or delivery delay."):
+       tr("上限 k や期限 H を増やしても解消しません。併記できる接続と受信方針を確認してください。","Neither a larger batch nor a later deadline resolves the cycle. Check where pairing is possible."));
+  } else if(plan.issue==="local"){
+    title=tr("作業時間帯が合いません","Site windows conflict");
+    const who=site(plan.late), earliest=fmt(plan.earliest), latest=fmt(p.due[plan.late]);
+    detail=tr("同時切替の枠を外しても "+who+" の最短時刻は "+earliest+" で、個別の期限 "+latest+" を過ぎます。時間帯と最大遅延を確認してください。","Even with unlimited capacity, "+who+" cannot switch before "+earliest+". Its local deadline is "+latest+". Review windows and delays.");
+  } else if(!current){
+    const min=plan.scores.findIndex(Boolean)+1;
+    title=tr("同時切替の枠が不足","Batch limit too small");
+    detail=tr("個別の時間帯まで考慮すると少なくとも "+min+" 拠点分の枠が要ります。","The feeds and local windows require room for at least "+min+" sites per batch.")+
+      (soon?tr("期限にも間に合う上限は "+soon+" 拠点以上です。"," Meeting H also requires a limit of at least "+soon+"."):tr("期限 H も延ばす必要があります。"," H must also be extended."));
+  } else if (!pass) {
+    title=tr("最短でも時刻 ","Earliest last index is ")+fmt(current.last);
+    detail=tr("期限 H をあと "+fmt(current.last-p.deadline)+" 刻み延ばす必要があります。","At this capacity H needs "+fmt(current.last-p.deadline)+" more ticks.")+
+      (soon?tr("上限を "+soon+" 拠点以上にすれば今の期限に間に合います。"," Capacity "+soon+" or more meets the current deadline."):tr("上限を増やすだけでは間に合いません。"," More capacity alone cannot meet it."));
+  } else {
+    title=tr("最終切替は時刻 ","Last switch at index ")+fmt(current.last);
+    const idle=p.deadline-current.last;
+    detail=tr("全拠点が新設定になるのは時刻 "+fmt(current.last+1)+" です。","All sites use the new state at tick "+fmt(current.last+1)+". ")+
+       (idle?tr("期限まで "+fmt(idle)+" 刻みの余裕があります。",fmt(idle)+" ticks of slack before H."):tr("切替期限ちょうどに収まります。","The last change meets H exactly."));
+    const events=[...new Set(current.times)].sort((a,b)=>a-b);
+    byId("ticks").innerHTML=events.map(t=>'<div class="tick"><small>τ = '+fmt(t)+'</small><b>'+range(p.n).filter(i=>current.times[i]===t).map(site).join(" · ")+'</b></div>').join("");
+  }
+  byId("headline").textContent=title;
+  byId("short").textContent=title;
+  byId("reason").textContent=detail;
+  byId("caution").textContent=!p.feeds.length?
+    tr("広告は0件です。拠点の作業枠と時間帯だけを調べています。下の長さは参考値です。","There are no feeds. Only capacity and time windows apply. The sizes below are illustrative."):
+    tr("旧受信側は従来署名だけでも受理します。切替前の全経路について、耐量子署名による由来の保証は得られません。","Old receivers can still admit classical evidence alone. PQ provenance is conditional on enforcement and trust.");
+  byId("allCaps").style.setProperty("--sites",p.n);
+  byId("allCaps").innerHTML=plan.scores.map((v,i)=>
+    '<button data-k="'+(i+1)+'" aria-pressed="'+(i+1===p.k)+'"><small>k = '+(i+1)+'</small><strong class="'+(!v||v.last>p.deadline?'bad':'')+'">'+(v?fmt(v.last):"—")+'</strong>'+
+    '<small>'+(v?(v.last<=p.deadline?tr("期限内","Within H"):tr("期限後","Late")):tr("不可","None"))+'</small></button>').join("");
+  byId("capHelp").textContent=tr("各上限での最終切替の最小時刻です。期限 H を延ばしても成立しない場合は「—」と表示します。押すと上限を変更できます。","Each value is the earliest last index. A dash means no global deadline suffices under the local windows. Select a limit to apply it.");
+}
+function save(name, data, mime){
+  const url=URL.createObjectURL(new Blob([data],{type:mime}));
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+byId("download").addEventListener("click",()=>{
+  if(!selected?.pass) return;
+  save("bgpsec-plan.json",JSON.stringify(toPlan(selected.p,selected.current),null,2)+"\n","application/json");
+});
+byId("csv").addEventListener("click",()=>{
+  if(!selected) return;
+  const {p,plan}=selected;
+  const names=range(p.n).map(site);
+  const rows=[["profile","hops","extra_B","limit_B","policy","visibility","capacity","deadline",
+     "feed_delays","release","local_latest","before_B","after_B","paired_B","earliest_last","meets_deadline",...names,"paired_senders"]];
+  plan.scores.forEach((s,i)=>{
+    rows.push([p.profile,p.hops,p.extra,p.limit,p.policy,p.visibility,i+1,p.deadline,
+      p.feeds.map(([x,y,d])=>site(x)+">"+site(y)+"@"+d).join(" "),p.r.join(" "),
+      p.due.map(v=>Number.isFinite(v)?v:"*").join(" "),plan.s.old,plan.s.next,plan.s.both,
+      s?.last??"",s&&s.last<=p.deadline?"yes":"no",...(s?.times??names.map(()=>"")),p.policy==="bridge-first"?membersOf(p,p.pairMask).map(site).join(" "):""]);
+  });
+  save("bgpsec-windows.csv",rows.map(r=>r.join(",")).join("\r\n")+"\r\n","text/csv;charset=utf-8");
+});
+document.querySelector("main").addEventListener("input",e=>{
+  const input=e.target;
+  if(!["INPUT","SELECT"].includes(input.tagName)) return;
+  active="";
+  if(input.dataset.edge!==undefined) links.set(+input.dataset.edge,input.value);
+  if(input.dataset.site!==undefined) win[+input.dataset.site][+input.dataset.field]=input.value;
+  if(input.id==="n") build(+byId("k").value);
+  else update();
+});
+byId("choosePair").addEventListener("click",e=>{
+  const b=e.target.closest("[data-pair]");if(!b)return;
+  const i=+b.dataset.pair;
+  active="";pairedSites^=1<<i;
+  update();
+  byId("choosePair").querySelector('[data-pair="'+i+'"]').focus({preventScroll:true});
+});
+byId("placementTable").addEventListener("click",e=>{
+  const b=e.target.closest("[data-place]");if(!b)return;
+  const row=b.closest("tr").sectionRowIndex;
+  active="";pairedSites=+b.dataset.place;
+  update();
+  byId("placementTable").rows[row].querySelector("button").focus({preventScroll:true});
+});
+byId("adj").addEventListener("click",e=>{
+  const b=e.target.closest("[data-link]"); if(!b)return;
+  active="";
+  const id=+b.dataset.link;
+  if(links.has(id)) links.delete(id);
+  else links.set(id,"");
+  renderLinks();update();
+  byId("adj").querySelector('[data-link="'+id+'"]').focus({preventScroll:true});
+});
+byId("empty").addEventListener("click",()=>{
+  active="";links.clear();renderLinks();update();
+});
+byId("allCaps").addEventListener("click",e=>{
+  const b=e.target.closest("[data-k]"); if(!b)return;
+  const k=b.dataset.k;
+  byId("k").value=k;active="";update();
+  byId("allCaps").querySelector('[data-k="'+k+'"]').focus({preventScroll:true});
+});
+for (const b of document.querySelectorAll("[data-preset]")) b.addEventListener("click",()=>preset(b.dataset.preset));
+for (const code of ["en","ja"]) byId(code).addEventListener("click",()=>{translate(code);build(+byId("k").value)});
+if("IntersectionObserver" in window) new IntersectionObserver(entries=>{
+  byId("jump").hidden=entries[0].boundingClientRect.bottom>0;
+}).observe(byId("resultBox"));
+const exampleId=new URLSearchParams(location.search).get("case");
+translate(en?"en":"ja");
+preset(Object.keys(presets).includes(exampleId)?exampleId:"star");
+</script>
+</body>
+</html>

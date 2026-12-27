@@ -1,0 +1,39 @@
+\clearpage
+\section{Choosing a common profile after a withdrawal}\label{sec:survivors}
+Three sites offering $\{a,b\}$, $\{b,c\}$ and $\{a,c\}$ can agree in pairs. They cannot all migrate to the same profile. We now ask how much information about the offers a planner needs to guarantee agreement, including after some profiles become unavailable.
+
+\subsection{Which common sets can the counts realize?}
+Let $U$ be a catalog of $m$ named profiles. Filter it to $B\subseteq U$ by the workload, admission and rollout tests. Let $R$ be a set of $r>0$ participants. Participant $v$ offers $A_v\subseteq U$ with prescribed size $0\le n_v\le m$. Write $C$ for the eligible common profiles and $g$ for the total number of missing participant--profile pairs,
+\begin{equation}\label{eq:inter}
+ C=B\cap\bigcap_{v\in R} A_v,\qquad g=\sum_{v\in R}(m-n_v).
+\end{equation}
+
+\begin{result}[Exact realization]\label{thm:common}
+For any specified $K\subseteq B$, some offers with the prescribed counts realize $C=K$ iff
+\begin{equation}\label{eq:realize}
+ \max(0,\card B-g)\le\card K\le\min\bigl(\card B,\min_{v\in R} n_v\bigr).
+\end{equation}
+\end{result}
+\begin{argument}
+Each member of $B\setminus K$ must be missing somewhere. All offers must contain $K$. Conversely, let each participant omit up to $m-n_v$ previously uncovered members of $B\setminus K$. Fill any remaining omissions outside $K$, possible since $\card K\le n_v$. The lower bound ensures enough omissions to cover $B\setminus K$.
+\end{argument}
+
+\subsection{A family of possible survivor sets}
+Specify each event by the set $D\subseteq B$ left after it. Let $\mathcal D$ collect the sets for all events under consideration, including combinations if relevant. The operator chooses the target after observing the event. With fixed offers the requirement is $\forall D\in\mathcal D,\ \exists a\in C\cap D$. A single target need not survive every event. Define the minimum hitting set size
+\begin{equation}\label{eq:cover}
+ \lambda=\min\{\card K:K\subseteq B,\ \forall D\in\mathcal D,\ K\cap D\ne\varnothing\},
+\end{equation}
+with $\lambda=\card B+1$ when no such set exists.
+
+\begin{result}[Overlapping withdrawals]\label{thm:mixed}
+Coordinated offers can meet the requirement iff $\lambda\le\card B$ and $\lambda\le n_v$ for all $v$. Every assignment with the given counts meets it iff $g<\card D$ for each $D\in\mathcal D$.
+\end{result}
+\begin{argument}
+A successful common set is a hitting set. Conversely, install a minimum hitting set everywhere and fill each offer to size. For the universal claim apply Theorem~\ref{thm:common} to each $D$ in place of $B$. At $g=\card D$ the common set in $D$ can already be empty.
+\end{argument}
+
+If $\mathcal D$ is nonempty and $b=\min_{D\in\mathcal D}\card D>0$, the least uniform offer size guaranteeing agreement for all assignments follows from $r(m-d)<b$,
+\begin{equation}\label{eq:minimum}
+ d_{\min}=m-\left\lfloor\frac{b-1}{r}\right\rfloor.
+\end{equation}
+If $b=0$ even complete coverage fails. The same hitting set operation has two roles in this paper. In Theorem~\ref{thm:cut} it identifies a small set of signers whose loss blocks a demand. Here it identifies a small set of profiles to provision in common.
