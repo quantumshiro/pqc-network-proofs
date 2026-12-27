@@ -1,12 +1,15 @@
 /* Browser regression tests for the two HTML articles and the offline portal.
-   Run npm ci --prefix paper --ignore-scripts first; set CHROME_BIN if needed. */
+   Run npm ci --prefix paper --ignore-scripts first; set CHROME_BIN if needed.
+   Optional argument: root of an extracted reading bundle, source bundle or checkout. */
 "use strict";
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const fs=require("node:fs");
 const {pathToFileURL}=require("node:url");
 const {chromium}=require("playwright-core");
-const paper=path.resolve(__dirname,"..");
+const root=process.argv[2]?path.resolve(process.argv[2]):path.resolve(__dirname,"..","..");
+const paper=path.join(root,"paper");
+const entry=fs.existsSync(path.join(root,"index.html"))?"../index.html":"index.html";
 const url=name=>pathToFileURL(path.join(paper,name)).href;
 
 async function test() {
@@ -33,12 +36,20 @@ async function test() {
       assert.deepEqual(info[3],[],lang+" clipped paragraph at "+width+" ("+info[3]+")");
     }
     for(const lang of ["ja","en"]){
-      await page.goto(url("index.html")+"?lang="+lang);
+      await page.goto(url(entry)+"?lang="+lang);
       for(const w of widths)await layout(w,lang);
       await page.locator("#switch").click();
-      assert.notEqual(await page.getAttribute("html","lang"),lang);
+      const other=lang==="en"?"ja":"en";
+      assert.equal(await page.getAttribute("html","lang"),other);
+      assert.equal(await page.locator("#review").evaluate(a=>a.href),url("review-"+other+".md"));
+      await page.locator('[href*="survey.html?case=known"]').click();
+      assert.equal(await page.getAttribute("html","lang"),other);
+      assert.deepEqual(await page.evaluate(()=>reports.map(r=>r.out.completions.passing)),["5","3"]);
+      await page.goBack();
+      assert.equal(await page.getAttribute("html","lang"),other);
       await page.locator("#switch").click();
       await page.locator('.edition[lang="'+lang+'"] .main').click();
+      assert.equal(page.url(),url("read-"+lang+".html"));
       const source=fs.readFileSync(path.join(paper,"report-"+lang+".md"),"utf8");
       const actual=await page.evaluate(async()=>{
         const figures=[...document.images];
@@ -50,7 +61,8 @@ async function test() {
         return {figures:figures.length,tables:document.querySelectorAll('table').length,
           math:formulas.length,duplicates:ids.length-new Set(ids).size,broken:problems,
           mathProblems:formulas.filter(m=>!m.getBoundingClientRect().height||m.querySelector("merror")).length,
-          badImages:figures.filter(img=>!img.alt||!img.complete||img.naturalWidth!==+img.getAttribute("width")||
+          badImages:figures.filter(img=>!img.alt||!img.complete||img.closest("a.zoom")?.href!==img.src||
+            img.naturalWidth!==+img.getAttribute("width")||
             img.naturalHeight!==+img.getAttribute("height")).length};
       });
       assert.deepEqual(actual,{
@@ -68,7 +80,36 @@ async function test() {
       await page.emulateMedia({colorScheme:"dark"});
       await layout(360,lang);
       await page.emulateMedia({colorScheme:"light"});
+      await page.locator("#fig-known + figure .zoom").click();
+      assert.equal(page.url(),url("assets/"+lang+"/known.png"));
+      assert(await page.locator("img").evaluate(img=>img.naturalWidth>1000));
+      await page.goBack();
+      const figures=await page.locator(".experiment").evaluateAll(links=>links.map(a=>{
+        const u=new URL(a.href);
+        return [u.searchParams.get("case"),u.searchParams.get("lang")];
+      }));
+      const cases=["same","known","overlap","star","forest","contention","barriers","provision"];
+      assert.deepEqual(figures,cases.map(name=>[name,lang]));
+      for(const name of cases){
+        await page.locator('.experiment[href*="case='+name+'&"]').click();
+        assert.equal(await page.getAttribute("html","lang"),lang);
+        const check=await page.evaluate(()=>{
+          if(typeof reports!=="undefined")return origin;
+          if(typeof active!=="undefined")return active;
+          return nameOfCase;
+        });
+        assert.equal(check,name);
+        await page.goBack();
+      }
+      await page.locator("header a[href$='#try']").click();
+      assert.equal(new URL(page.url()).hash,"#try");
+      assert.equal(await page.getAttribute("html","lang"),lang);
+      await page.goBack();
       await page.locator(".brand").click();
+      await page.locator('[href^="survey.html?case=large"]').click();
+      assert.equal(await page.getAttribute("html","lang"),lang);
+      assert.deepEqual(await page.evaluate(()=>reports.map(r=>r.out.served.length)),[2,1,1]);
+      await page.goBack();
       await page.locator('[href^="inspect.html?case=line"]').click();
       assert.equal(await page.getAttribute("html","lang"),lang);
       assert.deepEqual(await page.evaluate(()=>[result.lower,result.finish,plan.sites.length]),[4999,4999,5000]);

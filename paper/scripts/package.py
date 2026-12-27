@@ -20,6 +20,7 @@ NAME = "pqc-network-proofs"
 COMMON = (
     "paper/report-*.md", "paper/review-*.md", "paper/*.html",
     "paper/*.lean", "paper/README.md", "paper/assets/*.json",
+    "NetworkPQC/Threshold/KnownSigners.lean", "NetworkPQC/Threshold/Completions.lean", "Tools/Adoption.lean",
     "paper/assets/*/*.png", "paper/data/*.csv", "paper/data/*.json",
     "paper/data/README.md", "paper/references.bib",
     "paper/scripts/*_study.py", "paper/scripts/make_plan.py", "docs/*-lab.html", "docs/migration-waves.md",

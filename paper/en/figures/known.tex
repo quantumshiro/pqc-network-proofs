@@ -1,0 +1,33 @@
+% Each dot is one subset of the four possible additional signers.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[anchor=west,font=\figfont\bfseries] at (0,3.53) {Known signers};
+  \node[anchor=west] at (0,2.38) {$S=\{1,4\}$};
+  \node[anchor=west] at (0,1.00) {$S=\{2,4\}$};
+  \draw[Rule] (0,3.15)--(15.25,3.15);
+  \draw[Rule] (0,1.71)--(15.25,1.71);
+  \draw[Rule] (0,.32)--(15.25,.32);
+  \foreach \m/\ways/\up/\down in {0/1/0/0,1/4/2/1,2/6/5/3,3/4/4/3,4/1/1/1}{
+    \pgfmathsetmacro{\x}{3.86+2.55*\m}
+    \node at (\x,3.53) {$m=\m$};
+    \foreach \y/\hits in {2.64/\up,1.23/\down}{
+      \ifnum\hits=\ways
+        \fill[Pale,rounded corners=1.2mm] (\x-1.08,\y-.76) rectangle (\x+1.08,\y+.33);
+      \fi
+      \foreach \i in {1,...,\ways}{
+        \pgfmathsetmacro{\cx}{\x+.318*(\i-(\ways+1)/2)}
+        \ifnum\i>\hits
+          \draw[Accent,line width=.85pt,fill=white] (\cx,\y) circle (.098);
+        \else
+          \fill[Deep] (\cx,\y) circle (.104);
+        \fi
+      }
+      \node[font=\figfont\bfseries] at (\x,\y-.46) {\hits\,/\,\ways};
+    }
+  }
+  \fill[Deep] (.25,-.14) circle (.104);
+  \node[anchor=west,labeltext] at (.49,-.14) {Survives any one loss};
+  \draw[Accent,line width=.85pt,fill=white] (5.62,-.14) circle (.098);
+  \node[anchor=west,labeltext] at (5.86,-.14) {Can lose every path};
+  \fill[Pale,draw=Rule] (10.65,-.27) rectangle (10.99,-.01);
+  \node[anchor=west,labeltext] at (11.10,-.14) {All choices work};
+\end{tikzpicture}

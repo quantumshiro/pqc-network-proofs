@@ -1,6 +1,6 @@
 # Data and saved plans · 公開データと切替計画
 
-[English paper](../report-en.md#sec-study) · [日本語の説明](../report-ja.md#sec-policy) · [Reproduction / 再現手順](../README.md#reproduce)
+[English paper](../report-en.md#sec-study) · [日本語の説明](../report-ja.md#sec-policy) · [Reproduction / 再現手順](../README.md#reproduce) · [Adoption and placement / 導入率と配置](#survey)
 
 All files here use synthetic inputs. The three per-graph CSVs enumerate the same 4,096 directed graphs on four labeled sites with no self feeds. They are **three studies of one graph set**. Each includes the empty graph and graphs with both directions of a pair. The counts give no estimate of deployment frequency on the Internet.
 
@@ -171,3 +171,109 @@ python3 paper/scripts/make_plan.py barriers 100 | make -s -C paper verify FILE=-
 The last two plans are optimal by the [fixed-delay theorem](../report-en.md#thm-barriers). The general-purpose test misses both. The [generator](../scripts/make_plan.py) uses consecutive synthetic site IDs starting at one. Each line edge needs one tick. In `forest Q` each of Q receivers has its own Q senders, the delay bound is Q squared and capacity is one.
 
 後の2例は[遅延を固定したときの定理](../report-ja.md#thm-barriers)で最短だと分かりますが、汎用の下限だけでは判定できません。数値は実機の性能測定値ではありません。
+
+<a name="survey"></a>
+
+## Adoption and placement · 導入率と配置
+
+Open [survey.html](../survey.html) locally. Select a case to see the receiver rules, available candidates and one minimum set of signer losses that would remove all active candidates for the chosen demand. Each edit adds a comparison row. Opening another file or preset replaces the table. Save before switching.
+
+[比較画面](../survey.html)を端末で開き、ケース名を押します。受信者と宛先を選ぶと、使える候補と、全候補が失われる最小の停止集合の一例を確認できます。変更案は元の行を残して表に追加します。別のファイルや例を開く前に、残したいケースを保存してください。
+
+[Mathematical model](../report-en.md#sec-placement) · [モデルと前提](../report-ja.md#sec-adoption) · [Sample input / 入力例](../../examples/adoption.json)
+
+| Preset · 例 | What changes · 見どころ |
+|---|---|
+| Identical rates · 3率が同じ | At 80%, 60% and 20%, one signer can be off path, or one target session can still allow classical evidence alone. 候補不足と受信方針の例外を別々に再現します。 |
+| All rates rise · 3率が上がる | Deployment rises from 60/60/20% to 80/80/40%. Receiver 64498 gains a classical-only exception. 3率の上昇と対象での保証の喪失が同時に起こります。 |
+| 100% use · 使用率100% | Verification alone counts as use. 全ASが検証に成功していても、今期の署名者数はゼロの場合があります。 |
+| One signer lost · 1署名者の停止 | Sharing one signer reduces the minimum cut from two to one. 1 ASを共有すると、二つの候補を同時に失う場合があります。 |
+| Retiring classical signatures · 従来署名の終了 | Both policies require PQC. A dual policy also needs classical evidence. 両方を要求する接続が残ると、従来署名を外せません。 |
+| Partly known signers · 署名者の一部が判明 | Keep two known signers. A coordinator needs one more. Unknown identities may require three or four. [Figure data / 図の再計算](#known) |
+| 1,000 ASes · 1,000 ASの例 | At 90%, 60% and 0.2%, moving enforcement or one signer reduces the number of targets meeting both conditions from two to one. 同時停止を最大1 ASとし、対象を2 ASに限定した合成例です。 |
+
+In the last example there are 598 signers and two additional verifiers. Each target has two disjoint candidate signer sets. The first row places all eight relevant signers and both enforcing receivers where needed. The second moves enforcement away from receiver 1000. The third replaces signer 1 with 599. Before any loss, receiver 999 still has one active candidate. Losing signer 3 or 4 removes it. Only three ASes have listed inbound rules in this example.
+
+最後の例では598 ASが署名し、別の2 ASが検証します。必須化したASは2つです。2行目では受信者1000の必須化を解除し、代わりにAS 1で必須にします。3行目では署名者1を599に入れ替えると、受信者999の候補が1本になります。さらに3または4が停止するとその候補も失われます。例で受信方針を持つのは3 ASです。0.2%はこの対象を指定したときの値であり、他のASへの保護を含みません。
+
+<a name="known"></a>
+
+### Reproduce the signer counts · 追加配置数を再現する
+
+Open **Partly known signers** or load [known-signers.json](../../examples/known-signers.json). Each target is receiver 6. It must retain a path after any one signer stops. Both rows have two confirmed signers, four unconfirmed eligible ASes and three candidate sets. Choose a row and move the slider. The upper table still describes the original observations.
+
+「署名者の一部が判明」を開くか、[6 ASの入力](../../examples/known-signers.json)を読み込みます。受信者は6で、どの1 ASが署名を停止しても候補を一つ以上残すのが目標です。ケース名を選び、追加数を変えてみてください。表の3率は観測記録のままです。
+
+| Confirmed · 確認済み | Add 0 | Add 1 | Add 2 | Add 3 | Add 4 |
+|---|---:|---:|---:|---:|---:|
+| 1 and 4 | 0/1 | 2/4 | 5/6 | 4/4 | 1/1 |
+| 2 and 4 | 0/1 | 1/4 | 3/6 | 3/4 | 1/1 |
+
+Each cell counts successful choices over all choices of the given size. In the first row, either 2 or 3 can help. In the second, 1 is indispensable. Pick **Compare a case with these signers** to add one minimum set without changing the receiver rules. The [theorem and diagram](../report-en.md#sec-known) distinguish choosing the extra signers from knowing only how many exist.
+
+各セルは「成立数 / 全配置数」です。1行目は2か3のどちらか、2行目は1の追加が必要です。「この署名者を加えたケースを比較」を押すと、受信方針を変えずに最小の追加例を試せます。追加場所を選べるか不明かで[必要な追加数](../report-ja.md#sec-known)は変わります。全配置に一様な確率を仮定した場合に限って、この比をその配置モデルでの成立確率と解釈できます。量子攻撃の成功確率や運用中の障害頻度は推定しません。
+
+```sh
+lake env lean --run Tools/Adoption.lean json examples/known-signers.json
+```
+
+In row three of **1,000 ASes**, only one of the 302 remaining eligible ASes restores the missing signer. With m extra signers, the successful fraction is m/302. Set the slider to 151 to see the exact integers behind 1/2. To exclude verification-only ASes, supply the eligible set explicitly. The examples allow ASes to sign other advertisements even if they appear on none of these paths.
+
+「1,000 ASの例」の3行目では、追加できる302 ASのうちAS 1が必要なので、指定数を m とすると成立数の比は m/302 です。追加数151ならちょうど半分です。例では対象の経路に登場しないASも別の広告に署名できると仮定します。検証専用ASが分かっている場合は `eligibleSigners` から除外します。
+
+### Input · 入力
+
+Use a survey object or a nonempty array. Each object fixes one population, observation window, protocol profile and set of demands. Use the same scope when comparing rows. Include **all** in-scope inbound rules for each receiver. The tool cannot detect an omitted rule.
+
+単独のケースまたは1件以上の配列を使います。観測期間、方式、母集団、保護対象をそろえて比較してください。受信方針の収集漏れは自動判定できません。ASごとに対象の接続をすべて含めます。
+
+| Field | Meaning · 意味 |
+|---|---|
+| `name` | Case label. ケースの識別名。 |
+| `population` | AS IDs in the denominator, including inactive ASes. 通信がなかったASも含む分母。 |
+| `installed` | IDs in the population with the relevant PQ function. 対象機能を実装したAS。 |
+| `signed`, `verified` | Successful signing and verification events at installed ASes. Repeated IDs count once. 両方の記録があるASも使用数では1 ASです。 |
+| `eligibleSigners` | Optional upper bound on signing IDs. Include all confirmed signers and only installed ASes. Defaults to `installed`. 確認済みの署名者を含め、検証専用ASを除けます。 |
+| `testAdditional` | Optional number of extra signers to test, from zero to the remaining eligible count. Defaults to one if possible, otherwise zero. スライダーで指定した値を保存します。署名者の記録を変更すると、残りの候補数を超えた場合に限り上限まで下げます。 |
+| `policies` | One `[id, rule]` per inbound session. `legacy` requires classical evidence, `dual` requires both, `pqOnly` requires PQ evidence. The latter two require installation. 受信接続ごとの設定です。 |
+| `losses` | Maximum number of signing roles lost at once. 同時に署名できなくなるAS数の上限です。受信側の停止は対象外です。 |
+| `demands` | Each entry gives a `receiver` with listed policy, a `name` and `paths`. Each path lists required signer IDs in the population and excludes the receiver. どれか1本を残したい候補は同じ配列に入れ、すべて満たしたい宛先は別の要素にします。 |
+
+Check the origin, direction, signing profile, verification keys and size on each candidate first. Recheck after any policy or algorithm change. The calculation assumes that recorded signers can sign the relevant advertisement. A previous verification may refer to a different route. `paths: []` supplies no candidate. `paths: [[]]` supplies an alternative independent of all variable signers.
+
+各候補はPQCを必須にする条件で、広告権限・向き・方式・検証鍵・サイズを事前に検査してください。方針・方式を変えたら再検査が必要です。署名実績のあるASが当該広告に署名できると仮定します。過去の検証実績が当該経路に対するものとは限りません。`[]` は候補なし、`[[]]` は可変の署名者がいなくても使える候補が1本ある場合です。
+
+### Results · 判定と再検査
+
+**Save all cases** writes `pqc-surveys.json`. **Save selected case** writes `pqc-survey.json`. Both contain arrays of inputs. Only the documented fields are preserved. **Save results** writes `pqc-survey-results.json` in table order. Run from a full checkout after `lake build`. The `json` command produces one result per case. A successful command can report `ready: false`. Malformed input returns status 1.
+
+「全ケースを保存」と「選択中のケースを保存」は入力の配列を保存します。上記の項目以外は引き継ぎません。「判定結果を保存」は全行の結果です。次のコマンドはリポジトリのルートで `lake build` の後に実行します。`-` は標準入力です。判定が不成立でも正常終了します。入力に誤りがあると終了コードは1です。
+
+```sh
+lake env lean --run Tools/Adoption.lean json examples/adoption.json
+lake env lean --run Tools/Adoption.lean json - < "$HOME/Downloads/pqc-surveys.json"
+lake env lean --run Tools/Adoption.lean report "$HOME/Downloads/pqc-survey.json"
+```
+
+| Output | Interpretation · 判定の読み方 |
+|---|---|
+| `population`, `installed`, `used`, `required`, `signers`, `verifiers` | Exact counts. Divide the respective counts by `population` for rates. 必須数は対象の受信接続が1件以上あり、全件でPQCを要求するAS数です。 |
+| `targets`, `policyGaps`, `mixed` | Targets are distinct receivers in demands. Gaps are targets without full enforcement. Mixed rules include any AS with both enforcing and non-enforcing sessions. 混在は対象外のASも数えます。 |
+| `withoutVerification`, `needsClassical` | Targets with no verification record or with at least one session still requiring classical evidence, respectively. 検証実績がない対象と従来署名を外せない対象を分けます。 |
+| `losses`, `demands` | Per demand, `listed` counts paths, `active` counts those with all signers and `survives` tests every loss of up to `losses` signers. `cut` and `activeCut` give the smallest hitting-set size before and after filtering paths. 全候補が失われる最小停止数です。停止だけでは失われない場合は母集団の数に1を加えた値です。 |
+| `robust`, `ready`, `served` | `robust` requires every demand to survive. `ready` also requires all target receivers to enforce. `served` lists receivers meeting both for every one of their demands. 過去の検証実績は別項目です。 |
+| `logRange` | Allow every signer set between the recorded and eligible sets. `observed` means the recorded set suffices, `impossible` means even all eligible signers fail, and `uncertain` permits both. 署名ログだけに欠落があり得るときの経路条件です。 |
+| `eligibleSigners`, `additionalAny` | Size of the possible signer pool, then the minimum extra count guaranteeing all demands at any placement with the existing signers fixed. `null` means the full pool fails. 上限集合の要素数と、確認済みのASを動かさず追加数だけで保証できる最低数です。 |
+| `additionalChosen`, `choiceStatus` | Minimum additions when you choose the signers. `exact` gives a number. `impossible` and `skipped` give `null` for different reasons. 追加先を選べるときの最低数です。達成不能と探索省略を区別します。 |
+| `completions` | `extra` is the tested count. `passing` and `total` are exact decimal strings. `passing` can be `null` if a search was skipped. 追加数、全需要で停止に耐える配置数、全配置数です。受信方針と過去の検証実績は数えません。 |
+| `minServed`, `maxServed` | Exact range if only enforcement moves among installed receivers with listed sessions. 必須数と署名者の配置を固定し、必須化する受信者だけを入れ替えます。 |
+| `cut`, `signersForAnyPlacement` | Across all demands, let κ be the smallest cut before filtering paths. With enforcement at all targets, population N and loss limit t, the minimum signer count for **all** placements is N + 1 − κ + t. Return `null` above N and zero if κ = N + 1. 現在の実装数・使用数を固定せず、母集団全体から署名者を選ぶ場合です。 |
+| `anyPlacement` | A count-only guarantee allowing arbitrary enforcement placement as well. For the nonempty target set this also needs `required = population`. 必須化の位置も不明な場合です。 |
+
+**Search limits.** The number for arbitrary additions uses the two-budget test in the paper. For an uncertain case, let r count eligible, unconfirmed IDs appearing on any input path. The optional targeted search requires r ≤ 10, at most 18 candidates per demand and a work estimate at most 262,144. Start with the number of distinct confirmed signers plus one. For each demand add its longest distinct-ID path length (at least one) times two raised to its candidate count. Multiply the sum by two raised to r. These are computation limits. A skipped search leaves `additionalAny` available. Even after a skip, the number passing is known at zero additions and at or above the guaranteed threshold.
+
+**探索の上限**　未確認で署名可能なASのうち入力経路に現れる数を r とします。配置を選ぶ探索は r が10以下、各需要18候補以下、上の式による計算量の目安が262,144以下のときに行います。省略した場合も追加数だけで保証できる境界は表示されます。ブラウザーでは次の入力上限も適用します。
+
+The HTML tool accepts up to 32 cases and 8 MiB, including the saved input array. Each case accepts 1–50,000 population entries, IDs 0–4,294,967,295, a loss limit of 0–1,000,000,000, 1–256 demands, at most 16 paths per demand and 256 IDs per path. A name can have 512 UTF-16 code units. For each demand multiply two raised to its path count by the longest input path length, using one for a zero length. The sum cannot exceed 3,000,000. The Lean search has a different cost and can be expensive on overlapping families.
+
+ブラウザーでは32件・8 MiBまでです。1ケースにつき母集団は最大50,000件、需要は最大256件、1需要16候補、1候補256 IDまでです。探索量にも上限があります。Leanとブラウザーの計算方法は異なります。`make -C paper browser` は、経路に現れ得る3 IDの候補集合・実装状況・署名実績・停止数・追加数を変えた82,944件を含めて照合します。画面とJSONの読み書きは証明の対象外です。

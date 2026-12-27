@@ -44,6 +44,12 @@
         "source": "d27019b27b6bd0821c7c34cbac75e9fd33cc55f65629eb0e7e3dee28b290da00",
         "width": 1317
       },
+      "known": {
+        "height": 395,
+        "png": "a078bca8ee470e66c4e80f5640d96a6d882829a145db3e2c21e6ba17e3d9ec93",
+        "source": "a66c049b9c41eca10d23b942426e0e1bcf1b363504305c0d92e520ffc9bc07ed",
+        "width": 1353
+      },
       "overlap": {
         "height": 384,
         "png": "65d4fd7b9fb8ac5fc1c9a83f03cc39a05311af1d821e11d407a68e8ad4d62ea8",
@@ -75,7 +81,7 @@
         "width": 1320
       }
     },
-    "preamble": "5aeb54893301def2d0fc623c84e542f164549f9eed404abce76ebe49c9855787"
+    "preamble": "1f9e4809f314c4990ce518536f9e288ebd2a24fa694d9f75ed83c53b94f9f240"
   },
   "ja": {
     "figures": {
@@ -127,6 +133,12 @@
         "source": "3d4425ddc5584f3e83e4c6810a6deaecdbece8c6228b211e1eb6dd6ec127bef9",
         "width": 1288
       },
+      "known": {
+        "height": 393,
+        "png": "ea3a0fc4981681bbf7713c856c2144740eef436042f3a9d7aa91dc1bcfc2adac",
+        "source": "0cdd355822ab708f421cc92a1720d2146219101efcbb877ab9341b0cfaf8fb67",
+        "width": 1353
+      },
       "overlap": {
         "height": 383,
         "png": "00bdeea1a63603439202755f2cdad94bfa22757519c30be53cde9f1ef80d0854",
@@ -170,7 +182,7 @@
         "width": 1331
       }
     },
-    "preamble": "9835ae0cf6ebcaed6176cb22db77d865b9cdae461609e4c6e7534b8679b36701"
+    "preamble": "53a2cb85ede22d23563ad2736a21a4c359c5bb7deb0e1f5558365c90b9a52b7a"
   },
   "style": "5b8e6cf70d592100525d745adf7a9b342bd4bb496354095b29115cd89c0f00c3"
 }

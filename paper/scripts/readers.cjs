@@ -37,6 +37,18 @@ function convert(lang) {
   assert(entries.length >= 10);
   const nav = entries.map(([, name, id]) => '<li><a href="#' + id + '">' + esc(name) + '</a></li>').join("\n");
   const figures = JSON.parse(read("assets/figures.json"))[lang].figures;
+  // The local readers can open the corresponding experiment directly.
+  // Use figure keys because the numbering differs between editions.
+  const labs = {
+    adoption:   ["survey","same",pick("署名者と受信方針を入れ替える","Move a signer or change a receiver’s policy")],
+    known:      ["survey","known",pick("署名者の追加数を変えて比較する","Vary the number of extra signers")],
+    capacity:   ["explorer","overlap",pick("広告の長さを変えて境界を確かめる","Find the byte limit for paired blocks")],
+    deadlines:  ["explorer","star",pick("作業枠と遅延を変えてみる","Change the capacity or delay bound")],
+    forest:     ["inspect","forest",pick("12拠点の日程を検査する","Inspect the twelve-site schedule")],
+    contention: ["inspect","contention",pick("同じ作業枠を使う5拠点を調べる","Inspect the shared slots at five sites")],
+    barriers:   ["inspect","barriers",pick("8拠点の日程を動かしてみる","Try an earlier finish at eight sites")],
+    provision:  ["explorer","provision",pick("併記する送信者を選び直す","Change which senders can pair the blocks")]
+  };
   let body = md.render(plain);
   body = body
     .replace(/<p><a name="([^"]+)"><\/a><\/p>/g, '<div class="anchor" id="$1"></div>')
@@ -52,8 +64,18 @@ function convert(lang) {
     .replace(/<\/table>/g, '</table></div>')
     .replace(/<h2>(Contents|目次)<\/h2>\s*<ul>[\s\S]*?<\/ul>/, "")
     .replace('href="report-'+other+'.md"', 'href="read-'+other+'.html"')
-    .replace('href="README.md#try"', 'href="explorer.html?lang='+lang+'"')
+    .replace('href="README.md#try"', 'href="index.html?lang='+lang+'#try"')
+    .replace(/(<figure><img [^>]*src="assets\/(?:en|ja)\/([a-z]+)\.png"[\s\S]*?<\/figcaption>)<\/figure>/g,
+      (all, figure, key) => {
+        if (!Object.hasOwn(labs,key)) return all;
+        const [app, preset, label] = labs[key];
+        const href = app+".html?case="+preset+"&amp;lang="+lang;
+        return figure+'<a class="experiment" href="'+href+'">'+esc(label)+' <span aria-hidden="true">→</span></a></figure>';
+      })
+    .replace(/<figure>(<img [^>]*src="(assets\/(?:en|ja)\/[a-z]+\.png)"[^>]*>)/g, (_, img, src) =>
+      '<figure><a class="zoom" href="'+src+'" title="'+pick("図を拡大","View at full size")+'">'+img+'</a>')
     .replace(/FORMULA([0-9]+)END/g, (_, n) => math[+n]);
+  assert.equal((body.match(/class="experiment"/g)||[]).length, Object.keys(labs).length);
   assert(!body.includes("FORMULA"));
   for (const id of places) assert(body.includes('id="'+id+'"'), id);
   assert.equal((body.match(/<math /g)||[]).length, math.length);
@@ -72,13 +94,13 @@ function convert(lang) {
     '<a href="read-'+other+'.html" hreflang="'+other+'">'+pick("English","日本語")+'</a>',
     '<a href="report-'+lang+'.md">Markdown</a>',
     '<a href="../output/pdf/pqc-network-proofs-'+lang+'.pdf">PDF</a>',
-    '<a href="explorer.html?lang='+lang+'">'+pick("計算例","Explore")+'</a></nav></div></header>',
+    '<a href="index.html?lang='+lang+'#try">'+pick("計算例","Explore")+'</a></nav></div></header>',
     '<main><aside><nav aria-label="'+pick("目次","Contents")+'">',
     '<a class="return" href="#top">'+pick("先頭へ戻る","Back to top")+'</a>',
     '<ul>',nav,'</ul></nav></aside>',
     '<article id="article"><div id="top" class="anchor"></div>',
     '<details class="mobile"><summary>'+pick("目次を開く","Table of contents")+'</summary><ul>'+nav+'</ul></details>',
-    '<p class="scrollhint">'+pick("横に長い数式と表は左右にスクロールできます。","Scroll wide equations and tables sideways.")+'</p>',
+    '<p class="scrollhint">'+pick("図をタップすると拡大できます。長い数式と表は左右にスクロールできます。","Tap a figure to enlarge it. Scroll wide equations and tables sideways.")+'</p>',
     body.trim().replace('<div class="anchor" id="top"></div>', ''),'</article></main><a class="jump" href="#top">'+pick("目次 ↑","Top ↑")+'</a></body></html>',''
   ].join("\n");
   const file="read-"+lang+".html";

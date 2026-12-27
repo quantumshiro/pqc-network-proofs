@@ -47,7 +47,7 @@ We separate two obligations. **Provenance** constrains every accepted route, inc
 
 Pioppini et al. [[2](#ref-2)] estimated BGPsec UPDATE sizes across 18.16 million AS paths from a Route Views 2 snapshot. We take a different quantity as input to planning. For each required feed we ask which of its four endpoint states can carry a complete advertisement. This makes a transient size violation visible even when either steady state would fit. Our examples use synthetic workloads throughout.
 
-The paper makes three contributions. First, it links acceptance of experimental BGPsec bytes to explicit assumptions on keys, origins and signing records. Second, it relates the choice of signature blocks and admission rules to simultaneous changes, deadlines and the placement of senders offering both blocks. Third, it expresses resilience to signer outages and correlated profile withdrawals in terms of hitting sets. With senders first, zero releases and delay two, an interval bound is tight on every four- to six-site acyclic graph. Repeated eight-site layers yield an unbounded gap.
+The paper makes three contributions. First, it links acceptance of experimental BGPsec bytes to explicit assumptions on keys, origins and signing records. Second, it relates the choice of signature blocks and admission rules to simultaneous changes, deadlines and the placement of senders offering both blocks. With senders first, zero releases and delay two, an interval bound is tight on every four- to six-site acyclic graph. Repeated eight-site layers yield an unbounded gap. Third, it derives exact provisioning thresholds for partially observed signers and correlated profile withdrawals.
 
 <a name="sec-model"></a>
 
@@ -154,6 +154,48 @@ If only the three rates in [(3)](#eq-rates) are known, every use might be verifi
 
 For example, the choices $\lbrace 1,2\rbrace$ or $\lbrace 3,4\rbrace$ tolerate one loss from four live signers. Substituting $\lbrace 1,3\rbrace$ for $\lbrace 3,4\rbrace$ keeps both paths the same length but makes signer 1 indispensable. The cut falls from two to one.
 
+<a name="sec-known"></a>
+
+### 3.3 When only some signing identities are known
+
+An aggregate count may record more distinct signers than the available log identifies. Fix a set $U$ of possible signers with $S\subseteq U\subseteq I$. Discard candidates that require a signer outside $U$. Suppose the count establishes at least $m$ additional signers in $U\setminus S$. A completion is a set $D$ with $S\subseteq D\subseteq U$ and $\lvert D\rvert\ge\lvert S\rvert+m$. Every such completion is possible. The receiver condition $T\subseteq E$ is checked separately.
+
+<a name="thm-known"></a>
+
+**Theorem 3. Partially known signers**
+
+Assume $0\le m\le\lvert U\rvert-\lvert S\rvert$. Every completion retains a candidate for each demand after any loss of at most $t$ signers iff the following test holds. For each demand and each set $H\subseteq U$ meeting all its remaining candidates,
+
+<a name="eq-known"></a>
+
+$$
+\lvert H\cap S\rvert\le t\quad\Longrightarrow\quad \lvert S\rvert+m+\lvert H\rvert\gt \lvert U\rvert+t .\tag{5}
+$$
+
+The test is unchanged if exactly $m$ extra signers are known to exist.
+
+**Proof sketch**
+
+If a demand fails, take $H$ to be the complement in $U$ of the surviving signers. It meets every candidate. At most $t$ members of $D$ lie in $H$, so $\lvert H\cap S\rvert\le t$ and $\lvert D\rvert+\lvert H\rvert\le\lvert U\rvert+t$. Conversely, for a violating $H$, form $D$ by adding $m$ signers to $S$, taking those outside $H$ first. Either $D\cap H=S\cap H$, or $D\cup H=U$ and $\lvert D\cap H\rvert=\lvert D\rvert+\lvert H\rvert-\lvert U\rvert$. In either case $\lvert D\cap H\rvert\le t$. Losing those signers eliminates every candidate.
+
+Only hitting sets containing at most $t$ confirmed signers matter. Let $h$ be the smallest size of such a set over all demands. The minimum extra count is $\lvert U\rvert-\lvert S\rvert+t+1-h$. If there is no such set, zero suffices. A value above $\lvert U\rvert-\lvert S\rvert$ means even the full pool fails. Lean checks both budgets while branching on one signer of an uncovered candidate, then uses binary search on $m$. A separate search for a chosen addition needs only unconfirmed IDs occurring on candidates. Both searches can be exponential.
+
+For an exact count, put $R=U\setminus S$ and let $K\subseteq R$ include every ID in $R$ on a retained candidate. Let $a_j$ count the $j$-element subsets of $K$ that, together with $S$, tolerate all allowed losses. The number of successful choices of $m$ extra signers is
+
+$$
+c_m=\sum_{j=0}^{\min(m,\lvert K\rvert)} a_j\binom{\lvert R\rvert-\lvert K\rvert}{m-j}.
+$$
+
+Each choice has a unique intersection with $K$. Its other members cannot change which candidates survive. A coordinator succeeds iff $c_m\gt 0$. Every placement works iff $c_m=\binom{\lvert R\rvert}{m}$. This counts each placement once even when several candidates survive.
+
+<a name="fig-known"></a>
+
+![For zero through four additions the totals are 1, 4, 6, 4 and 1. The counts surviving any one loss are 0, 2, 5, 4 and 1 with signers 1 and 4, and 0, 1, 3, 3 and 1 with 2 and 4.](assets/en/known.png)
+
+**Figure 3.** Each dot represents one choice of $m$ additional signers out of four. Filled dots tolerate any single signing outage. The counts enumerate possibilities without assigning probabilities.
+
+In [Figure 3](#fig-known), $U=\lbrace 1,\ldots,6\rbrace$, receiver 6 enforces PQ, and the candidate sets are $\lbrace 1,2\rbrace ,\lbrace 1,3\rbrace ,\lbrace 4\rbrace$. IDs 5 and 6 can sign other advertisements. The inclusion-minimal hitting sets are $\lbrace 1,4\rbrace$ and $\lbrace 2,3,4\rbrace$. With $S=\lbrace 1,4\rbrace$ the smaller one exceeds the loss budget, so $h=3$ and three additions suffice. With $S=\lbrace 2,4\rbrace$ that set meets the budget, so $h=2$ and all four additions are necessary. A coordinator can instead choose one signer in either case, ID 2 in the first row or ID 1 in the second.
+
 <a name="sec-order"></a>
 
 ## 4 From local compatibility to a global rollout
@@ -169,14 +211,14 @@ Draw a prerequisite arc $x\to y$ if $P_{10}=0$, and $y\to x$ if $P_{01}=0$. Thes
 <a name="eq-order"></a>
 
 $$
-\tau(y)\le\tau(x)\quad\text{under atomic visibility},\qquad \tau(y)\lt \tau(x)\quad\text{under partial visibility}.\tag{5}
+\tau(y)\le\tau(x)\quad\text{under atomic visibility},\qquad \tau(y)\lt \tau(x)\quad\text{under partial visibility}.\tag{6}
 $$
 
 Each inequality is sufficient because the forbidden state cannot occur. It is necessary because the violating order, or exposing $x$ alone during a tie, would exhibit that state.
 
 <a name="thm-scc"></a>
 
-**Theorem 3. Minimum batch capacity**
+**Theorem 4. Minimum batch capacity**
 
 Let $w$ be the maximum cardinality of a strongly connected component (SCC) in the prerequisite graph, including isolated vertices. Set $w=0$ on an empty vertex set. A schedule changing at most $k$ sites at any index exists iff $w\le k$ for atomic visibility, and iff $w\le\min(1,k)$ for partial visibility.
 
@@ -188,7 +230,7 @@ Chain the inequalities along paths. Mutual reachability forces equality of switc
 
 ![A, B and C change together, followed by D and then E. The largest strongly connected component has three sites.](assets/en/components.png)
 
-**Figure 3.** A batch of three is necessary and sufficient for atomic changes. No batch size accommodates arbitrary partial visibility in this graph.
+**Figure 4.** A batch of three is necessary and sufficient for atomic changes. No batch size accommodates arbitrary partial visibility in this graph.
 
 <a name="sub-4-2"></a>
 
@@ -199,10 +241,10 @@ A message emitted at tick $s$ can be checked at any tick $s+\delta$ with $0\le\d
 <a name="eq-delay"></a>
 
 $$
-\tau(x)+D_{xy}\le\tau(y).\tag{6}
+\tau(x)+D_{xy}\le\tau(y).\tag{7}
 $$
 
-Together with atomic precedence and the endpoint tests, this condition on each affected feed is necessary and sufficient. A new send cannot arrive earlier than its send tick. An old send can arrive no later than the bound in [(6)](#eq-delay). A positive gap inside an SCC makes a plan impossible, even with atomic changes. Otherwise spacing consecutive components by more than the largest delay preserves the optimal batch capacity when the completion time is unconstrained.
+Together with atomic precedence and the endpoint tests, this condition on each affected feed is necessary and sufficient. A new send cannot arrive earlier than its send tick. An old send can arrive no later than the bound in [(7)](#eq-delay). A positive gap inside an SCC makes a plan impossible, even with atomic changes. Otherwise spacing consecutive components by more than the largest delay preserves the optimal batch capacity when the completion time is unconstrained.
 
 <a name="sec-wire"></a>
 
@@ -218,7 +260,7 @@ Fix one IPv4 /24 prefix per UPDATE. Let $h\ge1$ count signed segments, including
 
 $$
 \begin{aligned} L_1(s)&=52+e+h(28+s),\\
-L_2(s_0,s_1)&=55+e+h(50+s_0+s_1). \end{aligned}\tag{7}
+L_2(s_0,s_1)&=55+e+h(50+s_0+s_1). \end{aligned}\tag{8}
 $$
 
 Use $L=4{,}096$ bytes, or $65{,}535$ when the receiver has advertised the extended-message capability in the relevant direction [[12](#ref-12), §4]. An identical profile needs only one block. Two different profiles may have the same length. With five segments and $e=0$, a change between the SHA2 and SHAKE variants of SLH-DSA-128s needs 39,472 bytes on either side and 78,865 bytes if both are carried.
@@ -265,7 +307,7 @@ The old receiver requires classical evidence and the new one requires PQ evidenc
 
 <a name="thm-phase"></a>
 
-**Corollary 4. Paired policy**
+**Corollary 5. Paired policy**
 
 For a per-batch limit $k$, the two static feasibility conditions are
 
@@ -274,18 +316,18 @@ For a per-batch limit $k$, the two static feasibility conditions are
 $$
 \begin{aligned} \text{Atomic:}\quad & e\le2{,}411\quad\land\quad k\ge\begin{cases}1 & (e\le1{,}656),\\
 n+1 &(e\gt 1{,}656),\end{cases}\\
-\text{Partial:}\quad & e\le1{,}656\quad\land\quad k\ge1. \end{aligned}\tag{8}
+\text{Partial:}\quad & e\le1{,}656\quad\land\quad k\ge1. \end{aligned}\tag{9}
 $$
 
 **Proof sketch**
 
-Subtract the single and paired fixed costs from 65,535. Where only the single messages fit, every link induces both prerequisites, so all sites share an SCC. Apply [Theorem 3](#thm-scc). Any positive allowed delay on a blocked link then defeats uninterrupted delivery by [(6)](#eq-delay).
+Subtract the single and paired fixed costs from 65,535. Where only the single messages fit, every link induces both prerequisites, so all sites share an SCC. Apply [Theorem 4](#thm-scc). Any positive allowed delay on a blocked link then defeats uninterrupted delivery by [(7)](#eq-delay).
 
 <a name="fig-phase"></a>
 
 ![One at a time through 1,656 extra bytes, all three together through 2,411, then the new advertisement exceeds the limit.](assets/en/capacity.png)
 
-**Figure 4.** Paired policy for three sites. Solid markers include the boundary. For the 755 integer overheads from 1,657 to 2,411, both endpoints fit but sequential migration fails. At $e=2{,}000$, removing 344 bytes restores overlap.
+**Figure 5.** Paired policy for three sites. Solid markers include the boundary. For the 755 integer overheads from 1,657 to 2,411, both endpoints fit but sequential migration fails. At $e=2{,}000$, removing 344 bytes restores overlap.
 
 <a name="sub-6-2"></a>
 
@@ -295,14 +337,14 @@ As a controlled alternative, the sender always emits its own single block. The r
 
 <a name="thm-deadline"></a>
 
-**Theorem 5. Earliest final switch index**
+**Theorem 6. Earliest final switch index**
 
 Require partial visibility and acceptance of every send at delays $0,\ldots,D$ under this policy. A plan with batch limit $k$ and last switch index at most $H$ exists iff
 
 <a name="eq-deadline"></a>
 
 $$
-e\le2{,}411\quad\land\quad k\ge1\quad\land\quad n\max(1,D)\le H.\tag{9}
+e\le2{,}411\quad\land\quad k\ge1\quad\land\quad n\max(1,D)\le H.\tag{10}
 $$
 
 **Proof sketch**
@@ -337,18 +379,18 @@ Choose a relation $Q\subseteq M\times M$. Require that every $X\subseteq M$ with
 <a name="eq-rounds"></a>
 
 $$
-u_0(v)=r_v,\qquad u_{i+1}(v)=\max\bigl(\lbrace u_i(v)\rbrace \cup\lbrace u_i(x)+w:(x,v,w)\in A\rbrace \bigr).\tag{10}
+u_0(v)=r_v,\qquad u_{i+1}(v)=\max\bigl(\lbrace u_i(v)\rbrace \cup\lbrace u_i(x)+w:(x,v,w)\in A\rbrace \bigr).\tag{11}
 $$
 
 <a name="thm-windows"></a>
 
-**Theorem 6. Windows and capacity**
+**Theorem 7. Windows and capacity**
 
 A plan respecting all windows, capacity, visibility and delays exists iff the endpoint tests pass and some such $Q$ makes $u_m$ respect all arcs and upper bounds. For that $Q$, $u_m$ is the componentwise earliest schedule. It suffices to try the strict comparisons induced by ordered partitions of the sites.
 
 **Proof sketch**
 
-In a feasible plan $t$, take $Q=\lbrace (x,y):t(x)\lt t(y)\rbrace$. It separates every oversized set, since equal times would exceed capacity. Ranking each site by the number of strictly earlier sites preserves every comparison. Conversely, a schedule respecting $Q$ cannot put more than $k$ sites in one batch. The other arcs encode [(5)](#eq-order) and [(6)](#eq-delay).
+In a feasible plan $t$, take $Q=\lbrace (x,y):t(x)\lt t(y)\rbrace$. It separates every oversized set, since equal times would exceed capacity. Ranking each site by the number of strictly earlier sites preserves every comparison. Conversely, a schedule respecting $Q$ cannot put more than $k$ sites in one batch. The other arcs encode [(6)](#eq-order) and [(7)](#eq-delay).
 
 For fixed arcs, every feasible $t$ dominates $u_i$ by induction. To see why $m$ rounds suffice, define slack $s_i(v)=t(v)-u_i(v)$. At a strict increase in round $i+1$, some incoming arc attains the new value. Its source $x$ has $s_i(x)\le s_{i+1}(v)$ and must itself have increased in round $i$ unless $i=0$. Otherwise that arc would already have supplied the value. Slacks never increase. The sites with slack at most $s_i(x)$ in round $i$ therefore remain within the new bound, and $v$ joins them. By induction a strict increase in round $j$ requires at least $j+1$ sites. An unsatisfied arc after $m$ rounds would force another increase, a contradiction.
 
@@ -370,7 +412,7 @@ For each graph and policy, an independent Python implementation enumerates the 7
 
 ![Bidirectional dependencies become one-way dependencies on a three-site line. Adding a return feed closes the cycle.](assets/en/policy.png)
 
-**Figure 5.** Arrows point to prerequisites. The first two panels use feeds from $A$ to $B$ and $B$ to $C$. The last adds a feed from $C$ to $A$. The resulting cycle forces a tie under atomic visibility.
+**Figure 6.** Arrows point to prerequisites. The first two panels use feeds from $A$ to $B$ and $B$ to $C$. The last adds a feed from $C$ to $A$. The resulting cycle forces a tie under atomic visibility.
 
 <a name="tab-joint"></a>
 
@@ -390,7 +432,7 @@ For each graph and policy, an independent Python implementation enumerates the 7
 
 Removing a prerequisite cannot make an existing order invalid. This explains the zeros above the diagonal of [Table 3](#tab-joint). The minimum falls on 2,396 graphs and remains unchanged on 1,700. On 446 graphs the required batch drops from all four sites to one. Under the paired policy only the empty graph permits partial visibility. Under the sender-first policy the 543 acyclic graphs permit it, since reversing all feed directions preserves cycles.
 
-A smaller batch solves a delivery problem. The old receiver in the alternative policy still admits classical evidence. Until its cutover an arbitrary accepted route need not satisfy [Theorem 1](#thm-receive). A directed cycle can also prevent any serial solution, as [Figure 5](#fig-policy) illustrates. The counts characterize this finite design. Traffic volumes, path frequencies, policy dependencies outside the feed and the distribution of deployment graphs could all change an operational assessment.
+A smaller batch solves a delivery problem. The old receiver in the alternative policy still admits classical evidence. Until its cutover an arbitrary accepted route need not satisfy [Theorem 1](#thm-receive). A directed cycle can also prevent any serial solution, as [Figure 6](#fig-policy) illustrates. The counts characterize this finite design. Traffic volumes, path frequencies, policy dependencies outside the feed and the distribution of deployment graphs could all change an operational assessment.
 
 <a name="sec-timed"></a>
 
@@ -402,9 +444,9 @@ Keep the sender-first policy and require partial visibility. Set all release ind
 
 ![A, B and C send to D. With a delay bound of two, capacities three, two and one give last switch indices two, three and four.](assets/en/deadlines.png)
 
-**Figure 6.** Three senders supply a single receiver. The left arrows indicate sends. The right arrows show the two-tick gap from the last sender to D. A site switching at index $i$ uses its new state at tick $i+1$.
+**Figure 7.** Three senders supply a single receiver. The left arrows indicate sends. The right arrows show the two-tick gap from the last sender to D. A site switching at index $i$ uses its new state at tick $i+1$.
 
-The graph in [Figure 6](#fig-deadlines) has a one-edge critical path of weight two. With $k=2$ and $H=2$ there are six slots for four changes. Yet all three senders would have to change at index zero for D to switch by index two. At most two can do so. Delaying D to index three suffices. This is one reason to retain capacity in [Theorem 6](#thm-windows) even when every SCC is a singleton.
+The graph in [Figure 7](#fig-deadlines) has a one-edge critical path of weight two. With $k=2$ and $H=2$ there are six slots for four changes. Yet all three senders would have to change at index zero for D to switch by index two. At most two can do so. Delaying D to index three suffices. This is one reason to retain capacity in [Theorem 7](#thm-windows) even when every SCC is a singleton.
 
 <a name="tab-deadlines"></a>
 
@@ -425,7 +467,7 @@ Among the 543 acyclic graphs, exactly eight require more time at capacity two th
 
 The Python oracle enumerated $7^4=2{,}401$ assignments and recorded each assignment on every subgraph it serves. The Lean harness instead examined the 75 orders per graph. It discarded orders violating a sender prerequisite and checked the remaining 2,849 graph and order combinations with the certificate verifier. All 16,384 optima or infeasibility decisions agreed.
 
-A second test exercised release windows and self feeds. It used two sites, one feed, all 16 Boolean tables, all four directed endpoint pairs, six windows per site, three delay bounds, three capacities and two visibility modes. A direct simulation of visible subsets and packet delivery agreed with the Lean search in all 41,472 cases. The tests cover small instances only. The equivalence in [Theorem 6](#thm-windows) is independent of these sizes.
+A second test exercised release windows and self feeds. It used two sites, one feed, all 16 Boolean tables, all four directed endpoint pairs, six windows per site, three delay bounds, three capacities and two visibility modes. A direct simulation of visible subsets and packet delivery agreed with the Lean search in all 41,472 cases. The tests cover small instances only. The equivalence in [Theorem 7](#thm-windows) is independent of these sizes.
 
 <a name="sec-bound"></a>
 
@@ -442,14 +484,14 @@ Initialize $b(x)=r_x$ and assume $k\ge 1$. For each receiver $y$, keep the feeds
 <a name="eq-pack"></a>
 
 $$
-a+\left\lfloor\frac{\lvert X\rvert-1}{k}\right\rfloor+d .\tag{11}
+a+\left\lfloor\frac{\lvert X\rvert-1}{k}\right\rfloor+d .\tag{12}
 $$
 
-Also apply [(11)](#eq-pack) to all the retained senders together with $a=d=0$. After visiting the sites, treat completion as a common destination with gap zero from every site, including isolated ones. Take the maximum of the resulting group bounds and the all-site count with $a=d=0$. Call this value $B$.
+Also apply [(12)](#eq-pack) to all the retained senders together with $a=d=0$. After visiting the sites, treat completion as a common destination with gap zero from every site, including isolated ones. Take the maximum of the resulting group bounds and the all-site count with $a=d=0$. Call this value $B$.
 
 <a name="thm-bound"></a>
 
-**Theorem 7. Completion bound**
+**Theorem 8. Completion bound**
 
 For any visit order, every feasible plan finishes at or after $B$. A feasible schedule finishing at $B$ is optimal.
 
@@ -469,7 +511,7 @@ Take $q\ge2$ disjoint groups of $q$ senders, each group feeding its own receiver
 
 ![Three sender groups change at indices zero through eight. The receivers follow at 11, 14 and 17. The bound of 13 falls four ticks short.](assets/en/forest.png)
 
-**Figure 7.** An optimal plan for three groups of three senders. Each arrow spans nine indices from the last sender in $X_i$ to receiver $R_i$. The grouped bound is 13. Completion requires 17.
+**Figure 8.** An optimal plan for three groups of three senders. Each arrow spans nine indices from the last sender in $X_i$ to receiver $R_i$. The grouped bound is 13. Completion requires 17.
 
 Each receiver sees only $q$ senders and gets a bound of at most $q^2+q-1$. At most $q$ receivers can share a positive bound, so $B\le q^2+2q-2$. The optimum exceeds $B$ by at least $(q-1)^2$. Lean proves the exact deadline and this gap in `Forest.finish_iff` and `Forest.shortfall`.
 
@@ -481,7 +523,7 @@ We designed the bound using the four-site examples. To examine it on larger grap
 
 <a name="tab-bounds"></a>
 
-**Table 5.** Labeled acyclic graphs paired with a batch limit. Columns three through five count cases where the indicated lower bound equals the optimum. The final column counts cases missed by [(11)](#eq-pack).
+**Table 5.** Labeled acyclic graphs paired with a batch limit. Columns three through five count cases where the indicated lower bound equals the optimum. The final column counts cases missed by [(12)](#eq-pack).
 
 | Sites | Cases | Longest path | Path and slots | Grouped | Missed |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -489,7 +531,7 @@ We designed the bound using the four-site examples. To examine it on larger grap
 | 5 | 146,405 | 133,361 | 134,175 | 146,045 | 360 |
 | 6 | 22,689,018 | 20,793,675 | 20,976,500 | 22,627,218 | 61,800 |
 
-The first baseline is the weight of the longest path. The second takes its maximum with $\lfloor(m-1)/k\rfloor$. For six sites the grouped calculation certifies 1,650,718 additional cases. Every miss in the table is by one index. The family in [Figure 7](#fig-forest) shows why this error cannot be extrapolated to larger systems or different delays. The counts weight graphs equally within each size and do not estimate operational frequencies.
+The first baseline is the weight of the longest path. The second takes its maximum with $\lfloor(m-1)/k\rfloor$. For six sites the grouped calculation certifies 1,650,718 additional cases. Every miss in the table is by one index. The family in [Figure 8](#fig-forest) shows why this error cannot be extrapolated to larger systems or different delays. The counts weight graphs equally within each size and do not estimate operational frequencies.
 
 <a name="sub-9-4"></a>
 
@@ -503,15 +545,15 @@ For each size, the reference calculation enumerates switch times from 0 to $2(m-
 
 ![A feeds B. C and D feed E. An optimal schedule changes A and C at zero, D at one, B at two and E at three.](assets/en/contention.png)
 
-**Figure 8.** The grouped bound misses a conflict. Finishing by index two forces three senders into just two slots at index zero. The lower row attains the true optimum of three.
+**Figure 9.** The grouped bound misses a conflict. Finishing by index two forces three senders into just two slots at index zero. The lower row attains the true optimum of three.
 
-In [Figure 8](#fig-contention), B and E each get bound two. With $k=2$ they can switch together. Their senders A, C and D compete for the same two places at index zero. Grouping separately at each receiver misses that conflict. The next section shows how to recover the missing index.
+In [Figure 9](#fig-contention), B and E each get bound two. With $k=2$ they can switch together. Their senders A, C and D compete for the same two places at index zero. Grouping separately at each receiver misses that conflict. The next section shows how to recover the missing index.
 
 <a name="sec-intervals"></a>
 
 ## 10 Counting sites across receivers
 
-To finish by $H$, all three senders in [Figure 8](#fig-contention) must switch by $H-2$. Two places per index force at least one sender to wait until index one. Hence $H\ge3$. This argument uses a common interval for all three sites, even though they serve different receivers.
+To finish by $H$, all three senders in [Figure 9](#fig-contention) must switch by $H-2$. Two places per index force at least one sender to wait until index one. Hence $H\ge3$. This argument uses a common interval for all three sites, even though they serve different receivers.
 
 <a name="sub-10-1"></a>
 
@@ -521,23 +563,23 @@ Each site uses one slot. We draw on scheduling with release dates, tails and a s
 
 <a name="thm-interval"></a>
 
-**Theorem 8. Interval certificate**
+**Theorem 9. Interval certificate**
 
 For any nonnegative integers $a,d$, take $X=\lbrace x\in M:b(x)\ge a,\ g(x)\ge d\rbrace$. If $X$ is nonempty, every feasible finish $H$ satisfies
 
 <a name="eq-interval"></a>
 
 $$
-H\ge a+\left\lfloor\frac{\lvert X\rvert-1}{k}\right\rfloor+d .\tag{12}
+H\ge a+\left\lfloor\frac{\lvert X\rvert-1}{k}\right\rfloor+d .\tag{13}
 $$
 
 **Proof sketch**
 
-Fix a feasible schedule $\tau$. Reflection to $H-\tau(x)$ preserves the batch limit. An edge requiring $\tau(x)+w\le\tau(y)$ now requires $(H-\tau(y))+w\le H-\tau(x)$. The two passes give $b(x)\le\tau(x)\le H-g(x)$. Thus every site in $X$ must use a slot in $[a,H-d]$. Counting slots gives [(12)](#eq-interval).
+Fix a feasible schedule $\tau$. Reflection to $H-\tau(x)$ preserves the batch limit. An edge requiring $\tau(x)+w\le\tau(y)$ now requires $(H-\tau(y))+w\le H-\tau(x)$. The two passes give $b(x)\le\tau(x)\le H-g(x)$. Thus every site in $X$ must use a slot in $[a,H-d]$. Counting slots gives [(13)](#eq-interval).
 
 The checker takes the maximum $C$ of $B$ and the interval value. To propose a pair, it tries zero and the 32 largest distinct positive tails, scanning sites by decreasing $b$ for each tail. It then recounts $X$ from the selected thresholds. This last step makes the proof independent of how the pair was found. The cutoff limits work on large plans. It can weaken the certificate.
 
-After sorting, each scan needs at most one visit per site. For fixed $d$, the sites that qualify enter the count as $a$ decreases. Thresholds between consecutive observed bounds cannot improve the result. Thus small instances with at most 32 distinct positive tails test every relevant pair. In [Figure 7](#fig-forest), $a=0$ and $d=9$ identify nine senders. They raise the bound from 13 to 17. See `bracket`, `recount_le` and `tight` in [`paper/Intervals.lean`](Intervals.lean).
+After sorting, each scan needs at most one visit per site. For fixed $d$, the sites that qualify enter the count as $a$ decreases. Thresholds between consecutive observed bounds cannot improve the result. Thus small instances with at most 32 distinct positive tails test every relevant pair. In [Figure 8](#fig-forest), $a=0$ and $d=9$ identify nine senders. They raise the bound from 13 to 17. See `bracket`, `recount_le` and `tight` in [`paper/Intervals.lean`](Intervals.lean).
 
 <a name="sec-mixed"></a>
 
@@ -566,21 +608,21 @@ The interval test loses information about which receivers need which senders. Th
 
 ![Three distinct pairs of A, B and C feed U, V and W. D feeds X. The upper row violates the gap from C to V. The lower row finishes optimally at four.](assets/en/barriers.png)
 
-**Figure 9.** One layer. Each arrow requires a gap of two. The upper row fits the individual intervals and the batch limit but violates a feed. The lower row realizes the earliest feasible finish.
+**Figure 10.** One layer. Each arrow requires a gap of two. The upper row fits the individual intervals and the batch limit but violates a feed. The lower row realizes the earliest feasible finish.
 
 <a name="thm-barriers"></a>
 
-**Theorem 9. Fixed-delay shortfall**
+**Theorem 10. Fixed-delay shortfall**
 
 For $n\ge1$ layers with a common deadline, the minimum final index is $6n-2$. For every visit order, even allowing all threshold pairs, the bound is at most $5n-2$.
 
 **Proof sketch**
 
-Suppose no sender in a layer can switch before $s$. If all four receivers finish by $s+3$, at least two must finish by $s+2$. Any two require at least three distinct senders by $s$. Only two fit. The last receiver therefore switches no earlier than $s+4$, and every sender in the next layer waits until at least $s+6$. For layers numbered from zero, repeat the lower row of [Figure 9](#fig-barriers) with offset $6i$ in layer $i$. This attains $6n-2$.
+Suppose no sender in a layer can switch before $s$. If all four receivers finish by $s+3$, at least two must finish by $s+2$. Any two require at least three distinct senders by $s$. Only two fit. The last receiver therefore switches no earlier than $s+4$, and every sender in the next layer waits until at least $s+6$. For layers numbered from zero, repeat the lower row of [Figure 10](#fig-barriers) with offset $6i$ in layer $i$. This attains $6n-2$.
 
 To bound the calculation, the forward values for the senders in layer $i$ never exceed $5i$, and those for its receivers never exceed $5i+2$. Within a layer each receiver has at most two senders. Entering the next layer, four receivers add one slot increment plus two ticks of delay. These bounds hold initially and survive each visit in any order. The reverse values obey the same inequalities with $i$ replaced by $n-1-i$ and the roles exchanged.
 
-Repeat the upper row of [Figure 9](#fig-barriers) with offset $5i$. This assignment respects capacity and all the computed intervals for a finish at $5n-2$. Hence neither the last grouping step nor any threshold pair can force a later finish. The assignment need not respect the actual feeds.
+Repeat the upper row of [Figure 10](#fig-barriers) with offset $5i$. This assignment respects capacity and all the computed intervals for a finish at $5n-2$. Hence neither the last grouping step nor any threshold pair can force a later finish. The assignment need not respect the actual feeds.
 
 Lean proves the optimum, the limit for arbitrary thresholds and the shortfall of at least $n$ in [`paper/Barriers.lean`](Barriers.lean) (`finish_iff`, `any_thresholds`, `shortfall`). For a single layer the checker reports a feasible finish of four, a bound of three and unresolved optimality. Treating a gap as evidence of a shorter schedule would discard an optimal plan.
 
@@ -611,7 +653,7 @@ Consider a third policy. Send both blocks throughout the transition on a feed wi
 
 <a name="thm-bridge"></a>
 
-**Theorem 10. Delivery under the combined policy**
+**Theorem 11. Delivery under the combined policy**
 
 Keep the feeds, working endpoints, pair availability, windows, capacity, visibility and delivery bounds fixed. Any plan feasible under either baseline, even if the baseline differs by feed, works at the same times under the bridge-first policy.
 
@@ -623,19 +665,19 @@ If a pair is available, it passes at both receivers. Otherwise the rule reduces 
 
 ### 11.2 An exact deadline on the line
 
-With the assumptions of [Theorem 5](#thm-deadline), the combined policy can switch all $n+1$ sites by $H$ iff
+With the assumptions of [Theorem 6](#thm-deadline), the combined policy can switch all $n+1$ sites by $H$ iff
 
 <a name="eq-bridge"></a>
 
 $$
 \begin{cases} n+1\le (H+1)k & e\le1{,}656,\\
 k\ge1\ \land\ n\max(1,D)\le H & 1{,}657\le e\le2{,}411,\\
-\text{false} & e\gt 2{,}411. \end{cases}\tag{13}
+\text{false} & e\gt 2{,}411. \end{cases}\tag{14}
 $$
 
 With a pair, counting slots gives the lower bound. Assigning $\tau_i=\lfloor i/k\rfloor$ attains it. Without a pair the sender-first bound applies. For three sites, $D=2$ and $k=3$, the earliest last index jumps from zero to four.
 
-The cost of retaining both signing capabilities can change throughput and delay. [Theorem 10](#thm-bridge) holds the delay bound fixed. Early acceptance still permits classical-only evidence, and each interface must independently support the chosen emission rule.
+The cost of retaining both signing capabilities can change throughput and delay. [Theorem 11](#thm-bridge) holds the delay bound fixed. Early acceptance still permits classical-only evidence, and each interface must independently support the chosen emission rule.
 
 <a name="sec-provision"></a>
 
@@ -645,14 +687,14 @@ Suppose each single block fits. All sites can process PQ evidence and accept eit
 
 <a name="thm-provision"></a>
 
-**Theorem 11. Placement of paired senders**
+**Theorem 12. Placement of paired senders**
 
 Allow up to $z$ senders to lose pairing before the schedule is chosen. A plan exists after every such loss iff every directed cycle $C$ contains more than $z$ members of $B$. If only $\lvert B\rvert\ge b$ is known on $m$ sites, with $0\le b\le m$, the guarantee for all placements is equivalent to
 
 <a name="eq-shortest"></a>
 
 $$
-m-\max(b-z,0)\lt \lvert C\rvert \qquad\text{for every directed cycle }C.\tag{14}
+m-\max(b-z,0)\lt \lvert C\rvert \qquad\text{for every directed cycle }C.\tag{15}
 $$
 
 If the times must be fixed before the loss and $z\ge1$, the original graph must be acyclic, and that suffices.
@@ -665,9 +707,9 @@ Each unpaired sender must precede its receivers. A residual cycle makes this imp
 
 ![A shares a two-way feed with B and another with C. Pairing at A suffices, pairing at B alone fails, and pairing at A, B and C tolerates one loss.](assets/en/provision.png)
 
-**Figure 10.** An arrow in each direction joins A to B and A to C. Filled circles supply pairs. D is isolated. In the last panel an order can be chosen after any one loss, although no single order works for every loss.
+**Figure 11.** An arrow in each direction joins A to B and A to C. Filled circles supply pairs. D is isolated. In the last panel an order can be chosen after any one loss, although no single order works for every loss.
 
-In [Figure 10](#fig-provision), choosing A suffices with no loss. A count alone must reach three. After one possible loss, the two thresholds rise to three and four. If A loses pairing, A must precede B. If B loses pairing, the order reverses.
+In [Figure 11](#fig-provision), choosing A suffices with no loss. A count alone must reach three. After one possible loss, the two thresholds rise to three and four. If A loses pairing, A must precede B. If B loses pairing, the order reverses.
 
 At $z=0$ the minimum is the directed feedback vertex set number [[20](#ref-20)]. Lean uses nonempty sets in which every member has a feed to another member. Each such set contains a cycle by finiteness, and the vertices of every cycle form such a set. The proof repeatedly removes a site with no remaining outgoing precedence and schedules it last.
 
@@ -699,19 +741,19 @@ Let $U$ be a catalog of $m$ named profiles. Filter it to $B\subseteq U$ by the w
 <a name="eq-inter"></a>
 
 $$
-C=B\cap\bigcap_{v\in R} A_v,\qquad g=\sum_{v\in R}(m-n_v).\tag{15}
+C=B\cap\bigcap_{v\in R} A_v,\qquad g=\sum_{v\in R}(m-n_v).\tag{16}
 $$
 
 <a name="thm-common"></a>
 
-**Theorem 12. Exact realization**
+**Theorem 13. Exact realization**
 
 For any specified $K\subseteq B$, some offers with the prescribed counts realize $C=K$ iff
 
 <a name="eq-realize"></a>
 
 $$
-\max(0,\lvert B\rvert-g)\le\lvert K\rvert\le\min\bigl(\lvert B\rvert,\min_{v\in R} n_v\bigr).\tag{16}
+\max(0,\lvert B\rvert-g)\le\lvert K\rvert\le\min\bigl(\lvert B\rvert,\min_{v\in R} n_v\bigr).\tag{17}
 $$
 
 **Proof sketch**
@@ -727,27 +769,27 @@ Specify each event by the set $D\subseteq B$ left after it. Let $\mathcal D$ col
 <a name="eq-cover"></a>
 
 $$
-\lambda=\min\lbrace \lvert K\rvert:K\subseteq B,\ \forall D\in\mathcal D,\ K\cap D\ne\varnothing\rbrace ,\tag{17}
+\lambda=\min\lbrace \lvert K\rvert:K\subseteq B,\ \forall D\in\mathcal D,\ K\cap D\ne\varnothing\rbrace ,\tag{18}
 $$
 
 with $\lambda=\lvert B\rvert+1$ when no such set exists.
 
 <a name="thm-mixed"></a>
 
-**Theorem 13. Overlapping withdrawals**
+**Theorem 14. Overlapping withdrawals**
 
 Coordinated offers can meet the requirement iff $\lambda\le\lvert B\rvert$ and $\lambda\le n_v$ for all $v$. Every assignment with the given counts meets it iff $g\lt \lvert D\rvert$ for each $D\in\mathcal D$.
 
 **Proof sketch**
 
-A successful common set is a hitting set. Conversely, install a minimum hitting set everywhere and fill each offer to size. For the universal claim apply [Theorem 12](#thm-common) to each $D$ in place of $B$. At $g=\lvert D\rvert$ the common set in $D$ can already be empty.
+A successful common set is a hitting set. Conversely, install a minimum hitting set everywhere and fill each offer to size. For the universal claim apply [Theorem 13](#thm-common) to each $D$ in place of $B$. At $g=\lvert D\rvert$ the common set in $D$ can already be empty.
 
 If $\mathcal D$ is nonempty and $b=\min_{D\in\mathcal D}\lvert D\rvert\gt 0$, the least uniform offer size guaranteeing agreement for all assignments follows from $r(m-d)\lt b$,
 
 <a name="eq-minimum"></a>
 
 $$
-d_{\min}=m-\left\lfloor\frac{b-1}{r}\right\rfloor.\tag{18}
+d_{\min}=m-\left\lfloor\frac{b-1}{r}\right\rfloor.\tag{19}
 $$
 
 If $b=0$ even complete coverage fails. The same hitting set operation has two roles in this paper. In [Theorem 2](#thm-cut) it identifies a small set of signers whose loss blocks a demand. Here it identifies a small set of profiles to provision in common.
@@ -781,9 +823,9 @@ Suppose each site offers fourteen profiles and omits a different ML-DSA profile.
 
 ![Three ML-DSA profiles and two SLH-DSA profiles form six pairs. Provisioning 44, 65 and SHA2-128s leaves a survivor in all eight events.](assets/en/overlap.png)
 
-**Figure 11.** Six synthetic pair events supplement the two family events. The highlighted profiles form one minimum hitting set for the eight survivor sets. The edges specify assumed common losses.
+**Figure 12.** Six synthetic pair events supplement the two family events. The highlighted profiles form one minimum hitting set for the eight survivor sets. The edges specify assumed common losses.
 
-Under partial visibility the paired policy retains only ML-DSA by [Corollary 4](#thm-phase). No offer size then covers loss of ML-DSA. Switching to the bridge-first policy restores both SLH-DSA options on this line, provided receivers permit early acceptance.
+Under partial visibility the paired policy retains only ML-DSA by [Corollary 5](#thm-phase). No offer size then covers loss of ML-DSA. Switching to the bridge-first policy restores both SLH-DSA options on this line, provided receivers permit early acceptance.
 
 <a name="sub-14-2"></a>
 
@@ -812,7 +854,7 @@ For finitely many observations indexed by $i$, let $B_i$ denote an unsafe select
 <a name="eq-risk"></a>
 
 $$
-\Pr\left[\bigcup_i B_i\right]\le \Pr\left[\bigcup_i F_i\right]+\sum_{i,k,j}\mathrm{Adv}_{i,k,j}.\tag{19}
+\Pr\left[\bigcup_i B_i\right]\le \Pr\left[\bigcup_i F_i\right]+\sum_{i,k,j}\mathrm{Adv}_{i,k,j}.\tag{20}
 $$
 
 Outside the failure event an unsafe selection exposes a successful verification on an unqueried input. A union bound sums the success probabilities of the corresponding experiments over observations $i$, keys $k$ and bounded path positions $j$. The observations may be correlated. The experiment uses classical signing queries. We give neither a numerical estimate of these terms nor a reduction for a quantum signing oracle. An arbitrary classical-lane verifier in [Theorem 1](#thm-receive) does not remove the assumptions on the PQ lane or the RPKI.
@@ -821,7 +863,7 @@ Outside the failure event an unsafe selection exposes a successful verification 
 
 ### 15.3 Proof checking, finite checks and interoperability
 
-We checked the 165 research modules in Lean 4.37.0 [[21](#ref-21)] with kernel replay. The audit covered 9,326 declarations. Of these, 4,579 were theorem declarations, including generated lemmas. Their only axiom dependencies were `propext`, `Classical.choice` and `Quot.sound`. The separate audit of eight supplementary modules covered 630 declarations, including 435 theorem declarations, under the same restriction. We replayed these proofs as well. Independently of [Section 8](#sec-study), enumeration checked 25,643 cases, comprising 4,096 prerequisite graphs, 512 graph and checkpoint pairs, 291 boundary cases and 20,744 size cases. All agreed with the implementation.
+We checked the 167 research modules in Lean 4.37.0 [[21](#ref-21)] with kernel replay. The audit covered 9,443 declarations. Of these, 4,671 were theorem declarations, including generated lemmas. Their only axiom dependencies were `propext`, `Classical.choice` and `Quot.sound`. The separate audit of eight supplementary modules covered 630 declarations, including 435 theorem declarations, under the same restriction. We replayed these proofs as well. Independently of [Section 8](#sec-study), enumeration checked 25,643 cases, comprising 4,096 prerequisite graphs, 512 graph and checkpoint pairs, 291 boundary cases and 20,744 size cases. All agreed with the implementation.
 
 We tested the VCVio implementations [[22](#ref-22)] against OpenSSL 4.1.0 on macOS arm64. We fixed a single PQ profile per run, bound its name in the context and used documentation identifier `0xFB` [[23](#ref-23)]. For all three ML-DSA profiles, two-segment messages agreed in both directions. The inbound tests also covered a second ECDSA P-256 block.
 
@@ -848,7 +890,7 @@ A separate variant allows the sender to choose a format or to defer a scheduled 
 <a name="eq-band"></a>
 
 $$
-J_0=[\max(0,l-b), \max(0,u-a))\cap\mathbb N.\tag{20}
+J_0=[\max(0,l-b), \max(0,u-a))\cap\mathbb N.\tag{21}
 $$
 
 Assume the two single messages each work only on their own side and no dual message fits. For scheduled ticks $S_0$ with one send each, exactly $\lvert S_0\cap J_0\rvert$ deferrals are necessary and sufficient. With $T\in[10,13]$ and delays in $[1,4]$, this means ticks 6 through 11. This quantity counts deferred sends. Service interruption depends on buffering, replay and route selection.
@@ -901,7 +943,7 @@ For $N$ linked original and resumption attempts including failures, count origin
 <a name="eq-tls"></a>
 
 $$
-\max(0,m+n+r-2N)\le z\le\min(m,n,r).\tag{21}
+\max(0,m+n+r-2N)\le z\le\min(m,n,r).\tag{22}
 $$
 
 With $(N,m,n,r)=(100,80,75,90)$ the joint count can range from 45 to 75.
@@ -916,9 +958,9 @@ For a server flight of $Y$ bytes and $R$ bytes received on that path, the triple
 
 ![ClientHello sizes of 1,506, 2,422, 2,572 and 2,573 bytes yield received totals of 2,550, 2,550, 2,700 and 3,900 bytes.](assets/en/quic.png)
 
-**Figure 12.** At 1,506 bytes the deficit is 276 received bytes. Padding absorbs the first 916 additional ClientHello bytes. Only the third datagram, at an increase of 1,067 bytes, reaches the required total.
+**Figure 13.** At 1,506 bytes the deficit is 276 received bytes. Padding absorbs the first 916 additional ClientHello bytes. Only the third datagram, at an increase of 1,067 bytes, reaches the required total.
 
-The gap in [Figure 12](#fig-quic) depends on framing. Two full datagrams carry only 2,700 bytes. The first byte beyond $2(1{,}350-64)$ of TLS data adds a padded third datagram. The test answers whether the server has enough credit to send the specified response. For deployment measurements and latency experiments see Nawrocki et al. [[37](#ref-37)] and the preprint by Tolokoum et al. [[38](#ref-38)].
+The gap in [Figure 13](#fig-quic) depends on framing. Two full datagrams carry only 2,700 bytes. The first byte beyond $2(1{,}350-64)$ of TLS data adds a padded third datagram. The test answers whether the server has enough credit to send the specified response. For deployment measurements and latency experiments see Nawrocki et al. [[37](#ref-37)] and the preprint by Tolokoum et al. [[38](#ref-38)].
 
 <a name="sub-a-4"></a>
 
@@ -931,7 +973,7 @@ Let $L$ be the directional IKE budget, $M$ the reassembly bound and $p$ the perm
 <a name="eq-ike"></a>
 
 $$
-x\le\min\lbrace M,\max([L-57]_+,p[L-61]_+)\rbrace .\tag{22}
+x\le\min\lbrace M,\max([L-57]_+,p[L-61]_+)\rbrace .\tag{23}
 $$
 
 When fragmentation is necessary and possible, the minimum count is $\lceil x/(L-61)\rceil$. For $L=1{,}232$, $M=32{,}768$ and $p=16$, the largest count per message and the overall total impose separate constraints.
@@ -975,7 +1017,7 @@ Apply local budgets before advertising the lists. After negotiation, a one-byte 
 
 ### B.1 What to inspect
 
-[Table 13](#tab-proofs) links to research code at revision [`39f25af3c2aaab86f2883d990d6c40246568d181`](https://github.com/quantumshiro/pqc-network-proofs/tree/39f25af3c2aaab86f2883d990d6c40246568d181) of [PQC Network Proofs](https://github.com/quantumshiro/pqc-network-proofs). In [`paper/Checks.lean`](Checks.lean), `atomic` and `partialVisibility` specialize [Corollary 4](#thm-phase), and `coordinated` and `arbitrary` establish [Theorem 13](#thm-mixed). In [`paper/Policy.lean`](Policy.lean), `delivery_eq` gives the alternative feed semantics and `eight_iff` proves [Theorem 5](#thm-deadline). In [`paper/Windows.lean`](Windows.lean), see `order_iff` for [Theorem 6](#thm-windows), `schedule_iff` for feasibility and `optimal_iff` for earliest completion. See [`paper/Bridge.lean`](Bridge.lean) for [Theorem 10](#thm-bridge) and [(13)](#eq-bridge), and [`paper/Provision.lean`](Provision.lean) for [Theorem 11](#thm-provision).
+[Table 13](#tab-proofs) links to research code at revision [`1758bcb60a44fae29acf1a93ea165f6f83de91b5`](https://github.com/quantumshiro/pqc-network-proofs/tree/1758bcb60a44fae29acf1a93ea165f6f83de91b5) of [PQC Network Proofs](https://github.com/quantumshiro/pqc-network-proofs). In [`paper/Checks.lean`](Checks.lean), `atomic` and `partialVisibility` specialize [Corollary 5](#thm-phase), and `coordinated` and `arbitrary` establish [Theorem 14](#thm-mixed). In [`paper/Policy.lean`](Policy.lean), `delivery_eq` gives the alternative feed semantics and `eight_iff` proves [Theorem 6](#thm-deadline). In [`paper/Windows.lean`](Windows.lean), see `order_iff` for [Theorem 7](#thm-windows), `schedule_iff` for feasibility and `optimal_iff` for earliest completion. See [`paper/Bridge.lean`](Bridge.lean) for [Theorem 11](#thm-bridge) and [(14)](#eq-bridge), and [`paper/Provision.lean`](Provision.lean) for [Theorem 12](#thm-provision).
 
 <a name="tab-proofs"></a>
 
@@ -983,22 +1025,24 @@ Apply local budgets before advertising the lists. After negotiation, a one-byte 
 
 | Claim or application | Declarations |
 | --- | --- |
-| [Theorem 1](#thm-receive) and traces | [`receive_safe`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Verifier.lean#L81), [`migration_from_packets`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/MainResult.lean#L71) |
-| Risk bound [(19)](#eq-risk) | [`network_bound`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/TraceRisk.lean#L102) |
-| Target coverage | [`targeted_security_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Threshold/Adoption.lean#L147), [`arbitrary_security_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Threshold/Adoption.lean#L158) |
-| [Theorem 2](#thm-cut) and missing counts | [`arbitrary_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Adoption.lean#L97), [`three_arbitrary_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Threshold/Marginals.lean#L47) |
-| [Theorem 3](#thm-scc) | [`atomic_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Migration/Schedule.lean#L156), [`interleaved_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Migration/Schedule.lean#L167) |
-| Delay [(6)](#eq-delay) and deferrals [(20)](#eq-band) | [`inFlight_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Migration/Transit.lean#L158), [`mem_band`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Migration/Guard.lean#L60), [`hold_budget_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Guard.lean#L124) |
-| Ready feeds | [`reaches_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Waves.lean#L70), [`classical_entry`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Verifier.lean#L98) |
-| Lengths [(7)](#eq-wire) and the line | [`paired_bytes`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Cost.lean#L59), [`work_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Line.lean#L113), [`partial_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Line.lean#L106) |
-| [Theorem 12](#thm-common) | [`realize`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/PQC/Common.lean#L74), [`attainable_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/PQC/Common.lean#L113) |
-| Family withdrawal | [`planned_groups_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/PQC/Diversity.lean#L55), [`guaranteed_groups_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/PQC/Diversity.lean#L83) |
-| Quotas [(18)](#eq-minimum) and paths | [`quota_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/PQC/Requirements.lean#L29), [`supported_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Service.lean#L72), [`guaranteed_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Service.lean#L97) |
-| DNSSEC rollover | [`mixed_overlap`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/DNSSEC/Algorithms/Main.lean#L81), [`overlap_impossible`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/DNSSEC/Algorithms/Wire.lean#L179) |
-| TLS authentication | [`mixed_chain`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/TLS/Algorithms/Main.lean#L65), [`attainable_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/TLS/Resumption/Cohort.lean#L114), [`hundred`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/TLS/Resumption/Main.lean#L102) |
-| QUIC padding | [`extra_client_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/QUIC/Algorithms/Flight.lean#L78), [`padding_threshold`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/QUIC/Algorithms/Main.lean#L68) |
-| IKEv2 fragmentation | [`fits_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/IKEv2/Algorithms/Fragmentation.lean#L147), [`budgets_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/IKEv2/Algorithms/Comparison.lean#L124), [`partial_rollout`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/IKEv2/Algorithms/Main.lean#L66) |
-| SSH reserves | [`reserve_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/SSH/Algorithms/Threshold.lean#L76), [`exact_reserve`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/SSH/Algorithms/Main.lean#L48) |
+| [Theorem 1](#thm-receive) and traces | [`receive_safe`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Verifier.lean#L81), [`migration_from_packets`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/MainResult.lean#L71) |
+| Risk bound [(20)](#eq-risk) | [`network_bound`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/TraceRisk.lean#L102) |
+| Target coverage | [`targeted_security_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Adoption.lean#L147), [`arbitrary_security_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Adoption.lean#L158) |
+| [Theorem 2](#thm-cut) and missing counts | [`arbitrary_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Adoption.lean#L97), [`three_arbitrary_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Marginals.lean#L47) |
+| [Theorem 3](#thm-known) and chosen additions | [`guaranteed_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/KnownSigners.lean#L90), [`minimumExtra_spec`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/KnownSigners.lean#L332), [`minimumChosen_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/KnownSigners.lean#L409) |
+| Counts in [Figure 3](#fig-known) | [`countPassing_eq`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Completions.lean#L180), [`full_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Completions.lean#L215), [`figure_counts`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Completions.lean#L238) |
+| [Theorem 4](#thm-scc) | [`atomic_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Migration/Schedule.lean#L156), [`interleaved_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Migration/Schedule.lean#L167) |
+| Delay [(7)](#eq-delay) and deferrals [(21)](#eq-band) | [`inFlight_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Migration/Transit.lean#L158), [`mem_band`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Migration/Guard.lean#L60), [`hold_budget_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Guard.lean#L124) |
+| Ready feeds | [`reaches_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Waves.lean#L70), [`classical_entry`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Verifier.lean#L98) |
+| Lengths [(8)](#eq-wire) and the line | [`paired_bytes`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Cost.lean#L59), [`work_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Line.lean#L113), [`partial_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Line.lean#L106) |
+| [Theorem 13](#thm-common) | [`realize`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/PQC/Common.lean#L74), [`attainable_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/PQC/Common.lean#L113) |
+| Family withdrawal | [`planned_groups_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/PQC/Diversity.lean#L55), [`guaranteed_groups_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/PQC/Diversity.lean#L83) |
+| Quotas [(19)](#eq-minimum) and paths | [`quota_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/PQC/Requirements.lean#L29), [`supported_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Service.lean#L72), [`guaranteed_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Service.lean#L97) |
+| DNSSEC rollover | [`mixed_overlap`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/DNSSEC/Algorithms/Main.lean#L81), [`overlap_impossible`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/DNSSEC/Algorithms/Wire.lean#L179) |
+| TLS authentication | [`mixed_chain`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/TLS/Algorithms/Main.lean#L65), [`attainable_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/TLS/Resumption/Cohort.lean#L114), [`hundred`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/TLS/Resumption/Main.lean#L102) |
+| QUIC padding | [`extra_client_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/QUIC/Algorithms/Flight.lean#L78), [`padding_threshold`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/QUIC/Algorithms/Main.lean#L68) |
+| IKEv2 fragmentation | [`fits_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/IKEv2/Algorithms/Fragmentation.lean#L147), [`budgets_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/IKEv2/Algorithms/Comparison.lean#L124), [`partial_rollout`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/IKEv2/Algorithms/Main.lean#L66) |
+| SSH reserves | [`reserve_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/SSH/Algorithms/Threshold.lean#L76), [`exact_reserve`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/SSH/Algorithms/Main.lean#L48) |
 
 <a name="sub-b-2"></a>
 
@@ -1015,7 +1059,7 @@ lake env lean --run Tools/Waves.lean --compare examples/algorithms.json
 make -C paper check
 ```
 
-See `paper/data/` for graph results in [`rollouts.csv`](data/rollouts.csv), [`deadlines.csv`](data/deadlines.csv) and [`provisioning.csv`](data/provisioning.csv). Building the paper requires LuaLaTeX, Biber, latexmk and Poppler. See [`examples/`](https://github.com/quantumshiro/pqc-network-proofs/tree/39f25af3c2aaab86f2883d990d6c40246568d181/examples) for the comparison inputs and [`docs/reproduction.md`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/docs/reproduction.md) for dependency and test details.
+See `paper/data/` for graph results in [`rollouts.csv`](data/rollouts.csv), [`deadlines.csv`](data/deadlines.csv) and [`provisioning.csv`](data/provisioning.csv). Building the paper requires LuaLaTeX, Biber, latexmk and Poppler. See [`examples/`](https://github.com/quantumshiro/pqc-network-proofs/tree/1758bcb60a44fae29acf1a93ea165f6f83de91b5/examples) for the comparison inputs and [`docs/reproduction.md`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/docs/reproduction.md) for dependency and test details.
 
 **Data and ethics.**
 
@@ -1023,7 +1067,7 @@ All workloads are synthetic. No messages were sent to live routing peers and no 
 
 **Disclosure.**
 
-OpenAI Codex assisted with drafting, figures, supplementary proofs and reproducibility checks. Authorship, affiliations, contributions, funding and competing interests await confirmation by the authors.
+OpenAI Codex assisted with drafting, figures, proofs and reproducibility checks. Authorship, affiliations, contributions, funding and competing interests await confirmation by the authors.
 
 <a name="references"></a>
 

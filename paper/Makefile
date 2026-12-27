@@ -78,6 +78,7 @@ browser: build/Intervals.olean
 	node scripts/check_reader.cjs
 	node scripts/check_explorer.cjs
 	node scripts/check_inspect.cjs
+	node scripts/check_survey.cjs
 
 reproduce: proof
 	python3 scripts/policy_study.py --lean

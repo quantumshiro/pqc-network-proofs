@@ -6,7 +6,7 @@
 
 \begin{table}[htbp]
 \caption{主要な結論とLeanの宣言名。リンクを開くと対応するソースを確認できます。名前空間の接頭辞は省略しました。}\label{tab:proofs}
-\centering\small\renewcommand{\arraystretch}{1.08}
+\centering\small\renewcommand{\arraystretch}{1.02}
 \begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}ll@{}}
 \toprule
 本文の箇所 & 宣言名\\
@@ -15,6 +15,8 @@
 \eqjp{eq:risk}の確率上界 & \src{BGP/TraceRisk}{network_bound}{102}\\
 \eqjp{eq:rates}、受信者の配置 & \src{Threshold/Adoption}{targeted_security_iff}{147}、\src{Threshold/Adoption}{arbitrary_security_iff}{158}\\
 定理\ref{thm:cut}、署名者数が不明の場合 & \src{BGP/Adoption}{arbitrary_iff}{97}、\src{Threshold/Marginals}{three_arbitrary_iff}{47}\\
+定理\ref{thm:known}と追加先の選択 & \src{Threshold/KnownSigners}{guaranteed_iff}{90}、\src{Threshold/KnownSigners}{minimumExtra_spec}{332}、\src{Threshold/KnownSigners}{minimumChosen_iff}{409}\\
+\figref{fig:known}の配置数 & \src{Threshold/Completions}{countPassing_eq}{180}、\src{Threshold/Completions}{full_iff}{215}、\src{Threshold/Completions}{figure_counts}{238}\\
 定理\ref{thm:scc}、二つの反映方法 & \src{Migration/Schedule}{atomic_minimum}{156}、\src{Migration/Schedule}{interleaved_minimum}{167}\\
 \eqjp{eq:delay}、\eqjp{eq:band}と送信保留 & \src{Migration/Transit}{inFlight_minimum}{158}、\src{Migration/Guard}{mem_band}{60}、\src{BGP/Guard}{hold_budget_iff}{124}\\
 \eqjp{eq:wire}と系\ref{thm:phase}の基礎 & \src{BGP/Algorithms/Cost}{paired_bytes}{59}、\src{BGP/Algorithms/Line}{work_iff}{113}、\src{BGP/Algorithms/Line}{partial_iff}{106}\\
@@ -31,7 +33,7 @@ SSHの系統停止 & \src{SSH/Algorithms/Threshold}{reserve_iff}{76}、\src{SSH/
 \end{table}
 
 \subsection{実行方法}
-Elan、Git、Python 3、ML-DSAとSLH-DSAの全対象方式に対応するOpenSSLを用意します。依存の版は \code{lean-toolchain} と \code{lake-manifest.json} で固定しています。初回は依存とMathlibのキャッシュを取得します。次をリポジトリのルートで実行します。
+Elan、Git、Python 3と全対象署名に対応するOpenSSLを使います。依存の版は \code{lean-toolchain} と \code{lake-manifest.json} に固定し、リポジトリのルートで実行します。
 \begingroup\small
 \begin{verbatim}
 lake exe cache get
@@ -46,7 +48,7 @@ make -C paper check
 最後の行はLuaLaTeX、Biber、latexmk、Popplerを使います。方式比較の入力と出力は \href{\ProjectURL/tree/\Revision/examples}{\code{examples/}} に、依存と検査の詳細は \href{\ProjectURL/blob/\Revision/docs/reproduction.md}{\code{docs/reproduction.md}} にあります。
 
 \notepara{データと研究倫理}
-本稿の数値例は合成入力から構成しました。運用中のネットワークへの試験送信や、個人に関する通信記録の収集は行っていません。
+入力は合成例です。実網での試験送信や個人の通信記録の収集は行っていません。
 
 \notepara{執筆と開示}
-原稿の作成、図の作図、補足証明と再現確認に生成AI（OpenAI Codex）を使用しました。\AuthorDisclosure
+原稿と図の作成、証明、再現確認にOpenAI Codexを使用しました。\AuthorDisclosure

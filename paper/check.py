@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the typeset report against its source and the numerical examples."""
 import csv
+import json
 from collections import Counter
 from itertools import combinations
 from pathlib import Path
@@ -40,6 +41,41 @@ def data_rows(source, label):
 def numbers(cells):
     return [int(n.replace(",", "")) for cell in cells
             for n in re.findall(r"[0-9][0-9,]*", cell)]
+
+
+def check_known_signers(base):
+    """Count placements directly, without a cut or a probability model."""
+    surveys = json.loads(read(ROOT / "examples" / "known-signers.json"))
+    require([s["signed"] for s in surveys] == [[1, 4], [2, 4]], "Known signers changed")
+    counts = []
+    for survey in surveys:
+        known = set(survey["signed"])
+        pool = set(survey["installed"]) - known
+        requested = survey["demands"]
+        require(survey["losses"] == 1 and len(pool) == 4 and
+                survey["policies"] == [[6, "pqOnly"]] and len(requested) == 1 and
+                requested[0]["receiver"] == 6 and requested[0]["paths"] == [[1, 2], [1, 3], [4]],
+                "Check the six-AS example")
+        def survives(extra):
+            active = known | set(extra)
+            return all(any(set(path) <= active - {lost} for path in requested[0]["paths"])
+                       for lost in active)
+        cells = []
+        for m in range(len(pool) + 1):
+            results = [survives(extra) for extra in combinations(sorted(pool), m)]
+            cells.append((len(results), sum(results)))
+        counts.append(cells)
+    computed = []
+    for m, ((n, a), (k, b)) in enumerate(zip(*counts)):
+        require(n == k, "Different completion counts")
+        computed.append(f"{m}/{n}/{a}/{b}")
+    fig = read(base / "figures/known.tex")
+    require("in {" + ",".join(computed) + "}" in fig, "Incorrect count in the known-signers figure")
+    for row, expected in zip(counts, [3, 4]):
+        require(next(m for m, (total, hit) in enumerate(row) if hit) == 1 and
+                next(m for m, (total, hit) in enumerate(row) if hit == total) == expected,
+                "Incorrect minimum additions in the six-AS survey")
+    print("Verified all 32 signer completions and all single outages in the six-AS example.")
 
 
 def check_evidence(tex, lang):
@@ -167,6 +203,7 @@ def check_edition(lang):
                               source, re.M), f"Check the proof supplement {p}")
     print(f"{lang}: {body.count(chr(12))} pages, {len(figures)} TikZ figures, "
           f"{tex.count(chr(92)+'begin{table}')} tables, {len(keys)} references, {len(links)} proof links.")
+    check_known_signers(base)
     check_evidence(tex, lang)
     check_graphs(tex, lang)
 

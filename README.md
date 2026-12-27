@@ -9,9 +9,11 @@ Lean 4 proofs for the migration of network protocols to post-quantum cryptograph
 | When Can BGPsec Migrate One Site at a Time? | [English](paper/report-en.md) | [Paper](output/pdf/pqc-network-proofs-en.pdf) | [Source](paper/english.tex) |
 | 耐量子署名への段階移行で経路広告を維持できる条件 | [日本語](paper/report-ja.md) | [技術報告](output/pdf/pqc-network-proofs-ja.pdf) | [原稿](paper/main.tex) |
 
-**Try it offline**　[Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it and open `paper/index.html`. Read either paper, [plan changes](paper/explorer.html) or [check a schedule](paper/inspect.html) without TeX, Lean or a server. [Results and reproduction](paper/README.md) · [Review notes](paper/review-en.md)
+**Try it offline**　[Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it and open `paper/index.html`. Read either paper, [compare adoption rates](paper/survey.html), [plan changes](paper/explorer.html) or [check a schedule](paper/inspect.html) without TeX, Lean or a server. [Results and reproduction](paper/README.md) · [Review notes](paper/review-en.md)
 
-**手元で試す**　[切替計画の画面だけを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/explorer.html)してブラウザーで開けます。「2つの閉路」を選び、併記できる拠点をAからBへ入れ替えると、台数が同じでも移行の可否が変わります。[配置の定理](paper/report-ja.md#sec-provision)・[日程の検査](paper/README.md#verify)・[グラフ別CSV](paper/data/README.md)・[点検記録](paper/review-ja.md)
+**導入率を比べる**　[比較画面を保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/survey.html)して「署名者の一部が判明」を選びます。署名者を2 AS追加すると、1 ASの停止に耐えるのは上段で6通り中5通り、下段では6通り中3通りです。追加数を変えたり、自分の入力でも比較できます。[定理と図](paper/report-ja.md#sec-known)・[入力形式とLeanでの再検査](paper/data/README.md#survey)
+
+**切替計画を作る**　[計画画面を保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/explorer.html)してブラウザーで開きます。「2つの閉路」を選び、併記できる拠点をAからBへ入れ替えると、台数が同じでも移行の可否が変わります。[配置の定理](paper/report-ja.md#sec-provision)・[日程の検査](paper/README.md#verify)・[グラフ別CSV](paper/data/README.md)・[点検記録](paper/review-ja.md)
 
 **日程を調べる**　[検査画面だけを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/inspect.html)して「配送の遅れ」を選び、ID 4の切替時刻を2から3に変更すると、遅延の条件を満たします。5,000拠点の例や[自分のデータ](paper/data/README.md#inspect)でも試せます。
 
@@ -85,9 +87,13 @@ BGPsecはAS（自律システム）間の経路広告に署名します。資源
 | 署名したASの1つが経路外 | はい | いいえ |
 | 必須化したASが別の場所にある | いいえ | はい |
 
+**すでに署名したASを固定する場合**の[6 ASの例](examples/known-signers.json)では、追加先を選べば1 ASで足ります。追加した数しか分からない場合は、最初の署名者が1と4なら3 AS、2と4なら4 ASが必要です。[必要十分条件と最小数の証明](NetworkPQC/Threshold/KnownSigners.lean)と[配置数の証明](NetworkPQC/Threshold/Completions.lean)は、実装済みでも検証だけを行うASを除外できるモデルです。経路が残ることと受信側でPQCを必須にすることを別々に検査します。
+
 [研究結果](docs/adoption.md)と[数式・入力形式](docs/adoption-methods.md)には、導入先を選べる場合、どの配置でも保証する場合、一様に配置する場合を分けて記載しました。[比較ページ](docs/adoption-lab.html)はファイルを保存してブラウザーで開けます。設定を変えて、署名者の同時停止も試せます。
 
 ```sh
+lake env lean --run Tools/Adoption.lean json examples/known-signers.json
+lake env lean --run Tools/Adoption.lean json examples/adoption.json
 lake env lean --run Tools/Adoption.lean plan examples/adoption.json
 lake env lean --run Tools/Adoption.lean sample 5 4 3 2 1 2 1 0
 lake env lean --run Tools/Adoption.lean votes 100 90 80 80 67 5

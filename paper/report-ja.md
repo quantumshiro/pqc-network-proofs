@@ -260,6 +260,50 @@ $$
 
 さらに、三つの割合しか分からないと、使用者全員が検証だけを行った配置も排除できません。この場合に全配置で[式(5)](#eq-service)を保証できるのは、全ASが必須化し、各需要に常時利用できる署名者だけで通る候補があるときに限ります。
 
+<a name="sec-known"></a>
+
+### 3.4 署名したASの一部だけが分かる場合
+
+署名者の総数を集計した記録があっても、その全員をAS番号で特定できるとは限りません。署名を確認できた集合を $S$、署名した可能性がある集合を $U$ とし、 $S\subseteq U\subseteq I$ とします。検証専用のASが分かっていれば $U$ から除きます。 $U$ に含まれない署名者が必要な候補も除きます。
+
+$S$ のほかに少なくとも $m$ 個のASが署名したと分かっている場合、署名者の集合 $D$ は $S\subseteq D\subseteq U$ かつ $\lvert D\rvert\ge\lvert S\rvert+m$ を満たします。この条件に合うすべての集合を認めます。受信側の条件 $T\subseteq E$ は別に検査します。
+
+<a name="thm-known"></a>
+
+**定理3　確認済みの署名者を残したときの境界**
+
+$0\le m\le\lvert U\rvert-\lvert S\rvert$ とします。どの $D$ でも、高々 $t$ 個のASが署名を停止した後に各需要で候補が残るための必要十分条件は、需要ごとに、残した全候補と交わるすべての $H\subseteq U$ が次を満たすことです。
+
+<a name="eq-known"></a>
+
+$$
+\lvert H\cap S\rvert\le t\quad\Longrightarrow\quad \lvert S\rvert+m+\lvert H\rvert\gt \lvert U\rvert+t .\tag{7}
+$$
+
+追加数がちょうど $m$ と分かっているときも同じ判定を使えます。
+
+**証明の概略**
+
+ある需要で全候補が失われたとします。停止後に署名できるASを $U$ から除いた集合 $H$ は全候補と交わり、 $D$ のうち $H$ に入るのは停止した高々 $t$ 個です。したがって $\lvert H\cap S\rvert\le t$ かつ $\lvert D\rvert+\lvert H\rvert\le\lvert U\rvert+t$ となり、[式(7)](#eq-known)に反します。逆にこの式を満たさない $H$ があれば、 $H$ の外を優先して $S$ に $m$ 個加え、 $D$ とします。外だけで足りれば $D\cap H=S\cap H$ です。足りなければ $D\cup H=U$ なので $\lvert D\cap H\rvert=\lvert D\rvert+\lvert H\rvert-\lvert U\rvert$ です。どちらも $D\cap H$ は高々 $t$ 個で、そこが停止すれば全候補を失います。
+
+$\lvert H\cap S\rvert\le t$ となる横断集合のうち、全需要を通じて最小の大きさを $h$ とします。追加先にかかわらず保証できる最低追加数は $\lvert U\rvert-\lvert S\rvert+t+1-h$ です。該当する横断集合がなければ追加は不要で、必要数が $\lvert U\rvert-\lvert S\rvert$ を超えれば達成できません。
+
+さらに、 $R=U\setminus S$ とし、 $R$ のうち候補に現れる全ASを含む部分集合を $K$ とします。 $K$ から $j$ 個を選んで $S$ に加えたとき、停止条件を満たす選び方を $a_j$ 通りとすると、 $R$ から $m$ 個を追加して成立する配置の総数は
+
+$$
+c_m=\sum_{j=0}^{\min(m,\lvert K\rvert)} a_j\binom{\lvert R\rvert-\lvert K\rvert}{m-j}
+$$
+
+です。追加集合と $K$ との共通部分は一意に決まり、残りのASは経路条件を変えません。複数の候補が残っても配置を重複して数えずに済みます。追加先を選べる場合は $c_m\gt 0$、どの配置でも成立する場合は $c_m=\binom{\lvert R\rvert}{m}$ です。
+
+<a name="fig-known"></a>
+
+![追加数0から4に対し、全体は順に1、4、6、4、1通り。任意の1台の停止に耐えるのは、確認済みが1と4なら0、2、5、4、1通り、2と4なら0、1、3、3、1通り。](assets/ja/known.png)
+
+**図4**　未確認の4 ASから $m$ 個を加える組合せを1点ずつ示します。塗りつぶした点の配置では、どの1 ASの署名が停止しても候補が残ります。分数は成立件数と総件数であり、配置の生起確率は仮定していません。
+
+[図4](#fig-known)では $U=\lbrace 1,\ldots,6\rbrace$ とし、受信者6でPQCを必須にします。候補は $\lbrace 1,2\rbrace ,\lbrace 1,3\rbrace ,\lbrace 4\rbrace$ です。5と6は別の広告なら署名できるとします。包含関係で極小の横断集合は $\lbrace 1,4\rbrace$ と $\lbrace 2,3,4\rbrace$ です。1 ASの停止に備えるとき、 $S=\lbrace 1,4\rbrace$ なら前者は確認済みの2 ASを含むため除外でき、 $h=3$ から必要な追加は3 ASです。 $S=\lbrace 2,4\rbrace$ では前者も対象になり、 $h=2$ から4 ASすべての追加が必要です。追加先を選べるなら、上段は2、下段は1を加えれば足ります。
+
 <a name="sec-schedule"></a>
 
 ## 4 設定変更の順序と最小同時切替数
@@ -277,14 +321,14 @@ $$
 <a name="eq-order"></a>
 
 $$
-\tau(y)\le\tau(x)\quad\text{（一括反映）},\qquad \tau(y)\lt \tau(x)\quad\text{（部分反映）}\tag{7}
+\tau(y)\le\tau(x)\quad\text{（一括反映）},\qquad \tau(y)\lt \tau(x)\quad\text{（部分反映）}\tag{8}
 $$
 
 です。同じ時刻でも $x$ だけが先に見える場合があるため、後者の不等号は厳密です。
 
 <a name="thm-scc"></a>
 
-**定理3　同時切替数の最小値**
+**定理4　同時切替数の最小値**
 
 初期・最終条件の下で、互いに到達可能な頂点の極大集合を強連結成分とし、その最大要素数を $w$ とします。拠点数がゼロなら $w=0$ です。各回で変更できる拠点数の上限が $k$ のとき、一括反映で計画が存在する条件は $w\le k$、部分反映で存在する条件は $w\le\min(1,k)$ です。
 
@@ -296,9 +340,9 @@ $$
 
 ![A・B・Cをまとめて切り替え、D、Eの順に切り替える。最大の強連結成分は3拠点。](assets/ja/components.png)
 
-**図4**　依存グラフと一括反映の実行例。 $A,B,C$ は互いに到達できるため $w=3$ です。 $D$ は $C$ を、 $E$ は $D$ を必要とします。下段は同時切替数を最小にした実行順の一つです。
+**図5**　依存グラフと一括反映の実行例。 $A,B,C$ は互いに到達できるため $w=3$ です。 $D$ は $C$ を、 $E$ は $D$ を必要とします。下段は同時切替数を最小にした実行順の一つです。
 
-対象 $T_0\subseteq M$ を途中で先に移したい場合、 $T_0$ 自身と、その依存先すべてを含む閉包を求めます。閉包が当面変更できない拠点と交わらず、閉包の大きさがその時点の累計上限以下なら、[定理3](#thm-scc)の一括反映で同時切替数を増やさずに閉包を先に処理できます。
+対象 $T_0\subseteq M$ を途中で先に移したい場合、 $T_0$ 自身と、その依存先すべてを含む閉包を求めます。閉包が当面変更できない拠点と交わらず、閉包の大きさがその時点の累計上限以下なら、[定理4](#thm-scc)の一括反映で同時切替数を増やさずに閉包を先に処理できます。
 
 <a name="sec-timing"></a>
 
@@ -311,10 +355,10 @@ $$
 <a name="eq-delay"></a>
 
 $$
-\tau(x)+D\le\tau(y)\tag{8}
+\tau(x)+D\le\tau(y)\tag{9}
 $$
 
-が必要です。両方向の混在が禁止されていれば、[定理3](#thm-scc)から $\tau(x)=\tau(y)$ です。 $D\gt 0$ では[式(8)](#eq-delay)を満たせません。一般にも、正の遅延を要求する辺の両端が同じ強連結成分に入ると、全送信が受理される計画は存在しません。逆にそのような辺がなければ、成分間の切替間隔を最大遅延より長く取ることで同時切替数を維持できます。ここでは完了時刻に上限を設けません。
+が必要です。両方向の混在が禁止されていれば、[定理4](#thm-scc)から $\tau(x)=\tau(y)$ です。 $D\gt 0$ では[式(9)](#eq-delay)を満たせません。一般にも、正の遅延を要求する辺の両端が同じ強連結成分に入ると、全送信が受理される計画は存在しません。逆にそのような辺がなければ、成分間の切替間隔を最大遅延より長く取ることで同時切替数を維持できます。ここでは完了時刻に上限を設けません。
 
 <a name="sub-4-3"></a>
 
@@ -325,7 +369,7 @@ $$
 <a name="eq-band"></a>
 
 $$
-J_0=[\max(0,l-b), \max(0,u-a))\cap\mathbb N\tag{9}
+J_0=[\max(0,l-b), \max(0,u-a))\cap\mathbb N\tag{10}
 $$
 
 です。 $b\le l$ なら、要素数は切替時刻の幅と遅延の幅の和 $(u-l)+(b-a)$ になります。
@@ -334,9 +378,9 @@ $$
 
 ![時刻6から11までの6回の送信は、受信者の切替と配送の時刻によって新旧どちらの設定にも届き得る。](assets/ja/timing.png)
 
-**図5**　受信者は時刻10〜13のいずれかで切り替わり、配送に1〜4刻みかかる例。時刻6の送信は新設定に届く可能性があります。時刻12の送信は最速でも時刻13に届きます。
+**図6**　受信者は時刻10〜13のいずれかで切り替わり、配送に1〜4刻みかかる例。時刻6の送信は新設定に届く可能性があります。時刻12の送信は最速でも時刻13に届きます。
 
-旧・新それぞれの単独形式が通ると仮定します。送信予定時刻の集合を $S_0$ とし、各時刻に1件を予定します。区間 $J_0$ の前は旧形式、後は新形式で送信できます。区間内では両方式の併記が通れば保留は不要です。併記できない場合、必要な保留件数の最小値は $\lvert S_0\cap J_0\rvert$ です。[図5](#fig-timing)で毎刻1件なら6件です。この値は保留後の再送回数や、利用者が経験する通信断の長さを表しません。
+旧・新それぞれの単独形式が通ると仮定します。送信予定時刻の集合を $S_0$ とし、各時刻に1件を予定します。区間 $J_0$ の前は旧形式、後は新形式で送信できます。区間内では両方式の併記が通れば保留は不要です。併記できない場合、必要な保留件数の最小値は $\lvert S_0\cap J_0\rvert$ です。[図6](#fig-timing)で毎刻1件なら6件です。この値は保留後の再送回数や、利用者が経験する通信断の長さを表しません。
 
 <a name="sec-capacity"></a>
 
@@ -354,7 +398,7 @@ $$
 
 $$
 \begin{aligned} L_1(s) &= 52+e+h(28+s),\\
-L_2(s_0,s_1) &= 55+e+h(50+s_0+s_1) \end{aligned}\tag{10}
+L_2(s_0,s_1) &= 55+e+h(50+s_0+s_1) \end{aligned}\tag{11}
 $$
 
 です。受信者が拡張メッセージの受信能力を通知していれば広告の上限は65,535 B、通常は4,096 Bです[[17](#ref-17), §4]。上限は接続の方向ごとに判定します。
@@ -397,7 +441,7 @@ $n+1$ 拠点を一列に並べ、隣接する $n\ge1$ 組がそれぞれ独立�
 
 <a name="thm-phase"></a>
 
-**系4　SLH-DSAの128sへの移行**
+**系5　SLH-DSAの128sへの移行**
 
 従来署名は各区間72バイトとします。SHA2版とSHAKE版のいずれについても、一回に変更できる拠点数の上限 $k$ の下で計画が存在する必要十分条件は次のとおりです。
 
@@ -406,18 +450,18 @@ $n+1$ 拠点を一列に並べ、隣接する $n\ge1$ 組がそれぞれ独立�
 $$
 \begin{aligned} \text{一括反映}\quad &e\le 2{,}411\quad\land\quad k\ge\begin{cases} 1 & (e\le1{,}656),\\
 n+1 & (e\gt 1{,}656),\end{cases}\\
-\text{部分反映}\quad &e\le1{,}656\quad\land\quad k\ge1. \end{aligned}\tag{11}
+\text{部分反映}\quad &e\le1{,}656\quad\land\quad k\ge1. \end{aligned}\tag{12}
 $$
 
 **証明の概略**
 
-[式(10)](#eq-wire)から、広告長は切替前が $852+e$、切替後が $63{,}124+e$、併記時が $63{,}879+e$ バイトです。上限から後二者の定数項を引くと二つの境界を得ます。併記できなければ各接続に双方向の依存が生じ、全拠点が一つの強連結成分に入ります。[定理3](#thm-scc)を適用します。
+[式(11)](#eq-wire)から、広告長は切替前が $852+e$、切替後が $63{,}124+e$、併記時が $63{,}879+e$ バイトです。上限から後二者の定数項を引くと二つの境界を得ます。併記できなければ各接続に双方向の依存が生じ、全拠点が一つの強連結成分に入ります。[定理4](#thm-scc)を適用します。
 
 <a name="fig-phase"></a>
 
 ![追加分1,656 Bまでは個別に切替可能。1,657から2,411 Bでは全3拠点の一括反映が必要。以後は移行先も上限超過。](assets/ja/capacity.png)
 
-**図6**　3拠点を一列に並べたときの境界。白丸は端点を含まず、塗りつぶした丸は端点を含みます。 $e$ が1,657から2,411までの755通りでは、3拠点を一括で切り替える必要があります。
+**図7**　3拠点を一列に並べたときの境界。白丸は端点を含まず、塗りつぶした丸は端点を含みます。 $e$ が1,657から2,411までの755通りでは、3拠点を一括で切り替える必要があります。
 
 <a name="tab-case"></a>
 
@@ -431,13 +475,13 @@ $$
 | SLH-DSA-128s | 65,124 | 65,879 | 3拠点 | 不可 |
 | SLH-DSA-128f | 138,980 | 139,735 | 不可 | 不可 |
 
-冒頭の344バイトは、[図6](#fig-phase)で $e=2{,}000$ を左の境界まで戻すための削減量です。すでにML-DSA-44を使用している場合、同じ128sへの移行でも、追加分をゼロにしてなお併記時に82,663 Bを要します。切替元の署名長も計画の入力になります。
+冒頭の344バイトは、[図7](#fig-phase)で $e=2{,}000$ を左の境界まで戻すための削減量です。すでにML-DSA-44を使用している場合、同じ128sへの移行でも、追加分をゼロにしてなお併記時に82,663 Bを要します。切替元の署名長も計画の入力になります。
 
 <a name="sec-policy"></a>
 
 ### 5.4 受信方針を変えると同時切替の制約はどう変わるか
 
-[系4](#thm-phase)の同時切替数には、広告長に加えて、両端の設定が異なるときに何を受理するかが効きます。影響を切り分けるために、切替前の受信者が従来署名と耐量子署名のどちらか一つの成功で受理する場合を比較します。切替後の受信者は耐量子署名を要求します。送信側は切替前に従来署名だけを、切替後に耐量子署名だけを付けた完全な広告を用意できるとします。
+[系5](#thm-phase)の同時切替数には、広告長に加えて、両端の設定が異なるときに何を受理するかが効きます。影響を切り分けるために、切替前の受信者が従来署名と耐量子署名のどちらか一つの成功で受理する場合を比較します。切替後の受信者は耐量子署名を要求します。送信側は切替前に従来署名だけを、切替後に耐量子署名だけを付けた完全な広告を用意できるとします。
 
 この比較では送信側を先に変更できます。一方、受信側だけを先に変更すると、従来署名だけの広告が拒否されます。従って、広告の向き $x\to y$ ごとに依存辺 $y\to x$ が残ります。変更前の方針は従来署名だけでも通すため、変更前の全受理に[定理1](#thm-receive)を適用することはできません。この比較は各接続で独立に用意した広告に限ります。中継時に既存の署名ブロックを任意に取り除くことは想定しません[[1](#ref-1), §4.2]。
 
@@ -445,36 +489,36 @@ $$
 
 ![3拠点の直線で双方向の依存を片方向にすると1拠点ずつ切り替えられる。末端から起点への広告を加えると閉路になる。](assets/ja/policy.png)
 
-**図7**　同じ8区間、追加分2,000 Bでの依存辺。矢印は変更の前提となる相手を指します。左と中央は $A$ から $B$、 $B$ から $C$ に広告します。右は $C$ から $A$ への広告も加えた場合です。
+**図8**　同じ8区間、追加分2,000 Bでの依存辺。矢印は変更の前提となる相手を指します。左と中央は $A$ から $B$、 $B$ から $C$ に広告します。右は $C$ から $A$ への広告も加えた場合です。
 
 <a name="thm-deadline"></a>
 
-**定理5　送信側から変更するときの最短時刻**
+**定理6　送信側から変更するときの最短時刻**
 
-[系4](#thm-phase)と同じ $n$ 接続を順方向に並べ、上の受信方針に替えます。部分反映と、遅延が $0$ から $D$ までの全広告の受理を同じ計画に要求します。同時切替上限 $k$、最終拠点の切替時刻の上限 $H$ の下で計画が存在する必要十分条件は
+[系5](#thm-phase)と同じ $n$ 接続を順方向に並べ、上の受信方針に替えます。部分反映と、遅延が $0$ から $D$ までの全広告の受理を同じ計画に要求します。同時切替上限 $k$、最終拠点の切替時刻の上限 $H$ の下で計画が存在する必要十分条件は
 
 <a name="eq-deadline"></a>
 
 $$
-e\le2{,}411\quad\land\quad k\ge1\quad\land\quad n\max(1,D)\le H\tag{12}
+e\le2{,}411\quad\land\quad k\ge1\quad\land\quad n\max(1,D)\le H\tag{13}
 $$
 
 です。時刻は0から数え、各拠点は自分の切替時刻の次の時点から新設定を使います。
 
 **証明の概略**
 
-部分反映のため隣接拠点の時刻差は少なくとも1、配送中の旧広告のため[式(8)](#eq-delay)から少なくとも $D$ です。 $n$ 接続分の下界は、起点から $i$ 番目の拠点を $\tau_i=i\max(1,D)$ に変更すると達成できます。単独の広告が両方とも通る条件は $e\le2{,}411$ です。
+部分反映のため隣接拠点の時刻差は少なくとも1、配送中の旧広告のため[式(9)](#eq-delay)から少なくとも $D$ です。 $n$ 接続分の下界は、起点から $i$ 番目の拠点を $\tau_i=i\max(1,D)$ に変更すると達成できます。単独の広告が両方とも通る条件は $e\le2{,}411$ です。
 
 <a name="tab-policy"></a>
 
-**表5**　4拠点の全有向グラフにおける最小同時切替数別の件数。部分反映の列は[定理3](#thm-scc)により1拠点の列と一致します。配送遅延をゼロとします。
+**表5**　4拠点の全有向グラフにおける最小同時切替数別の件数。部分反映の列は[定理4](#thm-scc)により1拠点の列と一致します。配送遅延をゼロとします。
 
 | 移行方針 | 1拠点 | 2拠点 | 3拠点 | 4拠点 | 部分反映可 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 混在時に併記を要求 | 1 | 45 | 216 | 3,834 | 1 |
 | 送信側の先行を許容 | 543 | 867 | 1,080 | 1,606 | 543 |
 
-[表5](#tab-policy)では4拠点間の12方向について広告の有無を変えました。自己接続を除き、接続がない場合と逆向きの接続が共存する場合を含む $2^{12}=4{,}096$ 通りです。各広告の負荷は[図7](#fig-policy)と同じです。各方針で同時刻を許す順序75通りを列挙し、各時点の端点の組と部分反映の各部分集合を直接調べました。全8,192件でLeanの計算と一致し、2,396通りで最小同時切替数が減りました。この数はグラフを同じ重みで数えた結果です。実際のネットワークで効果が得られる頻度は推定していません。
+[表5](#tab-policy)では4拠点間の12方向について広告の有無を変えました。自己接続を除き、接続がない場合と逆向きの接続が共存する場合を含む $2^{12}=4{,}096$ 通りです。各広告の負荷は[図8](#fig-policy)と同じです。各方針で同時刻を許す順序75通りを列挙し、各時点の端点の組と部分反映の各部分集合を直接調べました。全8,192件でLeanの計算と一致し、2,396通りで最小同時切替数が減りました。この数はグラフを同じ重みで数えた結果です。実際のネットワークで効果が得られる頻度は推定していません。
 
 <a name="sec-windows"></a>
 
@@ -500,12 +544,12 @@ $$
 <a name="eq-rounds"></a>
 
 $$
-u_0(v)=r_v,\qquad u_{i+1}(v)=\max\bigl(\lbrace u_i(v)\rbrace \cup\lbrace u_i(x)+w:(x,v,w)\in A\rbrace \bigr).\tag{13}
+u_0(v)=r_v,\qquad u_{i+1}(v)=\max\bigl(\lbrace u_i(v)\rbrace \cup\lbrace u_i(x)+w:(x,v,w)\in A\rbrace \bigr).\tag{14}
 $$
 
 <a name="thm-windows"></a>
 
-**定理6　時間帯と同時切替上限**
+**定理7　時間帯と同時切替上限**
 
 時間帯、同時切替上限、反映方法、配送遅延をすべて満たす計画が存在する必要十分条件は、初期・最終状態が通り、ある $Q$ に対して $u_m$ が全辺の制約と全拠点の期限を満たすことです。この $Q$ を固定したとき、 $u_m$ は各拠点で最も早い計画です。 $Q$ の候補には同時刻を許す順序から得た関係だけを調べれば十分です。
 
@@ -527,9 +571,9 @@ $$
 
 ![A、B、CがDへ送信する。最大遅延2で同時切替上限が3、2、1の場合、最終切替の最小時刻はそれぞれ2、3、4。](assets/ja/deadlines.png)
 
-**図8**　A、B、Cの3拠点がDに独立した広告を送る例。右の矢印は最後の送信者からDまでに必要な時間差です。切替時刻を $\tau$ とすると、新設定で動き始めるのは時刻 $\tau+1$ です。
+**図9**　A、B、Cの3拠点がDに独立した広告を送る例。右の矢印は最後の送信者からDまでに必要な時間差です。切替時刻を $\tau$ とすると、新設定で動き始めるのは時刻 $\tau+1$ です。
 
-[図8](#fig-deadlines)で接続に沿って必要な時間差は2です。 $k=2$ で最終時刻を2とすれば、時刻0、1、2に2拠点ずつ、全部で6拠点分の変更枠があります。しかし、Dに間に合わせるには3拠点すべてを時刻0に変更する必要があり、1拠点分の枠が足りません。Dを時刻3に遅らせると実行できます。最大強連結成分が1拠点であっても、期限を指定するときは変更枠の配分を調べる必要があります。
+[図9](#fig-deadlines)で接続に沿って必要な時間差は2です。 $k=2$ で最終時刻を2とすれば、時刻0、1、2に2拠点ずつ、全部で6拠点分の変更枠があります。しかし、Dに間に合わせるには3拠点すべてを時刻0に変更する必要があり、1拠点分の枠が足りません。Dを時刻3に遅らせると実行できます。最大強連結成分が1拠点であっても、期限を指定するときは変更枠の配分を調べる必要があります。
 
 <a name="tab-deadlines"></a>
 
@@ -542,13 +586,13 @@ $$
 | $k=3$ | 0 | 1 | 86 | 0 | 264 | 0 | 192 | 3,553 |
 | $k=4$ | 1 | 0 | 86 | 0 | 264 | 0 | 192 | 3,553 |
 
-[表7](#tab-deadlines)の3,553件は有向閉路を含みます。閉路のない543件は、送信側から順に時刻0、2、4、6を割り当てれば1拠点ずつ変更できます。このうち、同時切替上限を3拠点から2拠点に下げて最短時刻が延びるのは8件です。[図8](#fig-deadlines)のように接続が1拠点へ集中する4通りと、1拠点から他の3拠点へ広がる4通りです。
+[表7](#tab-deadlines)の3,553件は有向閉路を含みます。閉路のない543件は、送信側から順に時刻0、2、4、6を割り当てれば1拠点ずつ変更できます。このうち、同時切替上限を3拠点から2拠点に下げて最短時刻が延びるのは8件です。[図9](#fig-deadlines)のように接続が1拠点へ集中する4通りと、1拠点から他の3拠点へ広がる4通りです。
 
 <a name="sub-5-7"></a>
 
 ### 5.7 時間制約の二つの照合
 
-Pythonでは時刻0から6の割り当て $7^4=2{,}401$ 通りを列挙し、それぞれが使える全グラフに最終時刻を記録しました。Leanではグラフごとに同時刻を許す順序75通りから送信側の先行を満たすものを残し、順序とグラフの組2,849件で[定理6](#thm-windows)の判定器を使いました。上限4通りとグラフ4,096通りの全16,384件で、最短時刻または不可の判定が一致しました。
+Pythonでは時刻0から6の割り当て $7^4=2{,}401$ 通りを列挙し、それぞれが使える全グラフに最終時刻を記録しました。Leanではグラフごとに同時刻を許す順序75通りから送信側の先行を満たすものを残し、順序とグラフの組2,849件で[定理7](#thm-windows)の判定器を使いました。上限4通りとグラフ4,096通りの全16,384件で、最短時刻または不可の判定が一致しました。
 
 また、2拠点の1接続について、送受信の組4通り、受理可否の表16通り、変更可能な時間帯を各拠点6通り、最大遅延と同時切替上限をそれぞれ3通り、反映方法を2通りとしました。自己接続や変更可能な時刻がない場合も含みます。部分反映される集合と時刻ごとの送信・配送を直接調べる方法とLeanの探索は、全41,472件で一致しました。
 
@@ -567,14 +611,14 @@ $k\ge1$ とし、各拠点の下限を $b(x)=r_x$ で初期化します。受信
 <a name="eq-pack"></a>
 
 $$
-a+\left\lfloor\frac{\lvert X\rvert-1}{k}\right\rfloor+d .\tag{14}
+a+\left\lfloor\frac{\lvert X\rvert-1}{k}\right\rfloor+d .\tag{15}
 $$
 
 抽出した送信側全体にも $a=d=0$ で同じ計算を適用します。最後に、孤立した拠点も含めた全拠点が間隔ゼロで一つの仮想的な終点につながるとして、同じ処理を行います。終点で得た値の最大値を $B$ とします。
 
 <a name="thm-bound"></a>
 
-**定理7　最終切替時刻の下限**
+**定理8　最終切替時刻の下限**
 
 拠点をどの順番で調べても、成立する日程の最終切替時刻は $B$ 以上です。時刻 $B$ に終わる日程が成立すれば、それが最短です。
 
@@ -594,7 +638,7 @@ $q\ge2$ とし、送信側 $q$ 拠点と専用の受信拠点からなる組を 
 
 ![3組の送信側は時刻0から8、受信側は11、14、17で切り替わる。下限の13より4刻み遅い。](assets/ja/forest.png)
 
-**図9**　第 $i$ 組 $X_i$ の最後の送信側から受信側 $R_i$ まで9刻み。組ごとの下限は13、最短時刻は17です。
+**図10**　第 $i$ 組 $X_i$ の最後の送信側から受信側 $R_i$ まで9刻み。組ごとの下限は13、最短時刻は17です。
 
 受信側ごとの計算には自分の組の $q$ 拠点しか入らず、各受信側の下限は高々 $q^2+q-1$ です。正の下限を共有する拠点は多くても $q$ 拠点なので $B\le q^2+2q-2$ です。最短時刻との差は少なくとも $(q-1)^2$ になります。最短時刻を `Forest.finish_iff`、差の評価を `Forest.shortfall` で証明しました。
 
@@ -606,7 +650,7 @@ $q\ge2$ とし、送信側 $q$ 拠点と専用の受信拠点からなる組を 
 
 <a name="tab-bounds"></a>
 
-**表8**　ラベル付き有向非巡回グラフと同時切替上限の組。第3〜5列は各下限が最短時刻に一致した件数、最終列は[式(14)](#eq-pack)の下限が届かなかった件数です。
+**表8**　ラベル付き有向非巡回グラフと同時切替上限の組。第3〜5列は各下限が最短時刻に一致した件数、最終列は[式(15)](#eq-pack)の下限が届かなかった件数です。
 
 | 拠点数 | 全件数 | 最長経路 | 最長経路と総枠 | 組ごとの下限 | 未判定 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -614,7 +658,7 @@ $q\ge2$ とし、送信側 $q$ 拠点と専用の受信拠点からなる組を 
 | 5 | 146,405 | 133,361 | 134,175 | 146,045 | 360 |
 | 6 | 22,689,018 | 20,793,675 | 20,976,500 | 22,627,218 | 61,800 |
 
-最長経路は、切替の前後関係を表す辺の重みの和が最大になる経路です。第4列では、その値と総作業枠から得る下限 $\lfloor(m-1)/k\rfloor$ の大きい方を使います。6拠点では送信側を組ごとに数えると、最短性を判定できる件数がさらに1,650,718件増えます。今回の未判定例はいずれも差が1刻みでした。[図9](#fig-forest)の例が示すように、規模や遅延を変えてもこの範囲に収まるとは限りません。各規模でグラフを等しく数えた結果から、運用中に未判定になる頻度は推定できません。
+最長経路は、切替の前後関係を表す辺の重みの和が最大になる経路です。第4列では、その値と総作業枠から得る下限 $\lfloor(m-1)/k\rfloor$ の大きい方を使います。6拠点では送信側を組ごとに数えると、最短性を判定できる件数がさらに1,650,718件増えます。今回の未判定例はいずれも差が1刻みでした。[図10](#fig-forest)の例が示すように、規模や遅延を変えてもこの範囲に収まるとは限りません。各規模でグラフを等しく数えた結果から、運用中に未判定になる頻度は推定できません。
 
 <a name="sub-6-4"></a>
 
@@ -628,15 +672,15 @@ $q\ge2$ とし、送信側 $q$ 拠点と専用の受信拠点からなる組を 
 
 ![AがBへ、CとDがEへ送る。時刻0にAとC、1にD、2にB、3にEを切り替える日程が最短。](assets/ja/contention.png)
 
-**図10**　5拠点で組ごとの下限が届かない例。時刻2までに終えるには送信側3拠点を時刻0の2枠に入れる必要があります。下段は時刻3に終わる最短の日程です。
+**図11**　5拠点で組ごとの下限が届かない例。時刻2までに終えるには送信側3拠点を時刻0の2枠に入れる必要があります。下段は時刻3に終わる最短の日程です。
 
-[図10](#fig-contention)では、BとEの下限は両方とも2です。 $k=2$ なのでこの2拠点は同時に切り替えられます。一方で送信側のA、C、Dは時刻0の二つの枠を取り合います。受信側ごとに計算しても、この競合は分かりません。次の節で、この競合を検出して下限を3に引き上げます。
+[図11](#fig-contention)では、BとEの下限は両方とも2です。 $k=2$ なのでこの2拠点は同時に切り替えられます。一方で送信側のA、C、Dは時刻0の二つの枠を取り合います。受信側ごとに計算しても、この競合は分かりません。次の節で、この競合を検出して下限を3に引き上げます。
 
 <a name="sec-intervals"></a>
 
 ## 7 受信先が違う拠点の作業枠をまとめて数える
 
-[図10](#fig-contention)の3送信拠点は、受信先が違っても、最終切替時刻 $H$ の2刻み前にはすべて切り替わっている必要があります。時刻0には2拠点しか入らず、最後の送信側は早くても時刻1です。従って $H\ge3$ です。受信先ごとの集計で見落とした競合を、3拠点に共通する時間帯から検出できます。
+[図11](#fig-contention)の3送信拠点は、受信先が違っても、最終切替時刻 $H$ の2刻み前にはすべて切り替わっている必要があります。時刻0には2拠点しか入らず、最後の送信側は早くても時刻1です。従って $H\ge3$ です。受信先ごとの集計で見落とした競合を、3拠点に共通する時間帯から検出できます。
 
 <a name="sub-7-1"></a>
 
@@ -646,23 +690,23 @@ $q\ge2$ とし、送信側 $q$ 拠点と専用の受信拠点からなる組を 
 
 <a name="thm-interval"></a>
 
-**定理8　共通の時間帯による下限**
+**定理9　共通の時間帯による下限**
 
 非負整数 $a,d$ に対して、 $X=\lbrace x\in M:b(x)\ge a,\ g(x)\ge d\rbrace$ とします。 $X$ が空でなければ、成立するすべての日程の最終切替時刻 $H$ は次の条件を満たします。
 
 <a name="eq-interval"></a>
 
 $$
-H\ge a+\left\lfloor\frac{\lvert X\rvert-1}{k}\right\rfloor+d .\tag{15}
+H\ge a+\left\lfloor\frac{\lvert X\rvert-1}{k}\right\rfloor+d .\tag{16}
 $$
 
 **証明の概略**
 
-成立する日程 $\tau$ を固定します。各時刻を $H-\tau(x)$ に変えても、同じ時刻に切り替わる拠点数は保たれます。辺の条件 $\tau(x)+w\le\tau(y)$ は $(H-\tau(y))+w\le H-\tau(x)$ になります。両方向で下限を求めると $b(x)\le\tau(x)\le H-g(x)$ です。 $X$ の全拠点が $[a,H-d]$ の枠を使うので、[式(15)](#eq-interval)を得ます。
+成立する日程 $\tau$ を固定します。各時刻を $H-\tau(x)$ に変えても、同じ時刻に切り替わる拠点数は保たれます。辺の条件 $\tau(x)+w\le\tau(y)$ は $(H-\tau(y))+w\le H-\tau(x)$ になります。両方向で下限を求めると $b(x)\le\tau(x)\le H-g(x)$ です。 $X$ の全拠点が $[a,H-d]$ の枠を使うので、[式(16)](#eq-interval)を得ます。
 
-検査では $B$ と[式(15)](#eq-interval)の右辺の大きい方を $C$ とします。 $d$ の候補には0と、正の $g$ のうち大きい方から重複を除いて32個までを使います。候補ごとに $b$ の降順に拠点を調べ、下限が最も高くなる組を選んだ後に $X$ を数え直します。このため、証明は候補の選び方に依存しません。32個という制限は大規模な入力で処理量を抑えますが、下限が弱くなることがあります。
+検査では $B$ と[式(16)](#eq-interval)の右辺の大きい方を $C$ とします。 $d$ の候補には0と、正の $g$ のうち大きい方から重複を除いて32個までを使います。候補ごとに $b$ の降順に拠点を調べ、下限が最も高くなる組を選んだ後に $X$ を数え直します。このため、証明は候補の選び方に依存しません。32個という制限は大規模な入力で処理量を抑えますが、下限が弱くなることがあります。
 
-並べ替えた後は候補ごとに各拠点を1回ずつ調べます。 $d$ を固定し、 $a$ を下げるたびに対象の拠点が増えます。続けて現れる下限値の間にしきい値を置いても、対象の拠点が同じなら下限は改善しません。異なる正の $g$ が32個以下なら、有効なしきい値の組を網羅できます。[図9](#fig-forest)では $a=0,d=9$ で送信側9拠点をまとめて数えると、下限は13から17に上がります（[`paper/Intervals.lean`](Intervals.lean) の `bracket`、`recount_le`、`tight`）。
+並べ替えた後は候補ごとに各拠点を1回ずつ調べます。 $d$ を固定し、 $a$ を下げるたびに対象の拠点が増えます。続けて現れる下限値の間にしきい値を置いても、対象の拠点が同じなら下限は改善しません。異なる正の $g$ が32個以下なら、有効なしきい値の組を網羅できます。[図10](#fig-forest)では $a=0,d=9$ で送信側9拠点をまとめて数えると、下限は13から17に上がります（[`paper/Intervals.lean`](Intervals.lean) の `bracket`、`recount_le`、`tight`）。
 
 <a name="sec-mixed"></a>
 
@@ -691,11 +735,11 @@ $$
 
 ![送信側A・B・Cの3組の対がU・V・Wへ送り、DはXへ送る。上段ではCからVへの配送が間に合わず、最短の下段は時刻4で完了する。](assets/ja/barriers.png)
 
-**図11**　1段分の接続と日程です。どの矢印も2刻み以上必要です。上段は各拠点の時間帯と同時切替上限を満たしますが、配送の条件に違反します。下段は最短で成立します。
+**図12**　1段分の接続と日程です。どの矢印も2刻み以上必要です。上段は各拠点の時間帯と同時切替上限を満たしますが、配送の条件に違反します。下段は最短で成立します。
 
 <a name="thm-barriers"></a>
 
-**定理9　遅延を固定したときの差**
+**定理10　遅延を固定したときの差**
 
 共通の期限を持つ $n\ge1$ 段の最短時刻は $6n-2$ です。調べる順番をどう選んでも、またしきい値の組をすべて試しても、下限は高々 $5n-2$ です。
 
@@ -703,11 +747,11 @@ $$
 
 ある段のどの送信側も、時刻 $s$ より前には切り替えられないとします。受信側4拠点が時刻 $s+3$ までに終わるには、そのうち2拠点以上が $s+2$ までに終わる必要があります。受信側をどの2拠点にしても、異なる送信側が少なくとも3拠点、時刻 $s$ までに切り替わっていなければなりません。その時刻には2枠しかありません。
 
-従って最後の受信側は早くても時刻 $s+4$、次の段の送信側はすべて $s+6$ 以降となります。段を0から数え、第 $i$ 段に[図11](#fig-barriers)下段の時刻を $6i$ だけ遅らせて割り当てれば、時刻 $6n-2$ に完了します。
+従って最後の受信側は早くても時刻 $s+4$、次の段の送信側はすべて $s+6$ 以降となります。段を0から数え、第 $i$ 段に[図12](#fig-barriers)下段の時刻を $6i$ だけ遅らせて割り当てれば、時刻 $6n-2$ に完了します。
 
 一方、第 $i$ 段の順方向の計算値は、送信側が高々 $5i$、受信側が高々 $5i+2$ です。同じ段では各受信側の送信元は2拠点以下です。次の段には4拠点が送るので、作業枠による1刻みと遅延の2刻みを加えます。この上界は初期値で成立し、どの拠点を調べても保たれます。逆方向では $i$ を $n-1-i$ に置き換え、送受信の役割を入れ替えます。
 
-[図11](#fig-barriers)上段の時刻を第 $i$ 段で $5i$ だけ遅らせると、時刻 $5n-2$ までに全拠点が同時切替上限と計算した時間帯の条件を満たします。最後に組ごとに数えても、どのしきい値を使っても、これを超える下限は得られません。この議論では上段の日程が実際の配送条件を満たす必要はありません。
+[図12](#fig-barriers)上段の時刻を第 $i$ 段で $5i$ だけ遅らせると、時刻 $5n-2$ までに全拠点が同時切替上限と計算した時間帯の条件を満たします。最後に組ごとに数えても、どのしきい値を使っても、これを超える下限は得られません。この議論では上段の日程が実際の配送条件を満たす必要はありません。
 
 [`paper/Barriers.lean`](Barriers.lean) の `finish_iff`、`any_thresholds`、`shortfall` で、最短時刻、任意のしきい値に対する上界、少なくとも $n$ 刻みの差を証明しました。1段の例では検査結果が完了時刻4、下限3、最短性未判定です。差があるだけで日程を短縮できると判断すると、最短の日程を退けてしまいます。
 
@@ -738,7 +782,7 @@ $$
 
 <a name="thm-bridge"></a>
 
-**定理10　併記優先で維持できる日程**
+**定理11　併記優先で維持できる日程**
 
 対象の広告、切替前後の受理、併記の可否、作業時間帯、同時切替上限、反映方法、配送遅延の上限を固定します。元の二つの方針のいずれかで実行可能な日程は、併記優先でも同じ切替時刻で実行できます。元の方針は接続ごとに異なっていても構いません。
 
@@ -750,19 +794,19 @@ $$
 
 ### 8.2 直線上の全拠点を変更する期限
 
-[定理5](#thm-deadline)と同じ直線で、併記優先を使い全 $n+1$ 拠点が期限 $H$ までに切り替わる必要十分条件は
+[定理6](#thm-deadline)と同じ直線で、併記優先を使い全 $n+1$ 拠点が期限 $H$ までに切り替わる必要十分条件は
 
 <a name="eq-bridge"></a>
 
 $$
 \begin{cases} n+1\le (H+1)k & e\le1{,}656,\\
 k\ge1\ \land\ n\max(1,D)\le H & 1{,}657\le e\le2{,}411,\\
-\text{false} & e\gt 2{,}411 \end{cases}\tag{16}
+\text{false} & e\gt 2{,}411 \end{cases}\tag{17}
 $$
 
-です。併記できれば、使える枠の総数を数えた下界を $\tau_i=\lfloor i/k\rfloor$ で達成できます。併記できなければ[定理5](#thm-deadline)を適用します。3拠点で $D=2$、 $k=3$ なら最短の最終切替時刻は0から4に延びます。
+です。併記できれば、使える枠の総数を数えた下界を $\tau_i=\lfloor i/k\rfloor$ で達成できます。併記できなければ[定理6](#thm-deadline)を適用します。3拠点で $D=2$、 $k=3$ なら最短の最終切替時刻は0から4に延びます。
 
-両方の署名を生成し続けると、処理量や遅延が変わり得ます。[定理10](#thm-bridge)は遅延上限が変わらない場合の結論です。切替前には従来署名だけでも通るため、受理できる日程が増えても、耐量子署名の検証が必須になる時期が早まるわけではありません。
+両方の署名を生成し続けると、処理量や遅延が変わり得ます。[定理11](#thm-bridge)は遅延上限が変わらない場合の結論です。切替前には従来署名だけでも通るため、受理できる日程が増えても、耐量子署名の検証が必須になる時期が早まるわけではありません。
 
 <a name="sec-provision"></a>
 
@@ -772,14 +816,14 @@ $$
 
 <a name="thm-provision"></a>
 
-**定理11　併記できる送信拠点の配置**
+**定理12　併記できる送信拠点の配置**
 
 日程を組む前に最大 $z$ 拠点が併記機能だけを失うとします。どの喪失後にも切替可能である必要十分条件は、すべての有向閉路 $C$ について $\lvert C\cap B\rvert\gt z$ となることです。全 $m$ 拠点のうち $\lvert B\rvert\ge b$ という台数しか分からないとき、 $0\le b\le m$ の下で全配置に対して保証できる必要十分条件は
 
 <a name="eq-shortest"></a>
 
 $$
-m-\max(b-z,0)\lt \lvert C\rvert\tag{17}
+m-\max(b-z,0)\lt \lvert C\rvert\tag{18}
 $$
 
 がすべての有向閉路で成り立つことです。喪失する拠点が分かる前に切替時刻を固定する場合、 $z\ge1$ であれば、元のグラフが有向閉路を含まないことが必要十分です。
@@ -792,9 +836,9 @@ $$
 
 ![AとB、AとCに両向きの広告がある。Aだけが併記できれば移行可能で、Bだけでは不可能。A、B、Cで併記できれば任意の1拠点の併記機能喪失に備えられる。](assets/ja/provision.png)
 
-**図12**　AとB、AとCにはそれぞれ両向きの広告があり、Dは孤立しています。塗りつぶした拠点が併記できます。右ではどの1拠点が併記機能を失っても、その後なら日程を決められます。
+**図13**　AとB、AとCにはそれぞれ両向きの広告があり、Dは孤立しています。塗りつぶした拠点が併記できます。右ではどの1拠点が併記機能を失っても、その後なら日程を決められます。
 
-[図12](#fig-provision)では、配置を選べる場合はAの1拠点、台数だけなら3拠点が必要です。併記機能を1拠点が失う場合に備えると、それぞれ3拠点と4拠点です。 $z=0$ の配置の最適化は、有向グラフの最小フィードバック頂点集合問題[[25](#ref-25)]に当たります。Leanでは、各要素が集合内に送り先を持つ空でない集合を列挙します。有限性から各集合は閉路を含み、どの閉路の頂点集合もこの条件を満たすためです。
+[図13](#fig-provision)では、配置を選べる場合はAの1拠点、台数だけなら3拠点が必要です。併記機能を1拠点が失う場合に備えると、それぞれ3拠点と4拠点です。 $z=0$ の配置の最適化は、有向グラフの最小フィードバック頂点集合問題[[25](#ref-25)]に当たります。Leanでは、各要素が集合内に送り先を持つ空でない集合を列挙します。有限性から各集合は閉路を含み、どの閉路の頂点集合もこの条件を満たすためです。
 
 <a name="tab-provision"></a>
 
@@ -824,21 +868,21 @@ $$
 <a name="eq-inter"></a>
 
 $$
-C=B\cap\bigcap_{v\in R}A_v,\qquad g=\sum_{v\in R}(m-n_v)\tag{18}
+C=B\cap\bigcap_{v\in R}A_v,\qquad g=\sum_{v\in R}(m-n_v)\tag{19}
 $$
 
 です。同じ方式が3拠点で使えないとき、 $g$ には3を加えます。
 
 <a name="thm-common"></a>
 
-**定理12　共通方式の指定**
+**定理13　共通方式の指定**
 
 各 $n_v$ を $0\le n_v\le m$ の範囲で固定します。任意に指定した $K\subseteq B$ に対し、ちょうど $C=K$ となる配置が存在する必要十分条件は
 
 <a name="eq-realize"></a>
 
 $$
-\max(0,\lvert B\rvert-g)\le\lvert K\rvert\le\min\bigl(\lvert B\rvert,\min_{v\in R}n_v\bigr)\tag{19}
+\max(0,\lvert B\rvert-g)\le\lvert K\rvert\le\min\bigl(\lvert B\rvert,\min_{v\in R}n_v\bigr)\tag{20}
 $$
 
 です。したがって、この範囲内のすべての整数を共通方式数として実現できます。
@@ -855,7 +899,7 @@ $B\setminus K$ の各方式は少なくとも1拠点で欠ける必要があり�
 
 <a name="thm-families"></a>
 
-**定理13　高々 $f$ 系統を停止した後の選択**
+**定理14　高々 $f$ 系統を停止した後の選択**
 
 停止対象を $X\subseteq\gamma(U)$ とし、残る候補の最小数を $b=\min_{\lvert X\rvert\le f}\lvert B\setminus\gamma^{-1}(X)\rvert$ と置きます。どの停止後にも共通の移行先を選べる条件は、配置に関する情報によって変わります。
 
@@ -865,14 +909,14 @@ $B\setminus K$ の各方式は少なくとも1拠点で欠ける必要があり�
 
 **証明の概略**
 
-共通の系統数が $f$ 以下なら、そのすべてを停止できます。事前調整では、異なる $f+1$ 系統から1方式ずつ選んで全員にそろえます。任意配置では、各 $X$ に対して停止後の候補に[定理12](#thm-common)を適用します。 $g\ge b$ なら、残りが最小となる $X$ について共通部分を空にできます。
+共通の系統数が $f$ 以下なら、そのすべてを停止できます。事前調整では、異なる $f+1$ 系統から1方式ずつ選んで全員にそろえます。任意配置では、各 $X$ に対して停止後の候補に[定理13](#thm-common)を適用します。 $g\ge b$ なら、残りが最小となる $X$ について共通部分を空にできます。
 
 方式名ごとに停止する場合は $\gamma$ を恒等写像とし、任意配置の条件は $f+g\lt \lvert B\rvert$ となります。全員の対応数が $d$ なら $g=r(m-d)$ です。 $b\gt 0$ の場合、最低対応数は
 
 <a name="eq-minimum"></a>
 
 $$
-d_{\min}=m-\left\lfloor\frac{b-1}{r}\right\rfloor\tag{20}
+d_{\min}=m-\left\lfloor\frac{b-1}{r}\right\rfloor\tag{21}
 $$
 
 です。 $b=0$ なら、全員が全方式に対応しても停止後の候補は残りません。
@@ -903,11 +947,11 @@ $$
 
 ![3拠点で別々のML-DSAを欠く配置と、ML-DSA-44とSLH-DSA-SHA2-128sを全員が共有する配置の比較。](assets/ja/common.png)
 
-**図13**　候補5方式について、丸は利用可、バツは利用不可を示します。最下段の塗りつぶした丸が全拠点で共通の方式です。表に含めなかった10方式は、左図では全員が、右図では誰も使用できないとします。
+**図14**　候補5方式について、丸は利用可、バツは利用不可を示します。最下段の塗りつぶした丸が全拠点で共通の方式です。表に含めなかった10方式は、左図では全員が、右図では誰も使用できないとします。
 
-[図13](#fig-common)の左では、3拠点でそれぞれ別のML-DSAが欠けています。SLH-DSAを停止すると全拠点に共通の方式は残りません。右では、共有する方式をML-DSA-44とSLH-DSA-SHA2-128sに決めてあります。どちらの系統が止まっても、残る1方式に移行できます。参加者の選択に独立性や一様性を仮定する必要はありません。
+[図14](#fig-common)の左では、3拠点でそれぞれ別のML-DSAが欠けています。SLH-DSAを停止すると全拠点に共通の方式は残りません。右では、共有する方式をML-DSA-44とSLH-DSA-SHA2-128sに決めてあります。どちらの系統が止まっても、残る1方式に移行できます。参加者の選択に独立性や一様性を仮定する必要はありません。
 
-部分反映で混在時に併記を要求すると、[系4](#thm-phase)によりML-DSAしか残らず、その一括停止に備えられません。併記優先なら、この直線でSLH-DSA-128sの2方式も選べます。
+部分反映で混在時に併記を要求すると、[系5](#thm-phase)によりML-DSAしか残らず、その一括停止に備えられません。併記優先なら、この直線でSLH-DSA-128sの2方式も選べます。
 
 <a name="sub-11-2"></a>
 
@@ -921,18 +965,18 @@ $$
 
 ### 11.3 複数の停止原因が同じ方式に影響するとき
 
-[定理13](#thm-families)では各方式を一つの系統に割り当てました。しかし、系統が異なる方式が同じ実装部品に依存する場合、その部品の停止が両方に影響し得ます。そこで、想定する各事象の後で使える候補の集合を $D\subseteq B$ とし、そうした集合全体を $\mathcal D$ とします。同じ方式がいくつの事象に関係しても構いません。複数の障害を同時に想定するときは、それらが同時に起きた後の集合も $\mathcal D$ に加えます。
+[定理14](#thm-families)では各方式を一つの系統に割り当てました。しかし、系統が異なる方式が同じ実装部品に依存する場合、その部品の停止が両方に影響し得ます。そこで、想定する各事象の後で使える候補の集合を $D\subseteq B$ とし、そうした集合全体を $\mathcal D$ とします。同じ方式がいくつの事象に関係しても構いません。複数の障害を同時に想定するときは、それらが同時に起きた後の集合も $\mathcal D$ に加えます。
 
 <a name="thm-mixed"></a>
 
-**定理14　停止後の候補集合に対する必要十分条件**
+**定理15　停止後の候補集合に対する必要十分条件**
 
 各参加者の対応数 $n_v$ は $0\le n_v\le m$ とします。すべての $D\in\mathcal D$ と交わる方式集合の最小サイズを
 
 <a name="eq-cover"></a>
 
 $$
-\lambda=\min\lbrace \lvert K\rvert: K\subseteq B,\ \forall D\in\mathcal D,\ K\cap D\ne\varnothing\rbrace\tag{21}
+\lambda=\min\lbrace \lvert K\rvert: K\subseteq B,\ \forall D\in\mathcal D,\ K\cap D\ne\varnothing\rbrace\tag{22}
 $$
 
 とし、そのような $K$ がなければ $\lambda=\lvert B\rvert+1$ と置きます。いずれの事象の後にも全参加者が使える方式を選べる配置が存在する条件は
@@ -940,14 +984,14 @@ $$
 <a name="eq-mixed"></a>
 
 $$
-\lambda\le\lvert B\rvert\quad\land\quad \forall v\in R,\ \lambda\le n_v\tag{22}
+\lambda\le\lvert B\rvert\quad\land\quad \forall v\in R,\ \lambda\le n_v\tag{23}
 $$
 
 です。対応数を満たすすべての配置で同じ保証を得る条件は $\forall D\in\mathcal D,\ g\lt \lvert D\rvert$ です。
 
 **証明の概略**
 
-事前調整に成功した配置では、共通方式の集合 $C$ がすべての $D$ と交わるため、 $\lambda\le\lvert C\rvert$ です。逆に[式(22)](#eq-mixed)が成立すれば、最小の $K$ を全員に用意し、残りを各自の対応数まで補えます。任意配置の条件は、[定理12](#thm-common)で $B$ を各 $D$ に置き換えると従います。
+事前調整に成功した配置では、共通方式の集合 $C$ がすべての $D$ と交わるため、 $\lambda\le\lvert C\rvert$ です。逆に[式(23)](#eq-mixed)が成立すれば、最小の $K$ を全員に用意し、残りを各自の対応数まで補えます。任意配置の条件は、[定理13](#thm-common)で $B$ を各 $D$ に置き換えると従います。
 
 [第3節](#sec-adoption)では、経路候補のすべてに当たるASの集合を求め、その停止で可用性が失われることを示しました。ここでは、どの事象の後にも一つ以上が残る方式の集合を求め、それを全員で共有すれば可用性を保てます。いずれも同じ横断集合の最小化で計算できます。
 
@@ -955,9 +999,9 @@ $$
 
 ![三つのML-DSAと二つのSLH-DSAを結ぶ6組の停止。両系統にまたがる三つを共有すれば一つ以上残る。](assets/ja/overlap.png)
 
-**図14**　一系統の停止2通りに、異なる系統からの1方式ずつの同時停止6通りを加えた合成例。左上段はML-DSA、下段はSLH-DSAの128sです。線は同時停止を想定する組を示します。
+**図15**　一系統の停止2通りに、異なる系統からの1方式ずつの同時停止6通りを加えた合成例。左上段はML-DSA、下段はSLH-DSAの128sです。線は同時停止を想定する組を示します。
 
-[図14](#fig-overlap)では、共通方式を二つ選んでも、同じ系統ならその系統の停止で、異なる系統ならその組の停止で両方を失います。一方、両系統にまたがる三つを選べば、いずれの停止後にも一つ以上残ります。従って $\lambda=3$ です。最悪時の候補数 $b=2$ は[表12](#tab-quota)の最終行から変わらないため、任意配置の最低対応数は15のままです。これら8事象は比較用の仮定であり、特定の実装に共通障害があることを示すものではありません。
+[図15](#fig-overlap)では、共通方式を二つ選んでも、同じ系統ならその系統の停止で、異なる系統ならその組の停止で両方を失います。一方、両系統にまたがる三つを選べば、いずれの停止後にも一つ以上残ります。従って $\lambda=3$ です。最悪時の候補数 $b=2$ は[表12](#tab-quota)の最終行から変わらないため、任意配置の最低対応数は15のままです。これら8事象は比較用の仮定であり、特定の実装に共通障害があることを示すものではありません。
 
 <a name="sec-protocols"></a>
 
@@ -995,7 +1039,7 @@ TLS 1.3の証明書を使う接続では、証明書の発行者署名と、サ�
 <a name="eq-tls"></a>
 
 $$
-\max(0,m+n+r-2N)\le z\le\min(m,n,r)\tag{23}
+\max(0,m+n+r-2N)\le z\le\min(m,n,r)\tag{24}
 $$
 
 です。 $N=100$、 $(m,n,r)=(80,75,90)$ の場合、45組から75組までのどの値も実現できます。再開時の90組だけを見れば、起点の条件を一つでも満たさない組を最大45組見落とします。
@@ -1009,7 +1053,7 @@ QUICでは、相手のアドレスを検証するまで、サーバーがその�
 <a name="eq-quic"></a>
 
 $$
-\Delta_R=\max\bigl(0,\lceil Y/3\rceil-R\bigr)\tag{24}
+\Delta_R=\max\bigl(0,\lceil Y/3\rceil-R\bigr)\tag{25}
 $$
 
 です。比較するのはUDPペイロードの合計で、TLSメッセージ自体の長さとは異なります。
@@ -1020,11 +1064,11 @@ X25519と鍵カプセル化方式ML-KEM-768を組み合わせたX25519MLKEM768[[
 
 ![ClientHelloが1,506、2,422、2,572、2,573 Bのとき、受信量は順に2,550、2,550、2,700、3,900 B。](assets/ja/quic.png)
 
-**図15**　ClientHelloの長さと、QUICサーバーが受信するUDPペイロードの合計。破線は8,476 Bを送るために必要な最小受信量です。最終行では3個目のデータグラムにTLSデータを1バイト載せます。
+**図16**　ClientHelloの長さと、QUICサーバーが受信するUDPペイロードの合計。破線は8,476 Bを送るために必要な最小受信量です。最終行では3個目のデータグラムにTLSデータを1バイト載せます。
 
-[図15](#fig-quic)の第1行では、[式(24)](#eq-quic)による不足は $2{,}826-2{,}550=276$ バイトです。ところが、ClientHelloを増やしても2,422 Bまではパディングが減るだけです。2個を使い切っても受信量は2,700 Bです。3個目が必要になる最初の長さは $2(1{,}350-64)+1=2{,}573$ バイトなので、ClientHelloだけで不足を解消するには $2{,}573-1{,}506=1{,}067$ バイトの増分が必要です。分割方法や応答が変わればこの数値も変わります。
+[図16](#fig-quic)の第1行では、[式(25)](#eq-quic)による不足は $2{,}826-2{,}550=276$ バイトです。ところが、ClientHelloを増やしても2,422 Bまではパディングが減るだけです。2個を使い切っても受信量は2,700 Bです。3個目が必要になる最初の長さは $2(1{,}350-64)+1=2{,}573$ バイトなので、ClientHelloだけで不足を解消するには $2{,}573-1{,}506=1{,}067$ バイトの増分が必要です。分割方法や応答が変わればこの数値も変わります。
 
-Nawrockiら[[34](#ref-34)]は、実際に配信される証明書の長さがこの送信上限に及ぼす影響を調べました。Tolokoumらのプレプリント[[35](#ref-35)]では、初回の受信量を変えたときに、遅延が増える証明書長の境界が移動することを実験で確認しています。[式(24)](#eq-quic)が与えるのは指定した応答を送れる条件であり、遅延の予測には再送や輻輳制御も関わります。
+Nawrockiら[[34](#ref-34)]は、実際に配信される証明書の長さがこの送信上限に及ぼす影響を調べました。Tolokoumらのプレプリント[[35](#ref-35)]では、初回の受信量を変えたときに、遅延が増える証明書長の境界が移動することを実験で確認しています。[式(25)](#eq-quic)が与えるのは指定した応答を送れる条件であり、遅延の予測には再送や輻輳制御も関わります。
 
 <a name="sub-12-4"></a>
 
@@ -1045,7 +1089,7 @@ IKEv2は初回の鍵交換に加えて中間交換を行えます[[36](#ref-36)]
 <a name="eq-ike"></a>
 
 $$
-x\le\min\lbrace M,\max([L-57]_+,p[L-61]_+)\rbrace\tag{25}
+x\le\min\lbrace M,\max([L-57]_+,p[L-61]_+)\rbrace\tag{26}
 $$
 
 です。通常形式に収まれば1個で足ります。分割が必要で可能なら、各断片に最大 $L-61$ バイトを入れられるので、最小個数は $\lceil x/(L-61)\rceil$ です。各方向についてこの個数を求め、総数 $D$ と最大値 $F$ を計算します。
@@ -1091,7 +1135,7 @@ SSHの候補はクライアントの優先順で照合します[[40](#ref-40), �
 
 証明はLean 4.37.0で検査しました。対象とした研究コードは[付録A](#sec-artifact)に示す版です。暗号処理の参照実装にはVCVio[[44](#ref-44)]を用いました。署名長の計算を検証関数の入力と結び付け、受理に成功したブロックの長さと区間数を制約しています。計算に使える署名長の一覧は、検証関数がその署名方式を扱えることと区別しています。
 
-研究コードの165モジュールをビルドし、`leanchecker` による再検査と、公理への依存の監査を行いました。対象の9,326宣言には、生成された補題を含む4,579件の定理宣言があります。許容した公理は `propext`、`Classical.choice`、`Quot.sound` です。この範囲外への依存は検出されませんでした。補足証明8本の630宣言（うち定理435件）も同じ条件で別に監査し、再検査しました。信頼情報や署名記録など、個々の定理が引数として要求する仮定は、公理監査を通っても残ります。
+研究コードの167モジュールをビルドし、`leanchecker` による再検査と、公理への依存の監査を行いました。対象の9,443宣言には、生成された補題を含む4,671件の定理宣言があります。許容した公理は `propext`、`Classical.choice`、`Quot.sound` です。この範囲外への依存は検出されませんでした。補足証明8本の630宣言（うち定理435件）も同じ条件で別に監査し、再検査しました。信頼情報や署名記録など、個々の定理が引数として要求する仮定は、公理監査を通っても残ります。
 
 <a name="sub-13-2"></a>
 
@@ -1142,9 +1186,9 @@ ML-DSAの3方式では2区間の広告を両方向で照合しました。OpenSS
 
 <strong>何を信頼するか。</strong>受理した経路の由来は、起点許可、鍵の対応、誠実なASの送信規律、署名記録を前提とします。署名した時点の広告意思が、現在も撤回されていないことは別の性質です。正規の鍵を持つASの経路輸出方針、データ転送先、経路の最適性も[式(2)](#eq-safe)には含みません。
 
-<strong>どの時点を観測するか。</strong>[定理3](#thm-scc)では各拠点が一度だけ変更し、二つの端点に関する制約を固定します。経路選択の結果に応じて他の接続の制約が変わる場合や、同じ拠点に暫定設定を挟める場合には、別の状態空間が必要です。候補の存在から実際のBGPの収束、障害時の到達性、処理遅延を導くこともできません。
+<strong>どの時点を観測するか。</strong>[定理4](#thm-scc)では各拠点が一度だけ変更し、二つの端点に関する制約を固定します。経路選択の結果に応じて他の接続の制約が変わる場合や、同じ拠点に暫定設定を挟める場合には、別の状態空間が必要です。候補の存在から実際のBGPの収束、障害時の到達性、処理遅延を導くこともできません。
 
-<strong>どの方式が共に止まるか。</strong>本稿の系統は運用者が停止単位として指定した分類です。方式名が違っても、共通の暗号ライブラリ、鍵保管装置、認証基盤の障害で同時に停止することがあります。[定理14](#thm-mixed)でそうした停止の重なりを扱えますが、想定から漏れた停止に保証は及びません。
+<strong>どの方式が共に止まるか。</strong>本稿の系統は運用者が停止単位として指定した分類です。方式名が違っても、共通の暗号ライブラリ、鍵保管装置、認証基盤の障害で同時に停止することがあります。[定理15](#thm-mixed)でそうした停止の重なりを扱えますが、想定から漏れた停止に保証は及びません。
 
 <strong>処理時間との関係。</strong>Sikeridisら[[46](#ref-46)]は、TLSの証明書列で異なる耐量子署名を組み合わせ、接続時間と処理件数への影響を測定しました。実装によって、短い署名でも生成に時間を要する場合があります。本稿で比較できるのは、指定した受理条件と送受信の上限を満たすかどうかです。
 
@@ -1164,7 +1208,7 @@ BGPsecの8区間の合成例では、SLH-DSA-128sへの移行で追加分が1,65
 
 ### A.1 研究コードと補足証明
 
-[PQC Network Proofs](https://github.com/quantumshiro/pqc-network-proofs) の研究コードは[`39f25af3c2aaab86f2883d990d6c40246568d181`](https://github.com/quantumshiro/pqc-network-proofs/tree/39f25af3c2aaab86f2883d990d6c40246568d181) を使用しました。補足証明は原稿に同梱しています。[系4](#thm-phase)と[定理14](#thm-mixed)は [`paper/Checks.lean`](Checks.lean)、[定理5](#thm-deadline)は [`paper/Policy.lean`](Policy.lean) の `eight_iff`、[定理6](#thm-windows)は [`paper/Windows.lean`](Windows.lean) の `order_iff` で確認できます。[定理10](#thm-bridge)と[式(16)](#eq-bridge)は [`paper/Bridge.lean`](Bridge.lean)、[定理11](#thm-provision)は [`paper/Provision.lean`](Provision.lean) に収録しました。
+[PQC Network Proofs](https://github.com/quantumshiro/pqc-network-proofs) の研究コードは[`1758bcb60a44fae29acf1a93ea165f6f83de91b5`](https://github.com/quantumshiro/pqc-network-proofs/tree/1758bcb60a44fae29acf1a93ea165f6f83de91b5) を使用しました。補足証明は原稿に同梱しています。[系5](#thm-phase)と[定理15](#thm-mixed)は [`paper/Checks.lean`](Checks.lean)、[定理6](#thm-deadline)は [`paper/Policy.lean`](Policy.lean) の `eight_iff`、[定理7](#thm-windows)は [`paper/Windows.lean`](Windows.lean) の `order_iff` で確認できます。[定理11](#thm-bridge)と[式(17)](#eq-bridge)は [`paper/Bridge.lean`](Bridge.lean)、[定理12](#thm-provision)は [`paper/Provision.lean`](Provision.lean) に収録しました。
 
 <a name="tab-proofs"></a>
 
@@ -1172,27 +1216,29 @@ BGPsecの8区間の合成例では、SLH-DSA-128sへの移行で追加分が1,65
 
 | 本文の箇所 | 宣言名 |
 | --- | --- |
-| [定理1](#thm-receive)、必須化後の操作列 | [`receive_safe`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Verifier.lean#L81)、[`migration_from_packets`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/MainResult.lean#L71) |
-| [式(3)](#eq-risk)の確率上界 | [`network_bound`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/TraceRisk.lean#L102) |
-| [式(4)](#eq-rates)、受信者の配置 | [`targeted_security_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Threshold/Adoption.lean#L147)、[`arbitrary_security_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Threshold/Adoption.lean#L158) |
-| [定理2](#thm-cut)、署名者数が不明の場合 | [`arbitrary_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Adoption.lean#L97)、[`three_arbitrary_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Threshold/Marginals.lean#L47) |
-| [定理3](#thm-scc)、二つの反映方法 | [`atomic_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Migration/Schedule.lean#L156)、[`interleaved_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Migration/Schedule.lean#L167) |
-| [式(8)](#eq-delay)、[式(9)](#eq-band)と送信保留 | [`inFlight_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Migration/Transit.lean#L158)、[`mem_band`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/Migration/Guard.lean#L60)、[`hold_budget_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Guard.lean#L124) |
-| [式(10)](#eq-wire)と[系4](#thm-phase)の基礎 | [`paired_bytes`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Cost.lean#L59)、[`work_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Line.lean#L113)、[`partial_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Line.lean#L106) |
-| [定理12](#thm-common)、共通方式の指定 | [`realize`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/PQC/Common.lean#L74)、[`attainable_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/PQC/Common.lean#L113) |
-| [定理13](#thm-families)、系統の停止 | [`planned_groups_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/PQC/Diversity.lean#L55)、[`guaranteed_groups_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/PQC/Diversity.lean#L83) |
-| [式(20)](#eq-minimum)と経路への適用 | [`quota_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/PQC/Requirements.lean#L29)、[`supported_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Service.lean#L72)、[`guaranteed_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/BGP/Algorithms/Service.lean#L97) |
-| DNSSECの鍵交代 | [`mixed_overlap`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/DNSSEC/Algorithms/Main.lean#L81)、[`overlap_impossible`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/DNSSEC/Algorithms/Wire.lean#L179) |
-| TLSの認証と再開 | [`mixed_chain`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/TLS/Algorithms/Main.lean#L65)、[`attainable_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/TLS/Resumption/Cohort.lean#L114)、[`hundred`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/TLS/Resumption/Main.lean#L102) |
-| QUICの受信量 | [`extra_client_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/QUIC/Algorithms/Flight.lean#L78)、[`padding_threshold`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/QUIC/Algorithms/Main.lean#L68) |
-| IKEv2の断片化 | [`fits_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/IKEv2/Algorithms/Fragmentation.lean#L147)、[`budgets_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/IKEv2/Algorithms/Comparison.lean#L124)、[`partial_rollout`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/IKEv2/Algorithms/Main.lean#L66) |
-| SSHの系統停止 | [`reserve_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/SSH/Algorithms/Threshold.lean#L76)、[`exact_reserve`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/NetworkPQC/SSH/Algorithms/Main.lean#L48) |
+| [定理1](#thm-receive)、必須化後の操作列 | [`receive_safe`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Verifier.lean#L81)、[`migration_from_packets`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/MainResult.lean#L71) |
+| [式(3)](#eq-risk)の確率上界 | [`network_bound`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/TraceRisk.lean#L102) |
+| [式(4)](#eq-rates)、受信者の配置 | [`targeted_security_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Adoption.lean#L147)、[`arbitrary_security_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Adoption.lean#L158) |
+| [定理2](#thm-cut)、署名者数が不明の場合 | [`arbitrary_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Adoption.lean#L97)、[`three_arbitrary_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Marginals.lean#L47) |
+| [定理3](#thm-known)と追加先の選択 | [`guaranteed_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/KnownSigners.lean#L90)、[`minimumExtra_spec`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/KnownSigners.lean#L332)、[`minimumChosen_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/KnownSigners.lean#L409) |
+| [図4](#fig-known)の配置数 | [`countPassing_eq`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Completions.lean#L180)、[`full_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Completions.lean#L215)、[`figure_counts`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Threshold/Completions.lean#L238) |
+| [定理4](#thm-scc)、二つの反映方法 | [`atomic_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Migration/Schedule.lean#L156)、[`interleaved_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Migration/Schedule.lean#L167) |
+| [式(9)](#eq-delay)、[式(10)](#eq-band)と送信保留 | [`inFlight_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Migration/Transit.lean#L158)、[`mem_band`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/Migration/Guard.lean#L60)、[`hold_budget_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Guard.lean#L124) |
+| [式(11)](#eq-wire)と[系5](#thm-phase)の基礎 | [`paired_bytes`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Cost.lean#L59)、[`work_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Line.lean#L113)、[`partial_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Line.lean#L106) |
+| [定理13](#thm-common)、共通方式の指定 | [`realize`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/PQC/Common.lean#L74)、[`attainable_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/PQC/Common.lean#L113) |
+| [定理14](#thm-families)、系統の停止 | [`planned_groups_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/PQC/Diversity.lean#L55)、[`guaranteed_groups_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/PQC/Diversity.lean#L83) |
+| [式(21)](#eq-minimum)と経路への適用 | [`quota_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/PQC/Requirements.lean#L29)、[`supported_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Service.lean#L72)、[`guaranteed_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/BGP/Algorithms/Service.lean#L97) |
+| DNSSECの鍵交代 | [`mixed_overlap`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/DNSSEC/Algorithms/Main.lean#L81)、[`overlap_impossible`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/DNSSEC/Algorithms/Wire.lean#L179) |
+| TLSの認証と再開 | [`mixed_chain`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/TLS/Algorithms/Main.lean#L65)、[`attainable_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/TLS/Resumption/Cohort.lean#L114)、[`hundred`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/TLS/Resumption/Main.lean#L102) |
+| QUICの受信量 | [`extra_client_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/QUIC/Algorithms/Flight.lean#L78)、[`padding_threshold`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/QUIC/Algorithms/Main.lean#L68) |
+| IKEv2の断片化 | [`fits_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/IKEv2/Algorithms/Fragmentation.lean#L147)、[`budgets_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/IKEv2/Algorithms/Comparison.lean#L124)、[`partial_rollout`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/IKEv2/Algorithms/Main.lean#L66) |
+| SSHの系統停止 | [`reserve_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/SSH/Algorithms/Threshold.lean#L76)、[`exact_reserve`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/NetworkPQC/SSH/Algorithms/Main.lean#L48) |
 
 <a name="sub-a-2"></a>
 
 ### A.2 実行方法
 
-Elan、Git、Python 3、ML-DSAとSLH-DSAの全対象方式に対応するOpenSSLを用意します。依存の版は `lean-toolchain` と `lake-manifest.json` で固定しています。初回は依存とMathlibのキャッシュを取得します。次をリポジトリのルートで実行します。
+Elan、Git、Python 3と全対象署名に対応するOpenSSLを使います。依存の版は `lean-toolchain` と `lake-manifest.json` に固定し、リポジトリのルートで実行します。
 
 ```sh
 lake exe cache get
@@ -1203,15 +1249,15 @@ lake env lean --run Tools/Waves.lean --compare examples/algorithms.json
 make -C paper check
 ```
 
-最後の行はLuaLaTeX、Biber、latexmk、Popplerを使います。方式比較の入力と出力は [`examples/`](https://github.com/quantumshiro/pqc-network-proofs/tree/39f25af3c2aaab86f2883d990d6c40246568d181/examples) に、依存と検査の詳細は [`docs/reproduction.md`](https://github.com/quantumshiro/pqc-network-proofs/blob/39f25af3c2aaab86f2883d990d6c40246568d181/docs/reproduction.md) にあります。
+最後の行はLuaLaTeX、Biber、latexmk、Popplerを使います。方式比較の入力と出力は [`examples/`](https://github.com/quantumshiro/pqc-network-proofs/tree/1758bcb60a44fae29acf1a93ea165f6f83de91b5/examples) に、依存と検査の詳細は [`docs/reproduction.md`](https://github.com/quantumshiro/pqc-network-proofs/blob/1758bcb60a44fae29acf1a93ea165f6f83de91b5/docs/reproduction.md) にあります。
 
 **データと研究倫理**
 
-本稿の数値例は合成入力から構成しました。運用中のネットワークへの試験送信や、個人に関する通信記録の収集は行っていません。
+入力は合成例です。実網での試験送信や個人の通信記録の収集は行っていません。
 
 **執筆と開示**
 
-原稿の作成、図の作図、補足証明と再現確認に生成AI（OpenAI Codex）を使用しました。著者名・所属、各著者の貢献、研究費、利益相反は著者の申告前です。
+原稿と図の作成、証明、再現確認にOpenAI Codexを使用しました。著者名・所属、各著者の貢献、研究費、利益相反は著者の申告前です。
 
 <a name="references"></a>
 

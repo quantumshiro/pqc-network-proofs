@@ -8,6 +8,7 @@
 
 ```sh
 lake env lean --run Tools/Adoption.lean report examples/adoption.json
+lake env lean --run Tools/Adoption.lean json examples/adoption.json
 lake env lean --run Tools/Adoption.lean plan examples/adoption.json
 lake env lean --run Tools/Adoption.lean sample 5 4 3 2 1 2 1 0
 lake env lean --run Tools/Adoption.lean votes 100 90 80 80 67 5
@@ -15,6 +16,7 @@ lake env lean --run Tools/Adoption.lean --test
 ```
 
 - `report` は記録された配置について判定します。受信者ごとに、指定したすべての宛先で署名者がそろう候補が少なくとも1つあるかを検査します。両署名の要求も続けているPQC必須の受信者を別に表示します。
+- `json` は配置ごとの判定を配列で出力します。[導入率と配置の比較画面](../paper/survey.html)から保存した入力を再検査できます。`json`、`report`、`plan` は単独のケースと配列のどちらも受け付けます。ファイル名を `-` にすると標準入力を読みます。[出力項目と上限](../paper/data/README.md#survey)
 - `plan` は実装・使用・署名・必須の4数を固定して役割を割り振り直す場合と、さらに検証者数も固定する場合を計算します。4数だけを固定する場合は検証者数と兼務者数を変えられます。どちらも実装・使用・必須の各IDを選び直せます。候補の組み合わせを探索するので、小規模な入力に向きます。`report` も経路が大きく重なる場合、停止集合の探索に時間がかかります。
 - `sample` は仮定した一様分布のもとで指定の役割がそろう配置を数えます。複数の候補経路のうち1本でも通る確率を求めるとき、各候補の結果をそのまま加算すると二重計上が起きます。
 - `votes` は固定メンバーの投票に使います。BGPsecの検証には使いません。
@@ -23,7 +25,7 @@ lake env lean --run Tools/Adoption.lean --test
 
 ### 入力データ
 
-[入力例](../examples/adoption.json)はシナリオの配列です。各シナリオは母集団と観測期間を1組に固定します。同一ASで複数のルーターが署名してもAS数は1です。
+[入力例](../examples/adoption.json)は3件のシナリオを含む配列です。各シナリオは母集団と観測期間を1組に固定します。同一ASで複数のルーターが署名してもAS数は1です。
 
 | 項目 | 内容 |
 |---|---|
@@ -32,6 +34,8 @@ lake env lean --run Tools/Adoption.lean --test
 | `installed` | 対象の役割でPQCを実装したID一覧。署名・検証のどちらにも対応しないIDは入れません |
 | `signed`、`verified` | 成功した署名生成と署名検証の記録を、それぞれ実行したIDの配列で渡します。重複は集計時に除きます |
 | `policies` | 受信接続ごとの `[受信ID, 方針]` の配列です。`legacy` は従来署名を要求、`dual` は両方を要求、`pqOnly` はPQCを要求します。比較ページの「任意」はPQCについて任意という意味です |
+| `eligibleSigners` | 省略時は実装済み全員。確認済みの署名者を含む署名可能なIDの配列です。検証専用ASを除くときに使います |
+| `testAdditional` | 省略時は未確認の署名可能ASがいれば1、それ以外は0です。この数だけ署名者が増えたときの配置数を試算します |
 | `losses` | 同時にPQC署名できなくなるID数の上限。受信者の停止や信頼点の故障には別の評価が必要です |
 | `demands` | 受信ID `receiver`、対象名 `name`、候補 `paths` を持つ配列です。各候補は必要な署名IDの配列です。受信ID自身はその候補に含めません |
 
@@ -61,7 +65,19 @@ $A$ と $E$ に包含関係は仮定しません。記録が正しく欠落だ�
 | $I_s$ でも不成立 | 欠測をどう補っても不成立です |
 | $S_0$ で不成立、$I_s$ で成立 | 観測と整合する両方の配置が存在します |
 
-[計算と証明](../NetworkPQC/Threshold/Assessment.lean)では上限集合を指定できます。コマンドでは保守的に実装済み全体を上限とします。検証専用のASが分かる場合は上限から除くと推定範囲が狭まります。これは署名者の欠測だけを扱い、受信方針や候補集合の不確かさは扱いません。
+[計算と証明](../NetworkPQC/Threshold/Assessment.lean)では上限集合を指定できます。コマンドでは `eligibleSigners` を上限とし、省略時は実装済み全体を使います。検証専用のASが分かる場合は上限から除くと推定範囲が狭まります。これは署名者の欠測だけを扱い、受信方針や候補集合の不確かさは扱いません。
+
+### 署名者の一部と追加数が分かる場合
+
+$S_0$ の記録を残し、$I_s$ から追加先を選ぶか、追加した件数だけを利用します。既存と追加のどちらの署名者も停止し得ます。候補は $I_s$ に含まれる署名者だけで満たせるものに絞ります。ある需要のどの候補にも交わる集合 $H$ のうち、$\lvert H\cap S_0\rvert\le t$ のものを考えます。どの配置でも全需要が高々 $t$ 個の同時停止に耐えるには、追加数 $m$ がそのようなすべての集合について
+
+$$
+\lvert S_0\rvert + m + \lvert H\rvert > \lvert I_s\rvert+t
+$$
+
+を満たすことが必要十分です。追加数は0以上、未確認の署名可能AS数以下です。[証明と例](../paper/report-ja.md#sec-known)では上限を $U$、確認済みを $S$ と書いています。
+
+`json` の `additionalChosen` は追加先を選べる場合、`additionalAny` は追加数しか分からない場合の最低追加数です。`completions` は指定数だけ追加したと仮定したときの全配置数と成立数です。受信側の必須化は `policyGaps` で確認します。`plan` の役割再配置は、母集団全体で各役割を選び直す別の問題です。[出力例と探索上限](../paper/data/README.md#known)
 
 ## 2. 受理の安全性と保護経路の確保
 

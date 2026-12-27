@@ -43,6 +43,10 @@ pre,pre code{background:#15334a;color:#f4f9f9}
 pre{padding:1rem;border-radius:6px;overflow:auto}
 pre code{padding:0}
 figure{margin:1.9rem 0}
+.zoom{display:block;cursor:zoom-in}
+.experiment{display:inline-block;font:600 .9rem/1.5 var(--sans);background:var(--pale);border-radius:6px;padding:.48rem .75rem;text-decoration:none}
+.experiment:hover{text-decoration:underline}
+.experiment span{white-space:nowrap}
 img{max-width:100%;width:100%;height:auto;background:white;display:block;border-radius:4px}
 figcaption,article p:has(>strong:first-child):has(+.scroll){font:400 .94rem/1.65 var(--sans);color:var(--muted);margin:.8rem 0}
 .equation,.scroll{overflow-x:auto;padding:.3rem 0 .65rem;margin:1.2rem 0;scrollbar-width:thin}
@@ -70,6 +74,6 @@ article{padding-bottom:3.2rem}
 header{background:#1d3848}.skip:focus{background:#101e28}
 }
 @media print{
-header,aside,.mobile,.skip,.jump,.scrollhint{display:none}main{display:block}article{padding:0}
+header,aside,.mobile,.skip,.jump,.scrollhint,.experiment{display:none}main{display:block}article{padding:0}
 figure,table,.equation{break-inside:avoid}h2,h3{break-after:avoid}a{color:inherit}
 }

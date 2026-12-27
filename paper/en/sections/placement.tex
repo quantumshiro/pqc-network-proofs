@@ -34,3 +34,35 @@ At most $N-\max(s-t,0)$ ASes are unavailable after the loss. If this many can co
 If only the three rates in \eqref{eq:rates} are known, every use might be verification. Then $s$ can be zero. A guarantee for every placement requires $\card E=N$ and a candidate with only permanently provisioned signers for each demand. Together these suffice.
 
 For example, the choices $\{1,2\}$ or $\{3,4\}$ tolerate one loss from four live signers. Substituting $\{1,3\}$ for $\{3,4\}$ keeps both paths the same length but makes signer 1 indispensable. The cut falls from two to one.
+
+\clearpage
+\subsection{When only some signing identities are known}\label{sec:known}
+An aggregate count may record more distinct signers than the available log identifies. Fix a set $U$ of possible signers with $S\subseteq U\subseteq I$. Discard candidates that require a signer outside $U$. Suppose the count establishes at least $m$ additional signers in $U\setminus S$. A completion is a set $D$ with $S\subseteq D\subseteq U$ and $\card D\ge\card S+m$. Every such completion is possible. The receiver condition $T\subseteq E$ is checked separately.
+
+\begin{result}[Partially known signers]\label{thm:known}
+Assume $0\le m\le\card U-\card S$. Every completion retains a candidate for each demand after any loss of at most $t$ signers iff the following test holds. For each demand and each set $H\subseteq U$ meeting all its remaining candidates,
+\begin{equation}\label{eq:known}
+ \card{H\cap S}\le t\quad\Longrightarrow\quad
+ \card S+m+\card H>\card U+t .
+\end{equation}
+The test is unchanged if exactly $m$ extra signers are known to exist.
+\end{result}
+\begin{argument}
+If a demand fails, take $H$ to be the complement in $U$ of the surviving signers. It meets every candidate. At most $t$ members of $D$ lie in $H$, so $\card{H\cap S}\le t$ and $\card D+\card H\le\card U+t$. Conversely, for a violating $H$, form $D$ by adding $m$ signers to $S$, taking those outside $H$ first. Either $D\cap H=S\cap H$, or $D\cup H=U$ and $\card{D\cap H}=\card D+\card H-\card U$. In either case $\card{D\cap H}\le t$. Losing those signers eliminates every candidate.
+\end{argument}
+\par
+Only hitting sets containing at most $t$ confirmed signers matter. Let $h$ be the smallest size of such a set over all demands. The minimum extra count is $\card U-\card S+t+1-h$. If there is no such set, zero suffices. A value above $\card U-\card S$ means even the full pool fails. Lean checks both budgets while branching on one signer of an uncovered candidate, then uses binary search on $m$. A separate search for a chosen addition needs only unconfirmed IDs occurring on candidates. Both searches can be exponential.
+
+For an exact count, put $R=U\setminus S$ and let $K\subseteq R$ include every ID in $R$ on a retained candidate. Let $a_j$ count the $j$-element subsets of $K$ that, together with $S$, tolerate all allowed losses. The number of successful choices of $m$ extra signers is
+\[
+ c_m=\sum_{j=0}^{\min(m,\card K)} a_j\binom{\card R-\card K}{m-j}.
+\]
+Each choice has a unique intersection with $K$. Its other members cannot change which candidates survive. A coordinator succeeds iff $c_m>0$. Every placement works iff $c_m=\binom{\card R}{m}$. This counts each placement once even when several candidates survive.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/known}
+\caption{Each dot represents one choice of $m$ additional signers out of four. Filled dots tolerate any single signing outage. The counts enumerate possibilities without assigning probabilities.}\label{fig:known}
+\end{figure}
+
+In \figref{fig:known}, $U=\{1,\ldots,6\}$, receiver 6 enforces PQ, and the candidate sets are $\{1,2\},\{1,3\},\{4\}$. IDs 5 and 6 can sign other advertisements. The inclusion-minimal hitting sets are $\{1,4\}$ and $\{2,3,4\}$. With $S=\{1,4\}$ the smaller one exceeds the loss budget, so $h=3$ and three additions suffice. With $S=\{2,4\}$ that set meets the budget, so $h=2$ and all four additions are necessary. A coordinator can instead choose one signer in either case, ID 2 in the first row or ID 1 in the second.
