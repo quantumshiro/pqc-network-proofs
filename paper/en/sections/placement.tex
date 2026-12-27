@@ -69,7 +69,7 @@ In \figref{fig:known}, $U=\{1,\ldots,6\}$, receiver 6 enforces PQ, and the candi
 
 \clearpage
 \subsection{How many additions meet a target share?}\label{sec:shares}
-Put $r=\card R$. Let $p_m=c_m/\binom{r}{m}$ be the share of size-$m$ additions that tolerate every allowed outage. The denominator counts placements of signing roles.
+Put $r=\card R$. Among all ways to add $m$ signers, the fraction of placements that tolerate every allowed outage is $p_m=c_m/\binom{r}{m}$.
 
 \begin{result}[Share of passing placements]\label{thm:shares}
 Fix the eligible pool, confirmed signers, demands, candidates and loss budget. Then $p_m\le p_k$ whenever $0\le m\le k\le r$. For a target $a/b$ with $0\le a\le b$ and $b>0$, binary search finds the least $m$ with $b c_m\ge a\binom{r}{m}$ or reports that none exists.

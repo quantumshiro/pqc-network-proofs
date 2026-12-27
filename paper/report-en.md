@@ -200,7 +200,7 @@ In [Figure 3](#fig-known), $U=\lbrace 1,\ldots,6\rbrace$, receiver 6 enforces PQ
 
 ### 3.4 How many additions meet a target share?
 
-Put $r=\lvert R\rvert$. Let $p_m=c_m/\binom{r}{m}$ be the share of size-$m$ additions that tolerate every allowed outage. The denominator counts placements of signing roles.
+Put $r=\lvert R\rvert$. Among all ways to add $m$ signers, the fraction of placements that tolerate every allowed outage is $p_m=c_m/\binom{r}{m}$.
 
 <a name="thm-shares"></a>
 

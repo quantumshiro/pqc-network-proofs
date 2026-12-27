@@ -221,8 +221,12 @@ class Edition:
         for item in ("rollouts.csv", "deadlines.csv", "provisioning.csv", "lower-bounds.csv", "mixed-delays.csv", "shares.csv"):
             t = t.replace(f"`{item}`", f"[`{item}`](data/{item})")
         fail_if("\\" in t or "$" in t or "{" in t or "}" in t, f"Untranslated TeX in {t[:300]}")
-        # GitHub's inline math parser needs a boundary after Japanese punctuation.
-        if not self.en:
+        # GitHub may leave inline math as literal text in a hyphenated word.
+        # Flag the English phrasing so the author can move the variable.
+        if self.en:
+            fail_if(re.search(r"\w-@MATH\d+@", t), f"Hyphen before inline math in {raw[:180]}")
+        else:
+            # Separate inline math from Japanese punctuation.
             t = re.sub(r"(?<=\S)(?=@MATH\d+@)", " ", t)
         return re.sub(r"@MATH(\d+)@", lambda m: "$" + values[int(m[1])] + "$", t)
 
