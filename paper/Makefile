@@ -74,6 +74,7 @@ browser: build/Bounds.olean
 	node scripts/readers.cjs
 	node scripts/check_reader.cjs
 	node scripts/check_explorer.cjs
+	node scripts/check_inspect.cjs
 
 reproduce: proof
 	python3 scripts/policy_study.py --lean

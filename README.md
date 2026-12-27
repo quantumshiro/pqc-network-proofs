@@ -9,9 +9,11 @@ Lean 4 proofs for the migration of network protocols to post-quantum cryptograph
 | When Can BGPsec Migrate One Site at a Time? | [English](paper/report-en.md) | [Paper](output/pdf/pqc-network-proofs-en.pdf) | [Source](paper/english.tex) |
 | 耐量子署名への段階移行で経路広告を維持できる条件 | [日本語](paper/report-ja.md) | [技術報告](output/pdf/pqc-network-proofs-ja.pdf) | [原稿](paper/main.tex) |
 
-**Try it offline**　[Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it and open `paper/index.html`. Both readers and the BGPsec planner work without TeX, Lean or a server. [Results and reproduction](paper/README.md) · [Review notes](paper/review-en.md)
+**Try it offline**　[Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it and open `paper/index.html`. Read either paper, [plan changes](paper/explorer.html) or [check a schedule](paper/inspect.html) without TeX, Lean or a server. [Results and reproduction](paper/README.md) · [Review notes](paper/review-en.md)
 
 **手元で試す**　[切替計画の画面だけを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/explorer.html)してブラウザーで開けます。「2つの閉路」を選び、併記できる拠点をAからBへ入れ替えると、台数が同じでも移行の可否が変わります。[配置の定理](paper/report-ja.md#sec-provision)・[日程の検査](paper/README.md#verify)・[グラフ別CSV](paper/data/README.md)・[点検記録](paper/review-ja.md)
+
+**日程を調べる**　[検査画面だけを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/inspect.html)して「配送の遅れ」を選び、ID 4の切替時刻を2から3に変更すると、遅延の条件を満たします。5,000拠点の例や[自分のデータ](paper/data/README.md#inspect)でも試せます。
 
 | 対象 | 検証内容 |
 |---|---|

@@ -119,6 +119,26 @@ The underlying [Lean CLI](../CheckPlan.lean) returns **0** when all plans pass, 
 
 時刻・長さは非負整数です。時刻 `i` の変更は次の時点から有効です。接続がない場合は拠点の作業条件だけを検査します。`accepted` は指定日程の可否です。`optimal=true` は最短、`false` は短縮可能、`null` は未判定です。失敗した日程を直しても、別の制約に抵触することがあります。実際の鍵の配備やルーターの動作は入力の前提です。
 
+<a name="inspect"></a>
+
+### Check a plan offline · 検査画面を使う
+
+Open [inspect.html](../inspect.html) locally and choose **Open plan JSON**. The inspector evaluates one schedule at its submitted times, including self feeds. It uses the lower bound at every size. If a feasible schedule does not meet that bound, optimality remains unresolved in the browser. For up to four sites the Lean command also tests for a shorter schedule.
+
+手元で [inspect.html](../inspect.html) を開き「計画JSONを開く」で読み込みます。入力は単独の日程です。自己接続も扱えます。時刻を指定して検査する画面なので、短縮できるか調べるには、3〜4拠点なら[計画画面](../explorer.html)やLeanの順序探索も利用できます。「元に戻す」は最後に開いた例やファイルに戻ります。
+
+| Browser input · 読み込み条件 | Limit · 上限 |
+|---|---|
+| File · ファイル | 1 object, 16 MiB |
+| Sites and directed feeds · 拠点数と有向接続数 | 1–50,000 sites, 0–200,000 feeds |
+| Site ID · 拠点ID | 1–4,294,967,294 |
+| Segment count · 署名区間数 | 1–1,000,000 |
+| Time, delay, batch limit, extra bytes · 時刻・遅延・同時切替上限・追加バイト | 0–1,000,000,000 |
+
+**Save JSON** exports the applied times and settings, even after rejection. It does not include the verdict. **Export CSV** lists all sites in input order regardless of the filter. `lowerBound` in each CSV row refers to that site. The Lean response gives a bound on the last switch across all sites. `batchSize` counts sites at that index and `hasIssue` flags sites involved in a violation.
+
+「JSONを保存」は適用済みの条件と日程を保存します。不成立の日程も保存できます。判定内容は含みません。「CSVを保存」は絞り込みにかかわらず全拠点を入力順で出力します。各行の `lowerBound` はその拠点の時刻の下限です。Leanの出力では日程全体の完了時刻の下限を示します。`batchSize` は同時切替数、`hasIssue` が1の拠点は満たさない条件に関係します。
+
 ### Try large inputs · 大規模な例を再現する
 
 Run in a full checkout with the Lean dependencies installed. A dash reads standard input. Silent Make keeps the JSON array on standard output and build messages on standard error.

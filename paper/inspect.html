@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>切替日程の検査 · PQC Network Proofs</title>
+<style>
+:root{--ink:#153249;--muted:#4c6674;--deep:#00675c;--green:#daf1ea;--line:#d4dfe1;--light:#f3f7f8;--amber:#9b400f;--alert:#fff0e4;--blue:#215a92;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--light);font:15px/1.64 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;color:var(--ink);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+main,.wrap{max-width:1190px;padding:0 24px;margin:auto}
+header{background:var(--ink);color:white}
+header .wrap,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header .wrap{min-height:60px;font-weight:700}
+header strong{display:flex;align-items:center;gap:10px;font-size:1rem}
+.lang{display:flex;gap:0}
+button,select,input{font:inherit;font-size:.9rem;color:inherit;border:1px solid #a4b9c0;line-height:1.4;background:white;min-height:39px;border-radius:7px;padding:.52rem .77rem}
+button,select{cursor:pointer}
+button{font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+button:not(:disabled):hover,button[aria-pressed=true]{border-color:var(--deep);background:var(--green);color:var(--deep)}
+:focus-visible{outline:3px solid #2279b6;outline-offset:3px}
+.lang button{background:transparent;border-color:#87a7ac;color:white;font-size:.81rem;border-radius:7px 0 0 7px;min-height:32px;padding:.31rem .65rem}
+.lang button+button{border-radius:0 7px 7px 0;border-left:none}
+.lang button[aria-pressed=true],.lang button:hover:not(:disabled){color:var(--ink);background:white}
+button.primary{color:white;background:var(--deep);border-color:var(--deep)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.5rem,3vw,2rem);line-height:1.28;letter-spacing:-.02em}
+h2{font-size:1.08rem}
+h3{font-size:.99rem}
+small,.hint,.note,.units,.meta,footer{font-size:.84rem;color:var(--muted)}
+.title{margin:24px 0 16px}
+.title p{margin-top:5px;color:var(--muted);font-size:.94rem}
+.buttons{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.presets{margin:0 0 16px}
+.presets button{font-size:.84rem;min-height:36px;padding:.42rem .67rem}
+#loadError{margin-bottom:14px;background:var(--alert);padding:10px 14px;color:var(--amber);border-radius:8px}
+#overview{border-left:5px solid var(--deep)}
+#overview[data-status=unknown]{border-color:var(--blue)}
+#overview[data-status=failed]{border-color:var(--amber)}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px 21px;min-width:0}
+.status{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#verdict{font-size:1.28rem;line-height:1.35;color:var(--deep)}
+#overview[data-status=unknown] #verdict{color:var(--blue)}
+#overview[data-status=failed] #verdict,.warn,.warn td{color:var(--amber)}
+#why{margin-top:7px;font-size:.94rem}
+.kpis{display:grid;grid-template-columns:1.05fr 1fr 1fr 1fr;border-top:1px solid var(--line);margin-top:15px;padding-top:13px;gap:12px}
+.kpis div{display:flex;flex-direction:column;min-width:0}
+.kpis div+div{border-left:1px solid var(--line);padding-left:18px}
+.kpis span{font-size:.85rem;color:var(--muted)}
+.kpis b{font-size:clamp(1.25rem,2.45vw,1.8rem);font-weight:660;line-height:1.4}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:16px;margin:16px 0;align-items:start}
+.column{display:grid;gap:16px;min-width:0}
+#bars{display:flex;align-items:stretch;height:117px;gap:2px;margin-top:13px;background:repeating-linear-gradient(to bottom,#e6eeee,#e6eeee 1px,transparent 1px,transparent 25%);border-bottom:1px solid #a5bdc0}
+.bin{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;flex:1;min-width:0}
+.bin small{display:block;text-align:center;color:var(--ink);font-size:.77rem;font-weight:650;line-height:1.4}
+.bin b{font-weight:480;font-size:.77rem;position:absolute;bottom:-21px;color:var(--muted)}
+#bars.detailed{margin-bottom:21px;height:136px}
+#bars.detailed .bin{position:relative}
+#exampleNote{border-top:1px solid var(--line);padding-top:10px;color:var(--ink)}
+.bin i{display:block;width:100%;max-width:72px;background:var(--deep);border-radius:3px 3px 0 0}
+.bin.warn i{background:var(--amber)}
+.axis{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:.78rem;line-height:1.4;margin-top:5px}
+.hint{margin-top:10px}
+.options{margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+label{display:flex;flex-direction:column;gap:4px;font-weight:550;font-size:.83rem;min-width:0}
+label input,label select{width:100%;min-width:0;padding:.5rem;font-weight:450}
+input:invalid{border-color:var(--amber);background:var(--alert)}
+label.full,.full{grid-column:1/-1}
+.action{display:flex;gap:7px}
+.action button{flex:1}
+.meta{font-weight:600}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:13px 0 0;font-size:.9rem}
+dt,dd{margin:0;border-bottom:1px solid #e1eaeb;padding:0 0 6px}
+dd{text-align:right;font-weight:620}
+#problems{margin:12px 0 0;padding-left:1.3rem;color:var(--amber);font-size:.89rem}
+#problems li+li{margin-top:6px}
+.filter{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.filter label{flex:1 1 126px}.filter .toggle{flex-direction:row;align-items:center;gap:6px;font-size:.85rem;flex:0 1 auto;align-self:flex-end;margin-bottom:8px}
+input[type=checkbox]{min-height:0;width:17px;height:17px;accent-color:var(--deep);cursor:pointer}
+.scroller{max-width:100%;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.89rem;text-align:right}
+th,td{border-bottom:1px solid var(--line);padding:.48rem .48rem}
+thead{background:var(--light);font-size:.81rem}
+tr:hover td,tr:hover th[scope=row]{background:var(--light)}
+td:first-child,th:first-child{text-align:left}
+td button,#restore,.pager button{font-size:.82rem;min-height:30px;padding:.24rem .57rem}
+.pager{margin-top:12px}.pager span{font-size:.83rem;color:var(--muted)}
+#editSite{background:var(--light);padding:13px;border-radius:10px;margin-top:12px}
+#editSite form{display:flex;flex-wrap:wrap;gap:7px;align-items:end}
+#editSite label{flex:1 1 128px}
+#editSite p{margin-top:5px}
+#resetError{color:var(--amber)}
+code{font: .82rem/1.6 ui-monospace,SFMono-Regular,Monaco,monospace;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;background:var(--light);padding:9px 11px;border-radius:7px;margin:11px 0}
+footer{padding:15px 0 32px;border-top:1px solid var(--line)}
+footer p+p,.note+.note{margin-top:6px}
+[hidden]{display:none!important}
+@media(max-width:950px){main,.wrap{padding:0 15px}.panel{padding:15px}.grid{gap:12px;grid-template-columns:minmax(0,1.5fr) minmax(305px,1fr)}th,td{padding:.42rem .28rem}}
+@media(max-width:810px){main,.wrap{max-width:690px}.grid{display:flex;flex-direction:column;gap:13px}.column{display:contents}.panel{width:100%}#timeline{order:1}#issues{order:2}#policy{order:3}#browse{order:4}#sizes{order:5}#lean{order:6}.title{margin:18px 0 13px}}
+@media(max-width:570px){
+header .wrap{min-height:54px;flex-wrap:nowrap;gap:5px}header strong{font-size:.83rem}header svg{display:none}.lang button{font-size:.78rem;padding:.3rem .48rem}
+main,.wrap{padding:0 12px}.panel{padding:13px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpis div:nth-child(3){border:none;padding:0}.kpis span{font-size:.8rem}
+.title p{font-size:.88rem}.presets{gap:6px}.presets button{font-size:.81rem}#verdict{font-size:1.13rem}#why{font-size:.87rem}.hint,.note{font-size:.8rem}
+#bars{gap:1px;height:96px}table{font-size:.8rem}thead{font-size:.76rem}.filter{margin:9px 0}.filter .toggle{margin:0}
+}
+@media print{header,.buttons,.options,.filter,.pager button,#restore,td button,#editSite,#lean,.presets,#loadError{display:none!important}.grid{display:block}.panel{margin-bottom:9px;break-inside:avoid;padding:10px}.column{display:contents}body{background:white}#bars{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><strong><svg width="32" height="28" viewBox="0 0 32 28" aria-hidden="true"><path d="M4 5v18l24-9zM4 14h24" stroke="#a1dcd4" stroke-width="1.5" fill="none"/><g fill="white"><circle cx="4" cy="5" r="3"/><circle cx="4" cy="14" r="3"/><circle cx="4" cy="23" r="3"/><circle cx="28" cy="14" r="3"/></g></svg>PQC Network Proofs</strong>
+<div class="lang" role="group" aria-label="Language"><button id="ja" lang="ja">日本語</button><button id="en" lang="en">English</button></div></div></header>
+<main>
+<noscript>この画面にはJavaScriptが必要です。 Enable JavaScript for this offline inspector.</noscript>
+<div class="row title">
+ <div><h1 data-en="Check a BGPsec schedule">切替日程を検査する</h1><p data-en="Check a proposed switch at each site. Your files stay in this browser.">各拠点の切替時刻を調べます。読み込んだデータは端末内で処理します。</p></div>
+ <div class="buttons"><button class="primary" id="open" data-en="Open plan JSON">計画JSONを開く</button><input type="file" id="file" accept=".json,application/json" hidden><button id="save" data-en="Save JSON">JSONを保存</button></div>
+</div>
+<div class="buttons presets" role="group" aria-label="Examples">
+ <button data-case="contention" data-en="5 sites · Shared slots">5拠点の作業枠</button>
+ <button data-case="forest" data-en="12 sites · Three groups">12拠点の3組</button>
+ <button data-case="line" data-en="5,000 sites · Chain">5,000拠点の直列</button>
+ <button data-case="late" data-en="Late delivery">配送の遅れ</button>
+ <button data-case="star" data-en="3 senders · One receiver">3送信者が集中</button>
+</div>
+<p id="loadError" role="alert" hidden></p>
+<section class="panel" id="overview" aria-live="polite" aria-atomic="true">
+ <div class="status"><h2 id="verdict"></h2><span class="meta" id="meta"></span></div>
+ <p id="why"></p>
+ <div class="kpis">
+   <div><span data-en="Sites">拠点数</span><b id="numSites"></b></div>
+   <div><span data-en="Directed feeds">接続数（片方向）</span><b id="numFeeds"></b></div>
+   <div><span data-en="Last switch">最終切替時刻</span><b id="finish"></b></div>
+   <div><span data-en="Lower bound">完了時刻の下限</span><b id="bound"></b></div>
+ </div>
+</section>
+<div class="grid">
+<div class="column">
+ <section class="panel" id="timeline">
+  <div class="row"><h2 data-en="Simultaneous switches">同時に切り替える拠点数</h2><span class="meta" id="peak"></span></div>
+  <div id="bars" role="img"></div>
+  <div class="axis"><span>0</span><span data-en="Switch index">切替時刻</span><span id="endIndex"></span></div>
+  <p class="hint" id="chartNote"></p>
+  <p class="hint" id="exampleNote" hidden></p>
+ </section>
+ <section class="panel" id="issues" hidden>
+  <div class="row"><h2 data-en="Failed constraints">満たさない条件</h2><span class="meta" id="issueCount"></span></div>
+  <ol id="problems"></ol>
+  <p class="hint" id="issueNote"></p>
+ </section>
+ <section class="panel" id="browse">
+  <div class="row"><h2 data-en="Site schedule">拠点別の日程</h2><button id="csv" data-en="Export CSV">CSVを保存</button></div>
+  <div class="filter">
+   <label><span data-en="Search by site ID">拠点IDで検索</span><input id="query" type="search" inputmode="numeric" autocomplete="off"></label>
+   <label><span data-en="Sort by">並び順</span><select id="sort"><option value="time" data-en="Switch index">切替時刻順</option><option value="id" data-en="Site ID">拠点ID順</option><option value="load" data-en="Busiest first">同時切替数の多い順</option></select></label>
+   <label class="toggle"><input type="checkbox" id="only"><span data-en="Issues only">違反箇所のみ</span></label>
+  </div>
+  <div id="editSite" hidden>
+   <form id="amend">
+    <label><span id="siteTitle"></span><input id="newTime" type="number" min="0" max="1000000000" required inputmode="numeric"></label>
+    <button class="primary" data-en="Apply" type="submit">反映</button><button data-en="Cancel" id="cancel" type="button">取消</button>
+   </form>
+   <p class="note" id="editNote"></p>
+  </div>
+  <div class="scroller" tabindex="0"><table>
+   <thead><tr><th scope="col">ID</th><th scope="col" data-en="Index">時刻</th><th scope="col" data-en="Window">時間帯</th><th scope="col" data-en="Bound">下限</th><th scope="col" data-en="Batch">同時数</th><th scope="col" data-en="Edit">変更</th></tr></thead>
+   <tbody id="rows"></tbody>
+  </table></div>
+  <div class="row pager"><span id="showing"></span><div class="buttons"><button id="prev" data-en="Previous">前へ</button><button id="next" data-en="Next">次へ</button></div></div>
+  <p class="hint" data-en="The per-site bound is necessary. A later index can still be optimal. CSV exports all sites in input order.">各拠点の下限より遅い時刻でも、全体では最短のことがあります。CSVは入力順で全拠点を出力します。</p>
+ </section>
+</div>
+<div class="column">
+ <section class="panel" id="policy">
+  <div class="row"><h2 data-en="Check other conditions">条件を変えて検査する</h2><button id="restore" data-en="Restore">元に戻す</button></div>
+  <form id="settings" class="options">
+   <label class="full"><span data-en="Target signature">移行先の署名方式</span><select id="profile"></select></label>
+   <label><span data-en="Batch limit">同時切替上限</span><input id="capacity" type="number" min="0" max="1000000000" required inputmode="numeric"></label>
+   <label><span data-en="Extra bytes">追加分（B）</span><input id="extra" type="number" min="0" max="1000000000" required inputmode="numeric"></label>
+   <label><span data-en="Signed segments">署名区間数</span><input id="hops" type="number" min="1" max="1000000" required inputmode="numeric"></label>
+   <label><span data-en="Limit (bytes)">受信上限（B）</span><select id="limit"><option value="65535">65,535</option><option value="4096">4,096</option></select></label>
+   <label class="full"><span data-en="Visibility">反映方法</span><select id="visibility"><option value="partial" data-en="Partial">部分反映</option><option value="atomic" data-en="Atomic">一括反映</option></select></label>
+   <button class="primary full" type="submit" id="apply" data-en="Recheck with these settings">条件を反映して再検査</button>
+  </form>
+  <p class="hint" id="policyText"></p>
+  <p class="hint" id="pending" role="status" hidden data-en="Pending edits. The results still show the previously applied settings.">変更は未反映です。判定には直前に反映した値を使っています。</p>
+ </section>
+ <section class="panel" id="sizes">
+  <div class="row"><h2 data-en="Message sizes">広告の長さ</h2><span id="limitText" class="meta"></span></div>
+  <dl>
+   <dt data-en="Classical">従来のみ</dt><dd id="oldSize"></dd>
+   <dt data-en="Target">移行先のみ</dt><dd id="newSize"></dd>
+   <dt data-en="Both">両方を併記</dt><dd id="bothSize"></dd>
+  </dl>
+  <p class="hint" id="budget"></p>
+ </section>
+ <section class="panel" id="lean">
+  <h2 data-en="Verify independently in Lean">Leanで同じ日程を検査する</h2>
+  <p class="hint" data-en="Save JSON. Run from a full checkout with Lean and its dependencies installed. Adjust the file path if needed.">JSONを保存し、Leanと依存を用意したリポジトリで実行します。ファイルの保存先に合わせてパスを変えてください。</p>
+  <pre><code>make -s -C paper verify FILE="$HOME/Downloads/bgpsec-check.json"</code></pre>
+  <p class="note" data-en="This page uses the lower bound for all sizes. The Lean CLI also runs exact rank search on up to four sites.">この画面では拠点数にかかわらず下限で最短性を調べます。Lean版は4拠点まで順序も列挙します。</p>
+ </section>
+</div>
+</div>
+<footer>
+ <p data-en="These are synthetic examples. The check covers scheduled delivery under the stated assumptions. It cannot certify router readiness, actual delays or PQ protection before enforcement.">合成例を使った検査です。指定した条件で広告が届くかを調べます。実機の設定、実際の遅延、必須化前の耐量子保護は確認できません。</p>
+ <p data-en="The offline browser calculation is separate from the Lean proof. Open one plan at a time, up to 16 MiB, 50,000 sites and 200,000 feeds.">ブラウザーの計算はLeanでの検査と別です。1ファイルにつき計画1件、16 MiB、50,000拠点、200,000接続まで読み込めます。</p>
+</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const locale=new URLSearchParams(location.search);
+let en=locale.get("lang")==="en"||location.hash==="#en";
+const tr=(jp,us)=>en?us:jp;
+const fmt=n=>n.toLocaleString("en-US");
+const profiles={"ML-DSA-44":2420,"ML-DSA-65":3309,"ML-DSA-87":4627};
+for(const hash of ["SHA2","SHAKE"]){
+  for(const [code,size] of Object.entries({"128s":7856,"128f":17088,"192s":16224,"192f":35664,"256s":29792,"256f":49856})){
+    profiles["SLH-DSA-"+hash+"-"+code]=size;
+  }
+}
+Object.assign(profiles,{"FN-DSA-512":666,"FN-DSA-1024":1280});
+const textNodes=[...document.querySelectorAll("[data-en]")].map(el=>[el,el.textContent]);
+const known=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
+const valid=(x,max=1e9,min=0)=>Number.isSafeInteger(x)&&min<=x&&x<=max;
+function validate(p){
+  if(p?.format!=="pqc-network-proofs/1"||typeof p.profile!=="string"||!known(profiles,p.profile)||
+     typeof p.extended!=="boolean"||!["paired","sender-first","bridge-first"].includes(p.policy)||
+     !["atomic","partial"].includes(p.visibility))throw Error("format");
+  if(!valid(p.capacity)||!valid(p.hops,1e6,1)||!valid(p.extra))throw Error("numbers");
+  if(!Array.isArray(p.sites)||!Array.isArray(p.feeds)||!valid(p.sites.length,50000,1)||
+     p.feeds.length>200000)throw Error("size");
+  const ids=new Set(),keys=new Set();
+  for(const s of p.sites){
+    if(!valid(s?.id,4294967294,1)||ids.has(s.id))throw Error("id");
+    if(!valid(s.switchAt)||!valid(s.latest)||!valid(s.earliest))throw Error("numbers");
+    ids.add(s.id);
+  }
+  for(const e of p.feeds){
+    if(!ids.has(e?.source)||!ids.has(e?.receiver))throw Error("endpoint");
+    if(!valid(e.delay))throw Error("numbers");
+    const pair=e.source+"/"+e.receiver;
+    if(keys.has(pair))throw Error("duplicate");
+    keys.add(pair);
+  }
+  if(p.pairedSenders!=null && (p.policy!=="bridge-first"||!Array.isArray(p.pairedSenders)||
+     new Set(p.pairedSenders).size!==p.pairedSenders.length||!p.pairedSenders.every(i=>ids.has(i))))throw Error("pairing");
+  return p;
+}
+const seq=n=>Array.from({length:n},(_,i)=>i);
+function example(kind){
+  let times,edges,capacity=2,delay=2;
+  if(kind==="line"){
+    times=seq(5000);
+    edges=seq(4999).map(i=>[i,i+1]);delay=1;
+  }else if(kind==="forest"){
+    times=seq(9).concat([11,14,17]);
+    edges=seq(9).map(i=>[i,9+Math.floor(i/3)]);
+    capacity=1;delay=9;
+  }else if(kind==="star"||kind==="late"){
+    times=[0,0,1,kind==="late"?2:3];edges=[[0,3],[1,3],[2,3]];
+  }else{
+    times=[0,2,0,1,3];edges=[[0,1],[2,4],[3,4]];
+  }
+  const latest=kind==="late"?3:times[times.length-1];
+  return {format:"pqc-network-proofs/1",profile:"SLH-DSA-SHA2-128s",hops:8,extra:2000,extended:true,
+    policy:"sender-first",visibility:"partial",capacity,
+    sites:times.map((switchAt,i)=>({id:i+1,earliest:0,latest,switchAt})),
+    feeds:edges.map(([x,y])=>({source:x+1,receiver:y+1,delay}))};
+}
+// Each entry in a group has a distinct source. If k=0, Lean's Nat division
+// returns zero. Feasibility independently rejects k=0 on a nonempty site set.
+function packed(incoming,lo,k){
+  const slots=n=>k?Math.floor(Math.max(0,n-1)/k):0;
+  let best=slots(incoming.length);
+  const counts=new Map();
+  for(const [x,d] of incoming){
+    const a=lo.get(x), key=a+"/"+d, count=(counts.get(key)||0)+1;
+    counts.set(key,count);
+    best=Math.max(best,a+slots(count)+d);
+  }
+  return best;
+}
+function check(p){
+  const limit=p.extended?65535:4096, size=profiles[p.profile], h=p.hops, extra=p.extra;
+  const bytes=[52+extra+100*h,52+extra+(28+size)*h,55+extra+(122+size)*h];
+  const byID=new Map(),lo=new Map(),groups=new Map(),loads=new Map(),bad=new Set();
+  let peak=0,finish=0;
+  const end=[],batch=[],windows=[],order=[],delay=[];
+  for(const v of p.sites){
+    const {id,switchAt:t}=v;
+    byID.set(id,v);lo.set(id,v.earliest);
+    const count=(loads.get(t)||0)+1;
+    loads.set(t,count);peak=Math.max(peak,count);finish=Math.max(finish,t);
+    if(t<v.earliest||t>v.latest){windows.push({kind:"window",v});bad.add(id)}
+  }
+  const over=new Set();
+  for(const {id,switchAt:t} of p.sites){
+    if(loads.get(t)>p.capacity){
+      bad.add(id);
+      if(!over.has(t))batch.push({kind:"capacity",t,count:loads.get(t)});
+      over.add(t);
+    }
+  }
+  const permitted=p.pairedSenders==null?null:new Set(p.pairedSenders);
+  for(const {source:x,receiver:y,delay:d} of p.feeds){
+    const strict=Number(p.visibility==="partial"&&x!==y);
+    const dual=bytes[2]<=limit&&(p.policy!=="bridge-first"||permitted===null||permitted.has(x));
+    const leftOnly=p.policy==="paired"?dual:(p.policy==="bridge-first"?dual||bytes[1]<=limit:bytes[1]<=limit);
+    const rightOnly=p.policy!=="sender-first"&&dual;
+    const tx=byID.get(x).switchAt,ty=byID.get(y).switchAt;
+    if(bytes[0]>limit||bytes[1]>limit){
+      end.push({kind:"endpoint",x,y});bad.add(x);bad.add(y);
+    }
+    if(!leftOnly&&ty+strict>tx){
+      order.push({kind:"precedence",x:y,y:x,shortBy:ty+strict-tx});bad.add(x);bad.add(y);
+    }
+    if(!rightOnly){
+      if(tx+strict>ty){
+        order.push({kind:"precedence",x,y,shortBy:tx+strict-ty});bad.add(x);bad.add(y);
+      }
+      if(tx+d>ty){
+        delay.push({kind:"delay",x,y,shortBy:tx+d-ty});bad.add(x);bad.add(y);
+      }
+      if(!groups.has(y))groups.set(y,[]);
+      groups.get(y).push([x,Math.max(d,strict)]);
+    }
+  }
+  const chronological=p.sites.slice().sort((a,b)=>a.switchAt-b.switchAt);
+  for(const {id} of chronological){
+    if(groups.has(id))lo.set(id,Math.max(lo.get(id),packed(groups.get(id),lo,p.capacity)));
+  }
+  const lower=packed(p.sites.map(v=>[v.id,0]),lo,p.capacity);
+  const issues=end.concat(batch,windows,order,delay);
+  if(!issues.length&&lower>finish)throw Error("inconsistent");
+  return {byID,lo,loads,bad,peak,finish,lower,limit,bytes,issues,chronological,
+    status:issues.length?"failed":(finish===lower?"tight":"unknown")};
+}
+
+let plan=null,source=null,result=null,active="",original="",editing=null,page=0,visible=[],dirty=false,errorCode="";
+const pageSize=8;
+function describe(issue){
+  const {kind,t,count,x,y,shortBy,v}=issue;
+  if(kind==="capacity")return tr("時刻 "+fmt(t)+" は "+fmt(count)+" 拠点で、上限 "+fmt(plan.capacity)+" を超えます。",
+    fmt(count)+" switches at index "+fmt(t)+" exceed the limit of "+fmt(plan.capacity)+".");
+  if(kind==="endpoint")return tr("接続 "+x+" → "+y+" で移行前または移行後の広告長が受信上限を超えます。",
+    "Feed "+x+" → "+y+" exceeds the message limit in a steady state.");
+  if(kind==="window")return tr("ID "+v.id+" の時刻 "+fmt(v.switchAt)+" が時間帯 "+fmt(v.earliest)+"〜"+fmt(v.latest)+" の外です。",
+    "Site "+v.id+" switches at "+fmt(v.switchAt)+", outside ["+fmt(v.earliest)+", "+fmt(v.latest)+"].");
+  const labels=tr(kind==="delay"?"配送間隔":"切替順序",kind==="delay"?"Delivery gap":"Switch order");
+  return tr(labels+"の条件を満たすには、ID "+x+" から "+y+" まであと "+fmt(shortBy)+" 刻み必要です。",
+    labels+" from "+x+" to "+y+" needs "+fmt(shortBy)+" more "+(shortBy===1?"tick.":"ticks."));
+}
+function setError(code){
+  errorCode=code;
+  $("loadError").hidden=!code;
+  if(!code)return;
+  const messages={
+    format:tr("形式、署名方式、反映方法、移行方針を確認してください。","Check the format, profile, visibility and cutover policy."),
+    numbers:tr("時刻などは0〜10億、署名区間数は1〜100万の整数で指定します。","Use integers from 0 to one billion, and one to one million for signed segments."),
+    id:tr("拠点IDは1〜4294967294の整数で重複を避けてください。","Use distinct site IDs in 1 to 4294967294."),
+    size:tr("1件の計画で、1〜50,000拠点、200,000接続以下、16 MiB以下が対象です。","Choose one plan, 1 to 50,000 sites, up to 200,000 feeds and 16 MiB."),
+    endpoint:tr("接続に未登録の拠点があります。","A feed has an unknown endpoint."),
+    duplicate:tr("同じ方向の接続が重複しています。","Duplicate feed in the same direction."),
+    pairing:tr("併記可能な拠点の指定を確認してください。","Check the list of senders allowed to pair.")
+  };
+  $("loadError").textContent=(known(messages,code)?messages[code]:tr("JSONを開けませんでした。","Could not open this JSON file."))+
+    tr("現在の日程は変わっていません。"," Your schedule is unchanged.");
+}
+function draw(){
+  const {finish,peak,loads}=result;
+  const maxBars=innerWidth<520?36:72, width=Math.ceil((finish+1)/maxBars);
+  const bins=Array(Math.ceil((finish+1)/width)).fill(0);
+  let busiest=Infinity;
+  for(const [t,n] of loads){
+    const i=Math.floor(t/width);
+    bins[i]=Math.max(bins[i],n);
+    if(n===peak)busiest=Math.min(busiest,t);
+  }
+  const chart=$("bars");
+  chart.replaceChildren(...bins.map((value,i)=>{
+    const box=document.createElement("div"),bar=document.createElement("i");
+    box.className=value>plan.capacity?"bin warn":"bin";
+    const a=i*width,b=Math.min(a+width-1,finish);
+    box.title=(a===b?fmt(a):fmt(a)+"–"+fmt(b))+" · "+fmt(value);
+    bar.style.height=(bins.length<=10?80:100)*value/peak+"%";
+    if(bins.length<=10){
+      const count=document.createElement("small"),tick=document.createElement("b");
+      count.textContent=fmt(value);tick.textContent=fmt(i);
+      box.append(count,tick);
+    }
+    if(value)bar.style.minHeight="3px";
+    box.append(bar);
+    return box;
+  }));
+  chart.classList.toggle("detailed",bins.length<=10);
+  $("peak").textContent=tr("最大 "+fmt(peak)+" 拠点  /  上限 "+fmt(plan.capacity),"Peak "+fmt(peak)+"  /  limit "+fmt(plan.capacity));
+  $("peak").classList.toggle("warn",peak>plan.capacity);
+  document.querySelector(".axis").firstElementChild.hidden=bins.length<=10;
+  document.querySelector(".axis").style.justifyContent=bins.length<=10?"center":"space-between";
+  $("endIndex").hidden=bins.length<=10;
+  $("endIndex").textContent=finish===0?"":fmt(finish);
+  const note=width===1?tr("棒は各時刻の切替数です。","Each bar counts switches at that index. "):
+    tr(fmt(width)+" 刻みごとに同時切替数の最大値を示します。","Bars show the peak within each "+fmt(width)+"-index interval. ");
+  $("chartNote").textContent=note+tr("最初のピークは時刻 "+fmt(busiest)+" です。","The first peak is at index "+fmt(busiest)+".")+
+    (peak>plan.capacity?tr(" 上限を超えた時間帯は茶色です。"," Brown indicates an overrun."):"");
+  chart.setAttribute("aria-label",$("peak").textContent+". "+$("chartNote").textContent);
+}
+function renderTable(reset=false){
+  if(reset)page=0;
+  const query=$("query").value.trim(),ord=$("sort").value;
+  visible=result.chronological.filter(v=>(!$("only").checked||result.bad.has(v.id))&&String(v.id).includes(query));
+  if(ord==="id")visible.sort((a,b)=>a.id-b.id);
+  if(ord==="load")visible.sort((a,b)=>result.loads.get(b.switchAt)-result.loads.get(a.switchAt));
+  const len=visible.length;
+  page=Math.max(0,Math.min(page,Math.ceil(len/pageSize)-1));
+  const start=page*pageSize,end=Math.min(len,start+pageSize);
+  const rows=visible.slice(start,end).map(v=>{
+    const row=document.createElement("tr");
+    row.classList.toggle("warn",result.bad.has(v.id));
+    const head=document.createElement("th");
+    head.scope="row";head.textContent=String(v.id)+(result.bad.has(v.id)?" !":"");
+    row.append(head);
+    for(const x of [fmt(v.switchAt),fmt(v.earliest)+"–"+fmt(v.latest),fmt(result.lo.get(v.id)),fmt(result.loads.get(v.switchAt))]){
+      const cell=row.insertCell();
+      cell.textContent=x;
+    }
+    const edit=document.createElement("button");
+    edit.textContent=tr("変更","Edit");edit.dataset.edit=v.id;
+    edit.setAttribute("aria-label",tr("ID "+v.id+" の時刻を変更","Edit site "+v.id));
+    row.insertCell().append(edit);
+    return row;
+  });
+  $("rows").replaceChildren(...rows);
+  $("showing").textContent=len?fmt(start+1)+"–"+fmt(end)+" / "+fmt(len):tr("該当なし","No matching sites");
+  $("prev").disabled=page===0;$("next").disabled=end>=len;
+}
+function labelEdit(){
+  $("editSite").hidden=editing===null;
+  $("save").disabled=$("csv").disabled=dirty||editing!==null;
+  for(const field of $("settings").elements)field.disabled=editing!==null;
+  if(editing===null)return;
+  const v=result.byID.get(editing);
+  $("siteTitle").textContent=tr("ID "+v.id+" の切替時刻","Index for site "+v.id);
+  $("editNote").textContent=tr("許容時間帯 ","Window ")+fmt(v.earliest)+"–"+fmt(v.latest)+tr("、現在の下限 "," · current bound ")+fmt(result.lo.get(v.id));
+}
+function render(){
+  const {finish,lower,issues,bytes,limit,status}=result;
+  $("overview").dataset.status=status;
+  const loaded=original?tr("合成例","Synthetic example"):tr("読込ファイル","Loaded file");
+  $("meta").textContent=loaded+" · "+plan.profile+(plan.profile.startsWith("FN-")?tr("（草案の長さ）"," (draft sizes)"):"");
+  const titles={tight:tr("成立し、最終切替も最短です","Feasible and optimal"),
+    unknown:tr("日程は成立します。最短性は未判定です","Feasible. Optimality unresolved."),
+    failed:tr("この日程では成立しません","This schedule is infeasible")};
+  $("verdict").textContent=titles[status];
+  $("why").textContent=status==="failed"?describe(issues[0]):status==="tight"?
+    tr("提出日程が下限に一致します。すべての拠点が新設定を使うのは時刻 "+fmt(finish+1)+" からです。",
+       "The finish matches the lower bound. All sites use the new state from tick "+fmt(finish+1)+"."):
+    tr("下限との差は "+fmt(finish-lower)+" 刻みです。この差だけでは、もっと早く完了できるかは分かりません。",
+       "The gap to the lower bound is "+fmt(finish-lower)+". A shorter schedule may or may not exist.");
+  const examples={
+    contention:tr("時刻2までに完了するには、ID 1・3・4の3拠点が時刻0に集中します。2枠しかないので、下限が2でも時刻3が最短です。上限を3にし、ID 4を0、ID 5を2にして比べてください。","Finishing by index 2 would require sites 1, 3 and 4 to share two places at zero. Three is optimal by this separate argument. Try capacity 3, then move site 4 to 0 and 5 to 2."),
+    forest:tr("9送信者を1拠点ずつ変えるには、最後の送信者が時刻8までかかります。さらに9刻み待つため、最短時刻は17です。個別に組を数えた下限は13にとどまります。","The last of nine senders cannot switch before index 8. Its receiver needs nine more ticks. This proves 17 is optimal even though the grouped bound only gives 13."),
+    star:tr("上限を3に増やすと、下限は2に下がります。ID 3を時刻0、ID 4を時刻2にすれば完了も時刻2に早まります。","Try capacity 3. The bound drops to 2. Move site 3 to index 0 and site 4 to index 2 to attain it."),
+    late:tr("ID 3からの広告が間に合いません。拠点別の日程で、ID 4を時刻3に遅らせて確かめてください。","A message from site 3 can arrive late. Edit site 4 to switch at index 3."),
+    line:tr("隣接拠点の間に1刻み必要なため、同時切替の枠を増やしても短縮できません。ID 5000 を検索して末端の下限を確かめられます。","Each feed requires one tick of separation. Extra capacity cannot help. Search for site 5000 to see its lower bound.")
+  };
+  $("exampleNote").hidden=!active;
+  $("exampleNote").textContent=examples[active]||"";
+  $("numSites").textContent=fmt(plan.sites.length);
+  $("numFeeds").textContent=fmt(plan.feeds.length);
+  $("finish").textContent=fmt(finish);
+  $("bound").textContent=fmt(lower);
+  $("issues").hidden=!issues.length;
+  $("issueCount").textContent=tr("関係する拠点は "+fmt(result.bad.size)+" 件",fmt(result.bad.size)+" affected sites");
+  $("problems").replaceChildren(...issues.slice(0,4).map(issue=>{
+    const li=document.createElement("li");li.textContent=describe(issue);return li;
+  }));
+  $("issueNote").textContent=(issues.length>4?tr("最初の4件を表示しています。","Showing the first four issues. "):"")+
+    tr("「違反箇所のみ」で関係する全拠点を確認できます。","Select “Issues only” to find every affected site.");
+  const policy={"sender-first":tr("送信側を先行","Sender first"),paired:tr("混在時に併記","Paired blocks"),"bridge-first":tr("併記を優先","Prefer pairing")};
+  $("policyText").textContent=policy[plan.policy]+" · "+tr("同時切替上限 ","Batch limit ")+fmt(plan.capacity)+" · "+
+    (plan.visibility==="partial"?tr("部分反映","Partial visibility"):tr("一括反映","Atomic visibility"))+
+    (plan.policy==="bridge-first"?tr(" · 併記許可 "," · pairing allowed at ")+fmt(plan.pairedSenders?.length??plan.sites.length)+tr("拠点"," sites"):"");
+  $("limitText").textContent=tr("上限 ","Limit ")+fmt(limit)+" B";
+  ["oldSize","newSize","bothSize"].forEach((id,i)=>{
+    $(id).textContent=fmt(bytes[i])+" B";
+    $(id).classList.toggle("warn",bytes[i]>limit);
+  });
+  $("budget").textContent=!plan.feeds.length?
+    tr("接続なし。長さの判定は適用しません。","No feeds. Size checks do not apply."):
+    (bytes[2]>limit?tr("併記は "+fmt(bytes[2]-limit)+" B 超過します。","Pairing exceeds the limit by "+fmt(bytes[2]-limit)+" B."):
+    tr("両方を併記すると残り "+fmt(limit-bytes[2])+" B です。","Pairing leaves "+fmt(limit-bytes[2])+" B of headroom."));
+  for(const el of document.querySelectorAll("[data-case]"))el.setAttribute("aria-pressed",String(active===el.dataset.case));
+  draw();renderTable();labelEdit();
+}
+function controls(){
+  for(const key of ["profile","hops","extra","visibility","capacity"])$(key).value=String(plan[key]);
+  $("limit").value=plan.extended?"65535":"4096";
+  pending(false);
+}
+function pending(isDirty){
+  dirty=isDirty;
+  $("pending").hidden=!isDirty;
+  $("csv").disabled=$("save").disabled=isDirty;
+}
+function translate(code){
+  en=code==="en";document.documentElement.lang=code;
+  document.title=tr("切替日程の検査","Check a BGPsec schedule")+" · PQC Network Proofs";
+  for(const [n,ja] of textNodes)n.textContent=tr(ja,n.dataset.en);
+  for(const key of ["ja","en"])$(key).setAttribute("aria-pressed",String(code===key));
+  document.querySelector(".presets").setAttribute("aria-label",tr("例","Examples"));
+  const current=$("profile").value;
+  $("profile").replaceChildren(...Object.keys(profiles).map(n=>new Option(n+(n.startsWith("FN-")?tr("（草案）"," (draft)"):""),n)));
+  if(current)$("profile").value=current;
+  setError(errorCode);
+  if(plan)render();
+}
+function install(doc,name){
+  const validated=validate(doc),next=check(validated);
+  source=structuredClone(validated);plan=validated;result=next;
+  active=original=name;editing=null;page=0;
+  $("query").value="";$("only").checked=false;$("sort").value="time";
+  setError("");controls();render();
+}
+function change(next){
+  result=check(validate(next));plan=next;active="";editing=null;
+  controls();render();
+}
+function save(name,data,type){
+  const url=URL.createObjectURL(new Blob([data],{type}));
+  const a=document.createElement("a");
+  a.href=url;a.download=name;
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1800);
+}
+$("open").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";
+  if(!f)return;
+  if(f.size>16*1024*1024){setError("size");return}
+  try{install(JSON.parse(await f.text()),"")}
+  catch(err){setError(err instanceof SyntaxError?"read":err.message)}
+};
+$("restore").onclick=()=>install(structuredClone(source),original);
+for(const el of document.querySelectorAll("[data-case]"))el.onclick=()=>install(example(el.dataset.case),el.dataset.case);
+for(const code of ["en","ja"])$(code).onclick=()=>translate(code);
+$("settings").oninput=()=>pending(true);
+$("settings").onsubmit=e=>{
+  e.preventDefault();
+  change({...plan,profile:$("profile").value,hops:+$("hops").value,extra:+$("extra").value,
+    capacity:+$("capacity").value,visibility:$("visibility").value,extended:$("limit").value==="65535"});
+};
+$("query").oninput=$("sort").onchange=$("only").onchange=()=>renderTable(true);
+$("prev").onclick=()=>{page--;renderTable()};
+$("next").onclick=()=>{page++;renderTable()};
+$("rows").onclick=e=>{
+  const button=e.target.closest("[data-edit]");if(!button)return;
+  if(dirty){$("apply").focus();return}
+  editing=Number(button.dataset.edit);labelEdit();
+  $("newTime").value=result.byID.get(editing).switchAt;$("newTime").select();$("newTime").focus();
+};
+$("cancel").onclick=()=>{editing=null;labelEdit()};
+$("amend").onsubmit=e=>{
+  e.preventDefault();
+  if(dirty){$("apply").focus();return}
+  if(editing===null)return;
+  const target=editing;
+  const sites=plan.sites.map(v=>v.id===target?{...v,switchAt:+$("newTime").value}:v);
+  change({...plan,sites});
+};
+$("save").onclick=()=>save("bgpsec-check.json",JSON.stringify(plan,null,plan.sites.length<500?2:0)+"\n","application/json");
+$("csv").onclick=()=>{
+  const rows=["id,earliest,latest,switchAt,lowerBound,batchSize,hasIssue"];
+  for(const v of plan.sites)rows.push([v.id,v.earliest,v.latest,v.switchAt,result.lo.get(v.id),
+    result.loads.get(v.switchAt),result.bad.has(v.id)?1:0].join(","));
+  save("bgpsec-sites.csv",rows.join("\r\n")+"\r\n","text/csv;charset=utf-8");
+};
+window.addEventListener("resize",()=>{if(result)draw()});
+translate(en?"en":"ja");
+const which=locale.get("case");
+const nameOfCase=["line","forest","star","late","contention"].includes(which)?which:"contention";
+install(example(nameOfCase),nameOfCase);
+</script>
+</body>
+</html>

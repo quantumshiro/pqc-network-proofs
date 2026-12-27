@@ -69,6 +69,10 @@ async function test() {
       await layout(360,lang);
       await page.emulateMedia({colorScheme:"light"});
       await page.locator(".brand").click();
+      await page.locator('[href^="inspect.html?case=line"]').click();
+      assert.equal(await page.getAttribute("html","lang"),lang);
+      assert.deepEqual(await page.evaluate(()=>[result.lower,result.finish,plan.sites.length]),[4999,4999,5000]);
+      await page.goBack();
       await page.locator('[href^="explorer.html?case=provision"]').click();
       assert.equal(await page.getAttribute("html","lang"),lang);
       assert.deepEqual(await page.evaluate(()=>selected?.current?.times),[2,0,1,3]);

@@ -30,9 +30,15 @@ These are two presentations of the same research. The English manuscript leads w
 
 ## Try the examples · 例を試す
 
-**No installation needed.** [Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it, and open `paper/index.html` locally. Use the English button for the portal and the migration planner. The offline articles use browser-native MathML. Keep the `assets/` directory beside the articles. GitHub shows HTML source when opened from the file list.
+**No installation needed.** [Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it, and open `paper/index.html` locally. Use the English button for the portal, planner and schedule inspector. The offline articles use browser-native MathML. Keep the `assets/` directory beside the articles. GitHub shows HTML source when opened from the file list.
 
 **インストール不要です。** [リポジトリ一式](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip)を展開して `paper/index.html` をブラウザーで開きます。Markdownの数式が読みにくければ [日本語HTML](read-ja.html) または [英語HTML](read-en.html) を手元で開けます。図を表示するため `assets/` も同じ場所に残してください。
+
+**For a proposed schedule** use the [standalone inspector](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/inspect.html) · [Source](inspect.html). Choose **Late delivery**, then **Issues only**. Move site 4 from index 2 to 3 to satisfy the delay constraint. For the 5,000-site chain, find site 5000 and move it one tick earlier to see why a larger batch would not help. [Input format, limits and exports](data/README.md#inspect)
+
+**指定した日程の検査**には[検査画面だけを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/inspect.html)して開きます。「配送の遅れ」で「違反箇所のみ」に絞り、ID 4の切替時刻を2から3に変えると、遅延の条件を満たします。「5,000拠点の直列」で末端のID 5000を検索し、時刻を1つ早めると、同時切替枠を増やしても短縮できない理由が分かります。[入力の形式と上限、出力](data/README.md#inspect)
+
+**To find a schedule for three or four sites** open the planner. **3〜4拠点の最短案を探す**には計画画面を使います。
 
 [Download the planner alone / 計画画面だけを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/explorer.html) · [Source](explorer.html)
 
@@ -96,6 +102,7 @@ Use the **current full checkout** for the supplementary files. The manuscript's 
 | `python3 scripts/check.py --interop` | Audit and replay the 165 research modules. Run the core tests and OpenSSL interoperability tests. |
 | `python3 scripts/emit_slh.py --native --all` | Produce SLH-DSA test signatures in Lean and verify them with OpenSSL. |
 | `python3 paper/scripts/check_github.py` | Optional after publication. Use GitHub CLI to compare the two local Markdown files with the published sources and check the rendered formulas, anchors, figures and tables. Reads only. |
+| `make -C paper browser` | Check both readers and the example screens offline. Compare the planner and inspector with Lean. Requires the web dependencies below. |
 | `make -C paper archive` | Check the manuscript and produce reading and source ZIPs under `output/`. |
 
 **Build tools.** Python 3.9 or later, GNU Make, TeX Live 2025 with LuaLaTeX, LuaTeX-ja, Biber, latexmk and the Libertinus, Harano Aji and Inconsolata fonts. Poppler supplies `pdfinfo`, `pdftotext`, `pdffonts`, `pdfimages` and `pdftocairo`. The Lean checks use the pinned `lean-toolchain` and `lake-manifest.json`. Interoperability checks need OpenSSL with the relevant signature profiles. See [tested versions](report-en.md#sec-evidence).

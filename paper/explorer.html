@@ -503,7 +503,7 @@ function fileMessage(code) {
   if(!code) return;
   const descriptions={
     format:tr("検査用JSONを1件選んでください。方式名と切替方針も確認してください。","Choose one plan JSON object with a supported profile and policy."),
-    scope:tr("画面は3～4拠点用です。他の規模にはLeanを使えます。","This grid accepts three or four sites. Use Lean for other sizes."),
+    scope:tr("この画面は3〜4拠点用です。他の規模には inspect.html またはLeanを使えます。","This grid accepts three or four sites. Use inspect.html or Lean for other sizes."),
     sites:tr("拠点IDは1～4294967294で重複のない整数にします。","Site IDs must be distinct integers from 1 to 4294967294."),
     limits:tr("時刻・長さ・同時切替上限が画面の入力範囲を外れています。","Times, lengths or capacity fall outside the editor ranges."),
     feeds:tr("接続先・重複・遅延を確認してください。自分自身への接続にはLeanを使えます。","Check for missing sites, duplicate feeds or invalid delays. Use Lean for self feeds."),
