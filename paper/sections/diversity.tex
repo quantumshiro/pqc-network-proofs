@@ -1,0 +1,43 @@
+\clearpage
+\section{全拠点に共通する方式と停止への備え}\label{sec:diversity}
+\subsection{対応数から決まる共通部分の範囲}
+三つの拠点がそれぞれ $\{a,b\}$、$\{b,c\}$、$\{a,c\}$ に対応していれば、どの2拠点にも共通方式があります。しかし全拠点を同じ方式に移すことはできません。そこで、対象全体で方式名をそろえる運用に必要な情報を調べます。
+
+比較する方式の有限集合を $U$、その大きさを $m$ とします。経路長、受信方針、切替数の上限などを満たす方式を候補集合 $B\subseteq U$ に残します。同意が必要な参加者を $R$ とし、$r=\card R>0$ とします。各参加者 $v$ が実際に使える方式の集合を $A_v\subseteq U$、その大きさを $n_v$ とします。共通方式の集合 $C$ と、参加者と方式の組のうち未対応のものの総数 $g$ は
+\begin{equation}\label{eq:inter}
+ C=B\cap\bigcap_{v\in R}A_v,\qquad
+ g=\sum_{v\in R}(m-n_v)
+\end{equation}
+です。同じ方式が3拠点で使えないとき、$g$ には3を加えます。
+
+\begin{result}[共通方式の指定]\label{thm:common}
+各 $n_v$ を $0\le n_v\le m$ の範囲で固定します。任意に指定した $K\subseteq B$ に対し、ちょうど $C=K$ となる配置が存在する必要十分条件は
+\begin{equation}\label{eq:realize}
+ \max(0,\card B-g)\le\card K\le\min\bigl(\card B,\min_{v\in R}n_v\bigr)
+\end{equation}
+です。したがって、この範囲内のすべての整数を共通方式数として実現できます。
+\end{result}
+\begin{argument}
+$B\setminus K$ の各方式は少なくとも1拠点で欠ける必要があり、$K$ は全拠点に必要です。これで両側の不等式が従います。逆に、参加者を一つずつ取り、まだ残っている $B\setminus K$ から最大 $m-n_v$ 方式を除きます。$K$ を保ったまま $A_v$ の大きさを $n_v$ に調整できるのは、$\card K\le n_v$ のためです。除ける総数が $\card{B\setminus K}$ 以上なので、最後には $K$ だけが残ります。
+\end{argument}
+
+\subsection{方式名と系統を区別する}
+方式ごとに、同時に利用を停止する単位を写像 $\gamma:U\to G$ で指定します。例えばML-DSAの3方式を一系統とします。共通の方式名が決まってから系統を数えます。各拠点が同じ系統の異なる方式を使えるだけでは、共通の署名を検証できるとは限りません。
+
+\begin{result}[高々 $f$ 系統を停止した後の選択]\label{thm:families}
+停止対象を $X\subseteq\gamma(U)$ とし、残る候補の最小数を $b=\min_{\card X\le f}\card{B\setminus\gamma^{-1}(X)}$ と置きます。どの停止後にも共通の移行先を選べる条件は、配置に関する情報によって変わります。
+\begin{enumerate}
+\item 配置が既知ならば、$\card{\gamma(C)}>f$ が必要十分です。
+\item 配置を事前に決められるならば、$\card{\gamma(B)}>f$ かつ全員が $n_v>f$ であることが必要十分です。
+\item 対応数を満たすすべての配置で保証するには、$g<b$ が必要十分です。
+\end{enumerate}
+\end{result}
+\begin{argument}
+共通の系統数が $f$ 以下なら、そのすべてを停止できます。事前調整では、異なる $f+1$ 系統から1方式ずつ選んで全員にそろえます。任意配置では、各 $X$ に対して停止後の候補に定理\ref{thm:common}を適用します。$g\ge b$ なら、残りが最小となる $X$ について共通部分を空にできます。
+\end{argument}
+
+方式名ごとに停止する場合は $\gamma$ を恒等写像とし、任意配置の条件は $f+g<\card B$ となります。全員の対応数が $d$ なら $g=r(m-d)$ です。$b>0$ の場合、最低対応数は
+\begin{equation}\label{eq:minimum}
+ d_{\min}=m-\left\lfloor\frac{b-1}{r}\right\rfloor
+\end{equation}
+です。$b=0$ なら、全員が全方式に対応しても停止後の候補は残りません。

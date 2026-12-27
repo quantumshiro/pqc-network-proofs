@@ -1,0 +1,28 @@
+\clearpage
+\subsection{複数の停止原因が同じ方式に影響するとき}\label{sec:overlap}
+定理\ref{thm:families}では各方式を一つの系統に割り当てました。しかし、系統が異なる方式が同じ実装部品に依存する場合、その部品の停止が両方に影響し得ます。そこで、想定する各事象の後で使える候補の集合を $D\subseteq B$ とし、そうした集合全体を $\mathcal D$ とします。同じ方式がいくつの事象に関係しても構いません。複数の障害を同時に想定するときは、それらが同時に起きた後の集合も $\mathcal D$ に加えます。
+
+\begin{result}[停止後の候補集合に対する必要十分条件]\label{thm:mixed}
+各参加者の対応数 $n_v$ は $0\le n_v\le m$ とします。すべての $D\in\mathcal D$ と交わる方式集合の最小サイズを
+\begin{equation}\label{eq:cover}
+ \lambda=\min\{\card K: K\subseteq B,\ \forall D\in\mathcal D,\ K\cap D\ne\varnothing\}
+\end{equation}
+とし、そのような $K$ がなければ $\lambda=\card B+1$ と置きます。いずれの事象の後にも全参加者が使える方式を選べる配置が存在する条件は
+\begin{equation}\label{eq:mixed}
+ \lambda\le\card B\quad\land\quad \forall v\in R,\ \lambda\le n_v
+\end{equation}
+です。対応数を満たすすべての配置で同じ保証を得る条件は $\forall D\in\mathcal D,\ g<\card D$ です。
+\end{result}
+\begin{argument}
+事前調整に成功した配置では、共通方式の集合 $C$ がすべての $D$ と交わるため、$\lambda\le\card C$ です。逆に\eqjp{eq:mixed}が成立すれば、最小の $K$ を全員に用意し、残りを各自の対応数まで補えます。任意配置の条件は、定理\ref{thm:common}で $B$ を各 $D$ に置き換えると従います。
+\end{argument}
+
+第\ref{sec:adoption}節では、経路候補のすべてに当たるASの集合を求め、その停止で可用性が失われることを示しました。ここでは、どの事象の後にも一つ以上が残る方式の集合を求め、それを全員で共有すれば可用性を保てます。いずれも同じ横断集合の最小化で計算できます。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/overlap}
+\caption{一系統の停止2通りに、異なる系統からの1方式ずつの同時停止6通りを加えた合成例。左上段はML-DSA、下段はSLH-DSAの128sです。線は同時停止を想定する組を示します。}\label{fig:overlap}
+\end{figure}
+
+\figref{fig:overlap}では、共通方式を二つ選んでも、同じ系統ならその系統の停止で、異なる系統ならその組の停止で両方を失います。一方、両系統にまたがる三つを選べば、いずれの停止後にも一つ以上残ります。従って $\lambda=3$ です。最悪時の候補数 $b=2$ は\tabref{tab:quota}の最終行から変わらないため、任意配置の最低対応数は15のままです。これら8事象は比較用の仮定であり、特定の実装に共通障害があることを示すものではありません。

@@ -1,0 +1,32 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \d/\titletext/\ab in {0/{対応数を14に固定した一例}/0,7.45/{事前に2方式をそろえた例}/1}{
+  \begin{scope}[shift={(\d,0)}]
+    \node[font=\figfont\bfseries] at (3.33,3.82) {\titletext};
+    \fill[Ink!5] (.78,.52) rectangle (4.08,3.45);
+    \fill[Deep!6] (4.08,.52) rectangle (6.28,3.45);
+    \node[text=Ink,font=\ffsmall] at (2.43,3.18) {ML-DSA};
+    \node[text=Deep,font=\ffsmall] at (5.18,3.18) {SLH-DSA-128s};
+    \foreach \j/\s in {0/44,1/65,2/87,3/SHA2,4/SHAKE}
+       \node[font=\ffsmall] at (1.33+1.1*\j,2.74) {\s};
+    \draw[Rule] (.78,2.46)--(6.28,2.46);
+    \foreach \i/\name in {0/A,1/B,2/C,3/共通}{
+       \node[font=\ffsmall] at (.33,2.13-.64*\i) {\name};
+       \foreach \j in {0,...,4}{
+         \pgfmathtruncatemacro{\has}{\ab==0 ? (\i==3 ? \j>=3 : \j!=\i) : (\j==0 || \j==3)}
+         \begin{scope}[shift={({1.33+1.1*\j},{2.13-.64*\i})}]
+          \ifnum\has=1
+            \ifnum\i=3 \fill[Deep] (0,0) circle[radius=.114cm];
+            \else \draw[Deep,line width=1.12pt] (0,0) circle[radius=.106cm];\fi
+          \else
+            \draw[Accent,line width=.92pt] (-.095,-.095)--(.095,.095) (-.095,.095)--(.095,-.095);
+          \fi
+         \end{scope}
+       }
+    }
+    \draw[Ink,line width=.72pt] (0,.52)--(6.28,.52);
+    \draw[Rule] (0,-.11)--(6.28,-.11);
+  \end{scope}
+  }
+  \node[font=\figfont,text=Accent] at (3.31,-.56) {SLH-DSA停止後は共通方式なし};
+  \node[font=\figfont,text=Deep] at (10.76,-.56) {どちらの系統が止まっても1方式残る};
+\end{tikzpicture}

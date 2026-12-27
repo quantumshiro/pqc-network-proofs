@@ -1,0 +1,78 @@
+\clearpage
+\section{経路を受理したときの保証}\label{sec:safety}
+\subsection{受信方針と検証情報}
+ASが特定の宛先プレフィックス $P$ への経路を通知するメッセージを、以下では広告（UPDATE）と呼びます。経路は受信者に近い区間から順に表します。\figref{fig:provenance}の中継AS $B$ は、起点AS $A$ の署名を含めて次の受信者 $R$ を指定します。同じAS番号が経路に複数回現れても、検証は位置ごとに行います\cite[§§3, 4.2, 5.2]{rfc8205}。
+
+\begin{figure}[htbp]
+\centering
+\input{figures/provenance}
+\caption{2区間の署名対象の概略。矢印は広告の送信方向です。下段では方式番号や各フィールドの長さなどを省略しています。}\label{fig:provenance}
+\end{figure}
+
+資源公開鍵基盤（Resource Public Key Infrastructure、RPKI）\cite{rfc6480}では、経路起点認可（ROA）から起点ASがプレフィックスを広告する権限を確認し\cite{rfc9582}、ルーター証明書から署名検証に用いる鍵を得ます\cite{rfc8209}。証明書への署名方式の移行\cite{rfc6916}と、経路への署名方式の移行は別々に扱います。
+
+従来署名を $c$、耐量子署名を $q$ と書き、受信者の方針 $p$ が要求する署名の集合を $D_p\in\{\{c\},\{c,q\},\{q\}\}$ とします。$q\in D_p$ を\term{PQC必須}と呼びます。検証情報に照らして起点の権限を確認でき、方式 $\ell$ の全区間の署名が検証に成功することを $\mathrm{Check}_{\ell}(u)$ とします。受信上限 $L$ に対し、構文解析後の広告 $u$ の受理条件は
+\begin{equation}\label{eq:admit}
+  \mathrm{Admit}_p(u)\iff
+  \card{u}\le L\ \land\ \mathrm{WF}(u)\ \land\
+  \bigwedge_{\ell\in D_p}\mathrm{Check}_{\ell}(u)
+\end{equation}
+です。$\card{u}$ は符号化後のバイト数、$\mathrm{WF}$ は経路の非空性、隣接ASとの一致、自ASの不在、ブロックの構造などを含む検査です。要求する方式の検証情報が未準備なら拒否します。
+
+BGPsecでは、署名ブロックのうち少なくとも一つが有効なら、広告を有効と判定します\cite[§5.2]{rfc8205}。本稿の $D_p$ は、さらに受信者がどの方式の成功を求めるかを指定する局所方針です。二つの独立した署名ブロックを両方検査しても、署名者が両者を同時に作ったことまでは証明できません\cite{rfc9955}。
+\begin{table}[htbp]
+\caption{ブロックが完全で、掲載した署名はいずれも検証に成功するときの方針別の判定。広告長、構文、起点許可はすべての行で条件を満たすと仮定します。}\label{tab:gate}
+\centering\small
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lccc@{}}
+\toprule
+広告に含む署名 & 従来を要求 $\{c\}$ & 両方を要求 $\{c,q\}$ & 耐量子を要求 $\{q\}$\\
+\midrule
+従来のみ & 受理 & 拒否 & 拒否\\
+従来と耐量子 & 受理 & 受理 & 受理\\
+耐量子のみ & 拒否 & 拒否 & 受理\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\tabref{tab:gate}の中央行から従来署名を取り除くと、右端の列だけが受理を維持します。両方を要求する受信者もPQC必須ですが、従来署名はまだ外せません。したがって、PQCを必須にしたという集計から従来署名の廃止時期を判断するには、両方を要求したままの接続を別に数える必要があります。
+
+\clearpage
+\subsection{経路の由来と署名記録}
+米国国立標準技術研究所（NIST）の連邦情報処理規格（FIPS）204は格子に基づく署名ML-DSAを、FIPS 205はハッシュ関数に基づく署名SLH-DSAを規定しています\cite{f204,f205}。以下では、パラメータやハッシュ関数まで固定した識別名を1方式と数えます。
+
+受信ASを $a_0$、経路を $H=[u_1,\ldots,u_h]$ とし、$H_i=[u_i,\ldots,u_h]$ と置きます。区間 $u_i$ はAS番号 $a_i$、反復数、フラグを含みます。
+$\mathrm{Sent}(a_i,a_{i-1},P,H_i)$ は、$a_i$ がプレフィックス $P$ と経路 $H_i$ を $a_{i-1}$ へ広告する意思を示したことです。受信ピアを $b$ とすれば、保護する性質は次のとおりです。
+\begin{equation}\label{eq:safe}
+\begin{aligned}
+ \mathrm{Safe}(u) \iff{}&
+    a_1=b\ \land\ a_0\notin\mathrm{expand}(H)
+        \ \land\ \mathrm{Licensed}(P,a_h)\\
+ &{}\land\ \forall i\in\{1,\ldots,h\},\
+    \bigl(\mathrm{Honest}(a_i)\Rightarrow \mathrm{Sent}(a_i,a_{i-1},P,H_i)\bigr).
+\end{aligned}
+\end{equation}
+$\mathrm{expand}$ は区間の反復数を展開したAS列、$\mathrm{Licensed}$ は資源保有者による起点の許可を表します。$\mathrm{Safe}$ は検証器の戻り値を参照しません。
+
+\begin{result}[受理した広告の由来]\label{thm:receive}
+ML-DSAの3方式またはSLH-DSAの12方式の一つを固定します。PQC必須の受信器が実験用の符号化に従う広告を受理したとします。次の三条件の下で、\eqjp{eq:safe}が成立し、受信列は受理した広告を再符号化した列と一致します。
+\end{result}
+\begin{enumerate}
+\item 耐量子側の検証情報にある起点許可と、AS・鍵識別子・公開鍵の対応が正しい。
+\item 誠実なASは、当該鍵で署名を要求したとき、記録どおりの宛先ASにそのプレフィックスと経路を広告する意思を持つ。
+\item 誠実なASの鍵で検証に成功した各署名について、同じ鍵と同じ対象バイト列に対応する正規の署名要求の記録がある。
+\end{enumerate}
+\begin{argument}
+受理から署名列と経路の長さの一致を得ます。任意の位置 $i$ で経路を分割し、対応する検証対象を取り出します。符号化の一意性と条件3から元の署名要求を特定できます。条件1で鍵とASを対応付け、条件2でそのASの広告意思を得ます。残る三つの性質は、起点の検証と経路の構造検査から従います。
+\end{argument}
+
+\subsection{必須化後の操作列}
+ML-DSAの保証は、空の保護経路表から始まる有限操作列にも拡張しました。ある時点で受信ASがPQCを必須にし、その後の操作を経て経路を選んだとします。信頼点と発行規律、発行記録、現在の検証情報との一致、署名規律と署名記録を仮定すると、元の広告は受信履歴に存在し、現在の情報でも検査に通り、\eqjp{eq:safe}を満たします。保護経路表の更新時に再検証し、不整合な候補を除外することが証明の要点です。
+\subsection{量子計算機を持つ相手に対する解釈}
+従来署名の検証器には任意の関数を許します。従来署名の成功を信用しない状況でも、定理\ref{thm:receive}の条件3は耐量子側で必要です。この条件が破れる確率は、検証器の機能的な正当性からは求まりません。
+
+ML-DSAについて、有限個の観測時点 $i$ で必須化後に安全性を満たさない経路を選ぶ事象を $B_i$、信頼・対象鍵・記録の前提が崩れる事象を $F_i$ とします。各観測・鍵の周辺分布が対応する署名実験で再現できるなら、
+\begin{equation}\label{eq:risk}
+ \Pr\!\left[\bigcup_i B_i\right]\le
+ \Pr\!\left[\bigcup_i F_i\right]+\sum_{i,k,j}\mathrm{Adv}_{i,k,j}
+\end{equation}
+を得ます。右辺の和は観測 $i$、鍵 $k$、上限内の区間位置 $j$ ごとの署名偽造実験の成功確率です。前提の下での違反を、署名要求の記録がない入力での検証成功に帰着し、和の上界を取ります。観測間の独立性は不要です。実験の署名照会は古典的であり、量子照会を許した安全性や個別の成功確率の数値は導いていません。

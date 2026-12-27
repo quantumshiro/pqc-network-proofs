@@ -1,0 +1,13 @@
+\begin{tikzpicture}[x=1cm,y=1cm,
+  phase/.style={draw=Ink,rounded corners=1.2pt,minimum width=32mm,minimum height=10.7mm,align=center,fill=white,font=\figfont},
+  mixed/.style={phase,draw=Accent,fill=Accent!4}]
+  \node[phase] (o) at (1.75,0) {旧・旧\\従来署名};
+  \node[mixed] (x) at (7.65,1.36) {新・旧\\2方式を併記};
+  \node[mixed] (y) at (7.65,-1.36) {旧・新\\2方式を併記};
+  \node[phase] (n) at (13.55,0) {新・新\\耐量子署名};
+  \draw[flow] (o.north east) -- node[above=1pt,sloped,font=\ffsmall] {送信側を変更} (x.west);
+  \draw[flow] (o.south east) -- node[below=1pt,sloped,font=\ffsmall] {受信側を変更} (y.west);
+  \draw[flow] (x.east) -- node[above=1pt,sloped,font=\ffsmall] {受信側を変更} (n.north west);
+  \draw[flow] (y.east) -- node[below=1pt,sloped,font=\ffsmall] {送信側を変更} (n.south west);
+  \draw[flow,draw=Deep,densely dashed] (o.east) -- node[above=1.5pt,text=Deep] {一括反映} node[below=1.5pt,text=Deep,font=\ffsmall] {途中状態を観測しない} (n.west);
+\end{tikzpicture}

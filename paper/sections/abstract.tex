@@ -1,0 +1,36 @@
+\thispagestyle{opening}
+\begingroup
+\centering
+\vspace*{1mm}
+{\fontsize{18.5pt}{25pt}\selectfont\heading\TitleJP\par}
+\vspace{2.2mm}
+{\fontsize{13pt}{18pt}\selectfont\gtfamily\sffamily\color{Deep}\SubtitleJP\par}
+\vspace{2.4mm}
+{\large\itshape\TitleEN\par}
+\ifx\AuthorName\empty\else
+  \vspace{1.2mm}{\small\AuthorName\ifx\Affiliation\empty\else\quad\Affiliation\fi\par}
+\fi
+\endgroup
+\vspace{5mm}
+
+\begingroup
+\setlength{\leftskip}{4mm}
+\setlength{\rightskip}{4mm}
+\fontsize{9.9pt}{15.6pt}\selectfont
+\noindent{\heading 要旨}\quad
+経路広告に耐量子署名を導入するとき、移行の前後で広告が受信上限に収まっても、新旧の署名を併記する期間だけ上限を超える場合があります。
+本稿では、経路に署名を付けるBGPsecを対象に、受理した経路の由来と、設定変更中も広告を受理できる条件を分けて形式化します。
+各拠点が一度ずつ切り替わるモデルで、同じ回の変更が一括で反映されるとき、必要な同時切替数の最小値は依存グラフの最大強連結成分の大きさです。
+さらに、方式の一系統を停止した後も全拠点で共通の移行先を選べる条件を導きます。
+3拠点、各広告8区間の合成例では、15方式のうち事前に選んだ2方式を各拠点にそろえれば足ります。異なる系統の任意の2方式の同時停止にも備えると、最低3方式になります。対応数だけから保証するには、いずれも15方式すべてが必要です。
+定理証明支援系Lean 4で証明を検査し、実験用の経路広告について15方式の署名をOpenSSLと双方向で照合しました。\par
+\smallskip
+\noindent{\entry{キーワード}}\quad 耐量子暗号、経路認証、部分導入、方式移行、形式検証\par
+\vspace{3.8mm}
+\fontsize{10.15pt}{12.85pt}\selectfont
+\noindent{\heading Abstract}\quad
+An advertisement can fit a receiver's message limit before and after a signature migration yet exceed it while both signatures coexist. We study this gap in BGPsec. We separate the provenance of accepted routes from the existence of an admissible advertisement at each stage of a rollout. When each site switches once and changes within a batch become visible atomically, the smallest feasible batch limit equals the size of the largest strongly connected component of a dependency graph, provided both endpoint configurations work. We also characterize when sites can agree on a target after an algorithm family is withdrawn. In a synthetic example with three sites and eight segments per advertisement, two coordinated profiles per site suffice. If any cross-family pair can also be lost, the minimum rises to three. In either case, a guarantee based only on counts requires all fifteen. We check the proofs in Lean 4 and test signatures in both directions between Lean and OpenSSL for all fifteen profiles using an experimental BGPsec encoding.\par
+\smallskip
+\noindent{\heading Keywords}\quad Post-quantum signatures, BGPsec, partial deployment, algorithm agility, verification\par
+\endgroup
+\vspace{2mm}

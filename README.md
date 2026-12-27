@@ -4,6 +4,10 @@ Lean 4 proofs for the migration of network protocols to post-quantum cryptograph
 
 **ネットワークプロトコルを耐量子暗号（PQC）へ段階的に移行するとき、安全性と可用性をどの条件で維持できるか**をLean 4で検証します。従来方式とPQCの併用、対応ノードの数と配置、署名サイズの増加による影響を扱います。
 
+**日本語技術報告**　[耐量子署名への段階移行で経路広告を維持できる条件](output/pdf/pqc-network-proofs-ja.pdf)
+
+BGPsecの導入割合、同時切替数、複数方式の停止を扱い、DNSSEC、TLS 1.3、QUIC、IKEv2、SSHと比較します。[TeX原稿と再現手順](paper/)・[TikZ図](paper/figures/)・[補足証明](paper/Checks.lean)
+
 | 対象 | 検証内容 |
 |---|---|
 | [PQCの方式別比較](docs/algorithms.md) | 署名17方式、鍵交換、共通方式が残る最低対応数、1系統を停止できる条件 |

@@ -1,0 +1,30 @@
+% Bipartite edges enumerate allowed cross-family withdrawals, not AS paths.
+\begin{tikzpicture}[x=1cm,y=1cm,
+    opt/.style={draw=Grey,line width=.7pt,rounded corners=2pt,fill=white,minimum width=1.47cm,
+                minimum height=.65cm,inner sep=1pt,font=\ffsmall},
+    pick/.style={opt,draw=Deep,line width=1pt,fill=Deep!10,font=\ffsmall\bfseries}]
+  \node[font=\figfont\bfseries] at (3.43,3.32) {異なる系統から1方式ずつ止まる6通り};
+  \node[pick] (a) at (1.05,2.52) {44};
+  \node[pick] (b) at (3.45,2.52) {65};
+  \node[opt]  (c) at (5.85,2.52) {87};
+  \node[pick] (d) at (2.25,.49) {SHA2};
+  \node[opt]  (e) at (4.65,.49) {SHAKE};
+  \begin{scope}[on background layer]
+    \foreach \m in {a,b,c}
+      \foreach \s in {d,e}
+        \draw[draw=Grey,line width=.65pt] (\m.center)--(\s.center);
+    \draw[Accent,line width=2.1pt] (a.center)--(d.center);
+  \end{scope}
+  \node[font=\ffsmall,text=Deep] at (3.45,-.22) {網掛けの3方式を全拠点に用意};
+  \draw[Rule] (7.14,-.45)--(7.14,3.59);
+  \node[font=\figfont\bfseries] at (11.05,3.32) {停止後に選べる共通方式};
+  \node[font=\ffsmall,anchor=west] at (7.52,2.64) {停止する方式};
+  \node[font=\ffsmall,anchor=east] at (14.55,2.64) {残る方式};
+  \draw[Rule] (7.56,2.34)--(14.49,2.34);
+  \foreach \y/\lost/\live in {1.95/{ML-DSA全体}/{SHA2},1.22/{SLH-DSA全体}/{44、65},.49/{44とSHA2（太線）}/{65}}{
+    \node[anchor=west] at (7.52,\y) {\lost};
+    \node[anchor=east,text=Deep,font=\figfont\bfseries] at (14.55,\y) {\live};
+  }
+  \draw[Rule] (7.56,.14)--(14.49,.14);
+  \node[font=\ffsmall,text=Grey] at (11.05,-.22) {他の5組でも少なくとも1方式が残る};
+\end{tikzpicture}

@@ -3,3 +3,4 @@
 *.ilean
 .DS_Store
 __pycache__/
+/output/pqc-network-proofs-tex.zip

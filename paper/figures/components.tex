@@ -1,0 +1,17 @@
+% An arrow points from a site to its prerequisite, not to the next AS.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \filldraw[fill=Deep!5,draw=Deep,rounded corners=4pt,densely dashed]
+     (.12,-.64) rectangle (5.79,.73);
+  \foreach \x/\n in {1/A,2.95/B,4.90/C,9/D,13.15/E}
+    \node[vertex] (\n) at (\x,.04) {$\n$};
+  \foreach \s/\d in {A/B,B/C}{
+    \draw[dep] (\s) to[bend left=15] (\d);
+    \draw[dep] (\d) to[bend left=15] (\s);
+  }
+  \draw[dep] (D) -- node[above=2pt,font=\ffsmall] {先行条件} (C);
+  \draw[dep] (E) -- node[above=2pt,font=\ffsmall] {先行条件} (D);
+  \node[text=Deep] at (2.95,1.07) {同時に切り替える3拠点};
+  \foreach \x/\a/\b in {2.95/1/{A,B,C},9/2/{D},13.15/3/{E}}{
+    \node[font=\figfont] at (\x,-1.06) {第\a 回\quad $\b$};
+  }
+\end{tikzpicture}

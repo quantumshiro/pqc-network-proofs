@@ -1,0 +1,17 @@
+% Each labelled target appears in the corresponding signed message.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[vertex] (a) at (1.35,1.1) {$A$};
+  \node[vertex] (b) at (7.0,1.1) {$B$};
+  \node[vertex,fill=Deep!9,draw=Deep] (r) at (12.8,1.1) {$R$};
+  \draw[flow] (a) -- node[above=1pt] {$\sigma_A$} node[below=2pt,font=\ffsmall] {署名先 $B$} (b);
+  \draw[flow] (b) -- node[above=1pt] {$\sigma_A,\ \sigma_B$} node[below=2pt,font=\ffsmall] {署名先 $R$} (r);
+  \node[above=1mm of a] {起点};
+  \node[above=1mm of b] {中継};
+  \node[above=1mm of r] {受信};
+  \foreach \x/\txt in {1.35/{起点の権限を確認},7.0/{経路 $[A]$ を受信},12.8/{経路 $[B,A]$ を受信}}{
+    \node[labeltext] at (\x,.35) {\txt};
+  }
+  \draw[Rule,line width=.4pt] (-.2,-.02) -- (14.45,-.02);
+  \node[anchor=west,font=\figfont] at (0,-.46) {$\sigma_A$\enspace の対象\qquad $B,\,[A],\,P$};
+  \node[anchor=west,font=\figfont] at (6.35,-.46) {$\sigma_B$\enspace の対象\qquad $R,\,[B,A],\,\sigma_A,\,P$};
+\end{tikzpicture}

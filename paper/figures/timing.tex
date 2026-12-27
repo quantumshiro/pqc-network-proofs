@@ -1,0 +1,25 @@
+\begin{tikzpicture}[x=1.1cm,y=1cm]
+  \node[anchor=east,font=\figfont] at (1.37,1.9) {送信時刻 $s$};
+  \foreach \j in {0,...,10}{
+    \pgfmathtruncatemacro{\s}{\j+3}
+    \node at (\j+2,1.9) {$\s$};
+  }
+  \foreach \lo/\hi/\txt/\tone in {1.5/4.5/{従来署名}/Ink,4.5/10.5/{両方式の併記、または送信を保留}/Accent,10.5/12.5/{耐量子署名}/Deep}{
+    \filldraw[draw=\tone,fill=\tone!7,line width=.6pt] (\lo,.86) rectangle (\hi,1.53);
+    \node[text=\tone,font=\ffsmall] at ({(\lo+\hi)/2},1.19) {\txt};
+  }
+  \foreach \i in {4.5,10.5} \draw[Accent,densely dashed] (\i,.03)--(\i,2.19);
+  \draw[decorate,decoration={brace,mirror,amplitude=4pt},Accent] (4.56,.72) -- (10.44,.72);
+  \node[font=\figfont,text=Accent] at (7.5,.27) {受信方針を特定できない6時点};
+  \node[anchor=east,font=\ffsmall] at (1.37,-.51) {最遅の到着};
+  \node[anchor=east,font=\ffsmall] at (1.37,-1.14) {最速の到着};
+  \foreach \j in {0,...,10}{
+    \pgfmathtruncatemacro{\slow}{\j+7}
+    \pgfmathtruncatemacro{\fast}{\j+4}
+    \node at (\j+2,-.51) {$\slow$};
+    \node at (\j+2,-1.14) {$\fast$};
+  }
+  \draw[Rule] (1.5,-.16) -- (12.5,-.16);
+  \draw[Accent,line width=.7pt,rounded corners=1pt] (4.67,-.78) rectangle (5.33,-.24);
+  \draw[Deep,line width=.7pt,rounded corners=1pt] (10.67,-1.41) rectangle (11.33,-.87);
+\end{tikzpicture}

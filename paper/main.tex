@@ -1,0 +1,24 @@
+% !TeX program = lualatex
+% Use "make -C paper" from the proof repository, or run "make" here.
+\documentclass[10pt,a4paper,oneside]{ltjsarticle}
+\input{preamble}
+\input{metadata}
+\addbibresource{references.bib}
+\begin{document}
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/safety}
+\input{sections/adoption}
+\input{sections/scheduling}
+\input{sections/capacity}
+\input{sections/diversity}
+\input{sections/case}
+\input{sections/overlap}
+\input{sections/protocols}
+\input{sections/validation}
+\input{sections/discussion}
+\appendix
+\input{sections/artifact}
+\clearpage
+\printbibliography[title={参考文献}]
+\end{document}

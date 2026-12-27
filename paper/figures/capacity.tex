@@ -1,0 +1,30 @@
+\begin{tikzpicture}[x=.00425cm,y=1cm]
+  \fill[Deep!6] (0,0) rectangle (1656,2.68);
+  \fill[Accent!7] (1656,0) rectangle (2411,2.68);
+  \fill[Grey!8] (2411,0) rectangle (3200,2.68);
+  \foreach \b in {1656,2411} \draw[densely dashed,Grey] (\b,0) -- (\b,2.68);
+  \node[font=\figfont\bfseries,text=Deep] at (828,2.33) {1拠点ずつ変更できる};
+  \node[font=\ffsmall,text=Deep] at (828,1.72) {一括反映、部分反映ともに可};
+  \node[font=\figfont\bfseries,text=Accent] at (2034,2.33) {3拠点が同時};
+  \node[font=\ffsmall,text=Accent] at (2034,.65) {一括反映のみ};
+  \node[font=\figfont\bfseries,text=Grey] at (2805,2.33) {変更できない};
+  \node[font=\ffsmall,text=Grey,align=center] at (2805,1.42) {新方式単独でも\\上限を超過};
+  \draw[Ink,line width=.65pt] (0,2.68)--(0,0)--(3200,0);
+  \node[anchor=west,font=\ffsmall] at (-158,3.04) {最小同時切替数（拠点）};
+  \foreach \v/\pos in {1/.56,3/1.68}{
+     \node[anchor=east] at (-25,\pos) {$\v$};
+     \draw[Ink] (0,\pos)--(-20,\pos);
+  }
+  \draw[Deep,line width=1.35pt] (0,.56)--(1656,.56);
+  \draw[Accent,line width=1.35pt] (1656,1.68)--(2411,1.68);
+  \fill[Deep] (1656,.56) circle[radius=2.1pt];
+  \filldraw[draw=Accent,fill=white,line width=.85pt] (1656,1.68) circle[radius=2.1pt];
+  \fill[Accent] (2411,1.68) circle[radius=2.1pt];
+  \draw[Accent,dashed] (2000,0)--(2000,1.68);
+  \fill[Accent] (2000,1.68) circle[radius=2pt];
+  \foreach \p/\lbl in {0/0,1656/{1,656},2000/{2,000},2411/{2,411},3200/{3,200}}{
+    \draw[Ink] (\p,0)--(\p,-.09);
+    \node[font=\ffsmall,below] at (\p,-.08) {\lbl};
+  }
+  \node[font=\ffsmall] at (1600,-.81) {広告の追加分 $e$（B）};
+\end{tikzpicture}

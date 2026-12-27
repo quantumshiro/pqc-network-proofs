@@ -1,0 +1,52 @@
+\clearpage
+\section{再現手順と定理の対応}\label{sec:artifact}
+\subsection{研究コードと補足証明}
+\href{\ProjectURL}{PQC Network Proofs} の研究コードは
+\href{\ProjectURL/tree/\Revision}{\texttt{\Revision}} を使用しました。表のリンクはこの版を指します。原稿に同梱した \code{paper/Checks.lean} には、系\ref{thm:phase}の \code{Paper.atomic} と \code{Paper.partialVisibility}、定理\ref{thm:mixed}の \code{Paper.Survivors.coordinated} と \code{arbitrary}、及び8事象の例の証明があります。
+
+\begin{table}[htbp]
+\caption{主要な結論とLeanの宣言名。リンクを開くと対応するソースを確認できます。名前空間の接頭辞は省略しました。}\label{tab:proofs}
+\centering\small
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule
+本文の箇所 & 宣言名\\
+\midrule
+定理\ref{thm:receive}、必須化後の操作列 & \src{BGP/Algorithms/Verifier}{receive_safe}{81}、\src{BGP/MainResult}{migration_from_packets}{71}\\
+\eqjp{eq:risk}の確率上界 & \src{BGP/TraceRisk}{network_bound}{102}\\
+\eqjp{eq:rates}、受信者の配置 & \src{Threshold/Adoption}{targeted_security_iff}{147}、\src{Threshold/Adoption}{arbitrary_security_iff}{158}\\
+定理\ref{thm:cut}、署名者数が不明の場合 & \src{BGP/Adoption}{arbitrary_iff}{97}、\src{Threshold/Marginals}{three_arbitrary_iff}{47}\\
+定理\ref{thm:scc}、二つの反映方法 & \src{Migration/Schedule}{atomic_minimum}{156}、\src{Migration/Schedule}{interleaved_minimum}{167}\\
+\eqjp{eq:delay}、\eqjp{eq:band}と送信保留 & \src{Migration/Transit}{inFlight_minimum}{158}、\src{Migration/Guard}{mem_band}{60}、\src{BGP/Guard}{hold_budget_iff}{124}\\
+\eqjp{eq:wire}と系\ref{thm:phase}の基礎 & \src{BGP/Algorithms/Cost}{paired_bytes}{59}、\src{BGP/Algorithms/Line}{work_iff}{113}、\src{BGP/Algorithms/Line}{partial_iff}{106}\\
+定理\ref{thm:common}、共通方式の指定 & \src{PQC/Common}{realize}{74}、\src{PQC/Common}{attainable_iff}{113}\\
+定理\ref{thm:families}、系統の停止 & \src{PQC/Diversity}{planned_groups_iff}{55}、\src{PQC/Diversity}{guaranteed_groups_iff}{83}\\
+\eqjp{eq:minimum}と経路への適用 & \src{PQC/Requirements}{quota_iff}{29}、\src{BGP/Algorithms/Service}{supported_iff}{72}、\src{BGP/Algorithms/Service}{guaranteed_iff}{97}\\
+DNSSECの鍵交代 & \src{DNSSEC/Algorithms/Main}{mixed_overlap}{81}、\src{DNSSEC/Algorithms/Wire}{overlap_impossible}{179}\\
+TLSの認証と再開 & \src{TLS/Algorithms/Main}{mixed_chain}{65}、\src{TLS/Resumption/Cohort}{attainable_iff}{114}、\src{TLS/Resumption/Main}{hundred}{102}\\
+QUICの受信量 & \src{QUIC/Algorithms/Flight}{extra_client_iff}{78}、\src{QUIC/Algorithms/Main}{padding_threshold}{68}\\
+IKEv2の断片化 & \src{IKEv2/Algorithms/Fragmentation}{fits_iff}{147}、\src{IKEv2/Algorithms/Comparison}{budgets_iff}{124}、\src{IKEv2/Algorithms/Main}{partial_rollout}{66}\\
+SSHの系統停止 & \src{SSH/Algorithms/Threshold}{reserve_iff}{76}、\src{SSH/Algorithms/Main}{exact_reserve}{48}\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{実行方法}
+Elan、Git、Python 3、ML-DSAとSLH-DSAの全対象方式に対応するOpenSSLを用意します。依存の版は \code{lean-toolchain} と \code{lake-manifest.json} で固定しています。初回は依存とMathlibのキャッシュを取得します。次をリポジトリのルートで実行します。
+\begingroup\small
+\begin{verbatim}
+lake exe cache get
+python3 scripts/check.py --interop
+python3 scripts/emit_slh.py --native --all
+lake env lean -DwarningAsError=true paper/Checks.lean
+lake env lean --run Tools/Waves.lean --compare examples/algorithms.json
+make -C paper check
+\end{verbatim}
+\endgroup
+\noindent
+最後の行はLuaLaTeX、Biber、latexmk、Popplerを使います。方式比較の入力と出力は \href{\ProjectURL/tree/\Revision/examples}{\code{examples/}} に、依存と検査の詳細は \href{\ProjectURL/blob/\Revision/docs/reproduction.md}{\code{docs/reproduction.md}} にあります。
+
+\notepara{データと研究倫理}
+本稿の数値例は合成入力から構成しました。運用中のネットワークへの試験送信や、個人に関する通信記録の収集は行っていません。
+
+\notepara{執筆と開示}
+原稿の作成、図の作図、補足証明と再現確認に生成AI（OpenAI Codex）を使用しました。\AuthorDisclosure
