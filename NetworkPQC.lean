@@ -9,6 +9,7 @@ import NetworkPQC.BGP.Work
 import NetworkPQC.Examples.Frames
 import NetworkPQC.Examples.Rooted
 import NetworkPQC.Threshold.Coverage
+import NetworkPQC.Threshold.KnownSigners
 import NetworkPQC.Examples.Measurement
 import NetworkPQC.Examples.Regression
 import NetworkPQC.DNSSEC.Main

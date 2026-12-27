@@ -1,6 +1,7 @@
 import Lean.Data.Json
 import Lean.Elab.Deriving.FromToJson
 import NetworkPQC.Threshold.Coverage
+import NetworkPQC.Threshold.KnownSigners
 import NetworkPQC.Threshold.Verification
 import NetworkPQC.BGP.Retirement
 import NetworkPQC.Threshold.Sampling
@@ -14,6 +15,8 @@ namespace Report
 def help := String.intercalate "\n" [
   "lake env lean --run Tools/Adoption.lean report examples/adoption.json",
   "  report FILE      実装・使用・必須の各割合、受信方針と経路の充足状況",
+  "  json FILE        導入率と対象受信者、署名停止に対する判定をJSONで出力",
+  "  FILEはケース単独または配列のJSONファイル。-は標準入力",
   "  plan FILE        固定する台数を変え、選べる配置と任意の配置を比較（小規模向け）",
   "  sample N I A S E P R C   一様配置で指定の署名者P台と必須受信者R台がそろう割合。両者の重複C台",
   "  votes N I S E Q F        全N票、必要票数Q、不正上限F。Eは検証時にPQC必須の投票ID数",
@@ -72,7 +75,10 @@ def rate (part n : Nat) : String :=
     s!"{part}/{n}（{a/100}.{pad}{a%100}%）"
 
 def parse (input : String) : Except String (List Scenario) := do
-  let cases : List Scenario ← fromJson? (← Json.parse input)
+  let doc ← Json.parse input
+  let cases : List Scenario ← match doc with
+    | .obj _ => return [← fromJson? doc]
+    | _ => fromJson? doc
   if cases.isEmpty then throw "シナリオがありません。"
   return cases
 
@@ -136,6 +142,80 @@ def report (z : Scenario) (plan : Bool) : Except String String := do
       s!"必須化の場所も署名者の場所も問わず両条件を保証　{flag guaranteed}"]
   return String.intercalate "\n" lines
 
+/-- Bound the optional search over sets of extra signers. This size
+estimate controls when to skip the search. It is not a runtime guarantee. -/
+def smallChoice (I S : Finset Nat) (ds : List (List (List Nat))) : Bool := Id.run do
+  let r := (KnownSigners.relevant I S ds).card
+  if r > 10 || ds.any (fun ps => ps.length > 18) then return false
+  let mut work := S.card + 1
+  for ps in ds do
+    let longest := ps.foldl (fun n p => max n p.length) 1
+    work := work + longest * 2 ^ ps.length
+  return decide (work * 2 ^ r ≤ 262144)
+
+/-- The two minima concern signing roles only. Existing signers stay in
+place and only installed ASes may be added. The endpoint cases follow
+from KnownSigners.zero_iff, none_iff and their targeted counterparts. -/
+def additions (w : Survey Nat) (t : Nat) (ds : List (List (List Nat))) :
+    Option Nat × Option Nat × String :=
+  let S := w.signers
+  let I := w.installed
+  match assessRange S I t ds with
+  | .guaranteed => (some 0, some 0, "exact")
+  | .impossible => (none, none, "impossible")
+  | .undetermined =>
+    let arbitrary := KnownSigners.minimumExtra I S t ds
+    if smallChoice I S ds then
+      (arbitrary, KnownSigners.minimumChosen I S t ds, "exact")
+    else (arbitrary, none, "skipped")
+
+/-- Machine-readable results for the same surveys as the text report.
+The cut on the full path family answers a placement-independent question.
+The cut on available paths asks about the recorded signers at this site.
+An empty path is a permanently provisioned alternative, with sentinel n+1.
+Computing exact cuts can be exponential in the number of overlapping paths. -/
+def summary (z : Scenario) : Except String Json := do
+  let w ← readSurvey z
+  let n := w.population.card
+  let x := w.counts
+  let requests := z.demands.map fun d => (d.receiver,d.paths.map List.eraseDups)
+  let r := Coverage.targets requests
+  let ds := requests.map Prod.snd
+  let t := z.losses
+  let sort := fun a : Finset Nat => toJson (a.sort (· ≤ ·))
+  let cuts := ds.map (fastSearch (V := Nat) n)
+  let k := cuts.foldl min (n+1)
+  let minimum := if k > n then 0 else n + 1 - k + t
+  let eligible := Coverage.eligible w
+  let reachable := Coverage.reachable w.signers t requests
+  let avail := (reachable ∩ eligible).card
+  let range := match assessRange w.signers w.installed t ds with
+    | .guaranteed => "observed"
+    | .undetermined => "uncertain"
+    | .impossible => "impossible"
+  let (extra,choice,status) := additions w t ds
+  let details := (requests.zip cuts).map fun ((receiver,ps),cut) =>
+    let active := coveredPaths w.signers ps
+    Json.mkObj [
+      ("receiver",toJson receiver), ("listed",toJson ps.length), ("active",toJson active.length),
+      ("cut",toJson cut), ("activeCut",toJson (fastSearch n active)),
+      ("survives",toJson (survives w.signers t ps))]
+  return Json.mkObj [
+    ("population",toJson n), ("installed",toJson x.installed), ("used",toJson x.users),
+    ("signers",toJson x.signers), ("verifiers",toJson w.verifiers.card),
+    ("required",toJson x.required), ("losses",toJson t),
+    ("targets",sort r), ("policyGaps",sort (r \ w.required)), ("mixed",sort w.mixed),
+    ("withoutVerification",sort (r \ w.verifiers)),
+    ("needsClassical",sort (r \ w.acceptsPQAlone)),
+    ("served",sort (reachable ∩ w.required)), ("ready",toJson (assess w r t ds)),
+    ("robust",toJson (meetsAll w.signers t ds)), ("logRange",toJson range),
+    ("minServed",toJson (x.required + avail - eligible.card)),
+    ("maxServed",toJson (min x.required avail)), ("cut",toJson k),
+    ("signersForAnyPlacement",if minimum > n then Json.null else toJson minimum),
+    ("anyPlacement",toJson (x.required == n && decide (n - (x.signers-t) < k))),
+    ("additionalAny",toJson extra), ("additionalChosen",toJson choice),
+    ("choiceStatus",toJson status), ("demands",Json.arr details.toArray)]
+
 def num (arg : String) : Except String Nat :=
   match arg.toNat? with
   | some n => .ok n
@@ -179,10 +259,15 @@ def labTable : String :=
 
 def run (args : List String) : IO (Except String String) := do
   match args with
-  | ["report",file] | ["plan",file] =>
-    let input ← IO.FS.readFile file
+  | ["json",file] | ["report",file] | ["plan",file] =>
+    let input ← try
+        if file == "-" then (← IO.getStdin).readToEnd else IO.FS.readFile file
+      catch err => return .error s!"入力ファイルを読めません。{err}"
     return do
       let cases ← parse input
+      if args.head? == some "json" then
+        let rows ← cases.mapM summary
+        return (Json.arr rows.toArray).compress
       let rows ← cases.mapM fun z => report z (args.head? == some "plan")
       return String.intercalate "\n\n" rows
   | ["sample",n,i,a,s,e,p,r,c] => return do
@@ -215,9 +300,19 @@ def selfTest : IO Unit := do
     ensure (meetsAll w.signers 0 ds == pathOK) z.name
     ensure (decide (64498 ∈ w.required) == policyOK) z.name
     ensure (assess w {64498} 0 ds == (pathOK && policyOK)) z.name
+    let fields ← get (summary z)
+    ensure ((fields.getObjValAs? Bool "ready").toOption == some (pathOK && policyOK)) z.name
+    ensure ((fields.getObjValAs? Nat "signersForAnyPlacement").toOption == some 5) z.name
+    ensure ((fields.getObjValAs? Nat "cut").toOption == some 1) z.name
     let output ← get (report z true)
     ensure (output.contains "80.00%" && output.contains "60.00%" &&
       output.contains "20.00%" && output.contains "5/5（100.00%）") z.name
+  let [ka,kb] ← get (parse (← IO.FS.readFile "examples/known-signers.json"))
+    | throw (IO.userError "Expected two known-signer cases")
+  for (z,n) in [(ka,3),(kb,4)] do
+    let fields ← get (summary z)
+    ensure ((fields.getObjValAs? Nat "additionalAny").toOption == some n) z.name
+    ensure ((fields.getObjValAs? Nat "additionalChosen").toOption == some 1) z.name
   let multiple := {one with demands := [
     ⟨64498,"A",[[64496,64497]]⟩,⟨64498,"B",[[64496]]⟩,⟨64497,"C",[[64496]]⟩]}
   let mult ← get (report multiple false)

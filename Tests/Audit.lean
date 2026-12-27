@@ -89,6 +89,10 @@ run_elab do
 #print axioms NetworkPQC.Adoption.tightening_iff
 #print axioms NetworkPQC.Adoption.assess_iff
 #print axioms NetworkPQC.Adoption.undetermined_iff
+#print axioms NetworkPQC.Adoption.KnownSigners.guaranteed_iff
+#print axioms NetworkPQC.Adoption.KnownSigners.minimumExtra_spec
+#print axioms NetworkPQC.Adoption.KnownSigners.minimumChosen_iff
+#print axioms NetworkPQC.Adoption.KnownSigners.six
 #print axioms NetworkPQC.Adoption.Sampling.tally_eq
 #print axioms NetworkPQC.Adoption.Sampling.users_cancel
 #print axioms NetworkPQC.Threshold.Participation.both_iff
