@@ -18,3 +18,8 @@ rev = "v4.37.0"
 
 [[lean_lib]]
 name = "NetworkPQC"
+
+[[lean_exe]]
+name = "emitSLH"
+root = "Tests.EmitSLH"
+supportInterpreter = true

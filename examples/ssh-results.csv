@@ -1,0 +1,7 @@
+method,group,hybrid,client_field_B,server_field_B,init_payload_B,reply_payload_B
+mlkem1024nistp384-sha384,ML-KEM,true,1665,1665,1670,5560
+mlkem768nistp256-sha256,ML-KEM,true,1249,1153,1254,5048
+mlkem768x25519-sha256,ML-KEM,true,1216,1120,1221,5015
+sntrup761x25519-sha512,sntrup761,true,1190,1071,1195,4966
+sntrup761x25519-sha512@openssh.com,sntrup761,true,1190,1071,1195,4966
+curve25519-sha256,classical,false,32,32,37,3927

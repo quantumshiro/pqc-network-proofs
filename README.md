@@ -40,7 +40,7 @@ lake env lean --run examples/Protocols.lean
 
 [この例の証明](NetworkPQC/Examples/Algorithms.lean)では、FIPS 204と205の15方式のうち一括反映で5方式が候補に残ります。ML-DSAかSLH-DSAのどちらかを一括停止しても共通の切替先を残すには、**事前に方式をそろえれば各拠点2方式、各拠点の対応数だけから保証するなら15方式すべて**が必要です。途中の変更が一部でも先に見える条件では、候補がML-DSAだけになり、1系統の停止には対応できません。
 
-[比較の条件と証明](docs/algorithms.md)　｜　[比較画面をダウンロード](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/docs/algorithms-lab.html)　｜　[比較結果のCSV](examples/algorithm-results.csv)
+[比較の条件と証明](docs/algorithms.md)　｜　[比較画面をダウンロード](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/docs/algorithms-lab.html)　｜　[署名方式のCSV](examples/algorithm-results.csv)　｜　[IKEv2のCSV](examples/ikev2-results.csv)　｜　[SSHのCSV](examples/ssh-results.csv)
 
 ```sh
 lake env lean --run Tools/Waves.lean --compare examples/algorithms.json
@@ -164,6 +164,12 @@ ML-DSAの双方向署名テスト、従来方式との併用テスト、[SLH-DSA
 
 ```sh
 python3 scripts/check.py --interop
+```
+
+SLH-DSA全12方式で、Leanが生成した署名をOpenSSLで検証する場合は、次の追加テストも実行します。
+
+```sh
+python3 scripts/emit_slh.py --native --all
 ```
 
 テストはローカルの一時ディレクトリで動作します。外部のルーターへ広告を送信しません。署名テストの詳細と検証済み環境は[再現手順](docs/reproduction.md)に記載しています。

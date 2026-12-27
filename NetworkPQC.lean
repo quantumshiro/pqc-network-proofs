@@ -29,7 +29,7 @@ import NetworkPQC.Examples.Algorithms
 import NetworkPQC.DNSSEC.Algorithms.Main
 import NetworkPQC.QUIC.Algorithms.Main
 import NetworkPQC.TLS.Algorithms.Main
-import NetworkPQC.IKEv2.Algorithms.Main
+import NetworkPQC.IKEv2.Algorithms.Comparison
 import NetworkPQC.SSH.Algorithms.Main
 
 /-!
@@ -62,5 +62,6 @@ distinguish observed PQ use, enforced admission and signing placement.
 'NetworkPQC.PQC.Common.planned_groups_iff' covers coordinated provisioning across families.
 'NetworkPQC.BGP.Algorithms.receive_safe' covers raw ML-DSA and SLH-DSA advertisements.
 'NetworkPQC.BGP.SLH.Sender.transmit_iff' connects concrete signing to delivery.
+'NetworkPQC.IKEv2.Algorithms.Comparison.budgets_iff' connects the KEM table to total and per-message limits.
 'NetworkPQC.Examples.Algorithms.family_threshold' compares count-only and coordinated policies.
 -/

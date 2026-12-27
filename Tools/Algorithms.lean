@@ -5,6 +5,8 @@ import NetworkPQC.BGP.Profiles
 import NetworkPQC.DNSSEC.Algorithms.Main
 import NetworkPQC.TLS.Algorithms.Main
 import NetworkPQC.QUIC.Algorithms.Main
+import NetworkPQC.IKEv2.Algorithms.Comparison
+import NetworkPQC.SSH.Algorithms.Main
 
 /-! Emit the reference data for the offline comparison. These examples
 have separate transport and authentication assumptions per protocol. -/
@@ -96,8 +98,89 @@ def csv : String := Id.run do
         rows := rows.push (String.intercalate "," fields)
   return String.intercalate "\n" rows.toList
 
+/- One additional KEM after Curve25519. The sole difference between the
+four AUTH settings is the raw signature in each of two 256-byte bodies. -/
+structure IKE where
+  name : String
+  hypothetical : Bool
+  auth : String
+  authBytes : Nat
+  request : Nat
+  response : Nat
+  reqCount : Nat
+  respCount : Nat
+  authCount : Nat
+  peak : Nat
+  total : Nat
+  deriving ToJson
+
+open NetworkPQC.IKEv2.Algorithms in
+def ikeRow (s : Option Sig) (k : KEM) : IKE :=
+  let name := match k with
+    | .ml512 => "ML-KEM-512" | .ml768 => "ML-KEM-768" | .ml1024 => "ML-KEM-1024"
+    | .hqc1 => "HQC-1" | .hqc3 => "HQC-3" | .hqc5 => "HQC-5"
+  let request := k.ke .request
+  let response := k.ke .response
+  ⟨name,!k.ml,(s.map Sig.name).getD "base",Comparison.body s,sk + request,sk + response,
+    Comparison.pieces request,Comparison.pieces response,Comparison.pieces (Comparison.body s),
+    Comparison.peak s k,Comparison.total s k⟩
+
+def ikeRows :=
+  IKEv2.Algorithms.Comparison.auths.flatMap fun s =>
+    IKEv2.Algorithms.KEM.all.map (ikeRow s)
+
+def ikeCsv : String :=
+  let header := "kem,hypothetical,auth,auth_inner_B,unfragmented_req_B,unfragmented_resp_B,req_count,resp_count,auth_count_per_direction,max_count,datagrams"
+  String.intercalate "\n" (header :: ikeRows.map fun r =>
+    String.intercalate "," [r.name,toString r.hypothetical,r.auth,toString r.authBytes,
+      toString r.request,toString r.response,toString r.reqCount,toString r.respCount,
+      toString r.authCount,toString r.peak,toString r.total])
+
+/-- Keep the client preference order from the SSH example. The legacy
+sntrup761 name is a separate negotiation identifier in the same group. -/
+structure SSHRow where
+  name : String
+  family : String
+  hybrid : Bool
+  client : Nat
+  server : Nat
+  init : Nat
+  reply : Nat
+  deriving ToJson
+
+open NetworkPQC.SSH.Algorithms in
+def sshRows : List SSHRow :=
+  Examples.full.methods.map fun m =>
+    let family := match m.group with
+      | .mlkem => "ML-KEM" | .sntrup => "sntrup761" | .classical => "classical"
+    let size := m.payload .mldsa44Ed25519
+    ⟨m.name,family,m.hybrid,m.fields.init,m.fields.reply,size.init,size.reply⟩
+
+def sshCsv : String :=
+  let header := "method,group,hybrid,client_field_B,server_field_B,init_payload_B,reply_payload_B"
+  String.intercalate "\n" (header :: sshRows.map fun r =>
+    String.intercalate "," [r.name,r.family,toString r.hybrid,toString r.client,
+      toString r.server,toString r.init,toString r.reply])
+
+def exchanges := (Json.mkObj [("ike",toJson ikeRows),("ssh",toJson sshRows)]).compress
+
+def checkExchanges (page : String) : IO Unit := do
+  unless page.contains ("id=\"exchanges\">" ++ exchanges ++ "</script>") do
+    throw (IO.userError "Refresh the KEM tables using --kex-json")
+  for (file,expected) in [("ikev2",ikeCsv),("ssh",sshCsv)] do
+    let path := "examples/" ++ file ++ "-results.csv"
+    unless (← IO.FS.readFile path) == expected ++ "\n" do
+      throw (IO.userError s!"Refresh {path} using --{file}-csv")
+  unless ikeRows.length == 24 && sshRows.length == 6 &&
+      ikeRows.all (fun r => r.total == 2 + r.reqCount + r.respCount + 2 * r.authCount &&
+        r.peak == max r.authCount (max r.reqCount r.respCount)) &&
+      sshRows.all (fun r => r.init == 5 + r.client && r.reply == 3895 + r.server) do
+    throw (IO.userError "Inconsistent KEM comparison")
+  IO.println "Checked 6 IKEv2 KEMs with 4 AUTH settings and 6 SSH methods."
+
 def selfTest : IO Unit := do
   let page ← IO.FS.readFile "docs/algorithms-lab.html"
+  checkExchanges page
   unless page.contains ("id=\"protocols\">" ++ data ++ "</script>") do
     throw (IO.userError "Refresh the comparison table using --json")
   let published ← IO.FS.readFile "examples/algorithm-results.csv"
@@ -120,8 +203,11 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["--test"] => selfTest
   | ["--json"] => IO.println data
+  | ["--kex-json"] => IO.println exchanges
+  | ["--ikev2-csv"] => IO.println ikeCsv
+  | ["--ssh-csv"] => IO.println sshCsv
   | [] | ["--csv"] => IO.println csv
   | _ =>
-    IO.eprintln "lake env lean --run Tools/Algorithms.lean [--csv | --json | --test]"
+    IO.eprintln "lake env lean --run Tools/Algorithms.lean [--csv | --json | --kex-json | --ikev2-csv | --ssh-csv | --test]"
     return 1
   return 0

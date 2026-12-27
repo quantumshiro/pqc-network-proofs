@@ -229,6 +229,8 @@ run_elab do
 #print axioms NetworkPQC.TLS.Algorithms.Scenario.flight
 #print axioms NetworkPQC.QUIC.Algorithms.Framing.all_choices_iff
 #print axioms NetworkPQC.IKEv2.Algorithms.Examples.completion
+#print axioms NetworkPQC.IKEv2.Algorithms.Comparison.budgets_iff
+#print axioms NetworkPQC.IKEv2.Algorithms.Comparison.within_iff
 #print axioms NetworkPQC.SSH.Algorithms.Examples.exact_reserve
 #print axioms NetworkPQC.IKEv2.Algorithms.plansWithin_enable
 #print axioms NetworkPQC.IKEv2.Algorithms.strictUDP_safe

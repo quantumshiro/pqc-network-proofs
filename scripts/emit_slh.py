@@ -60,19 +60,29 @@ def check(folder, name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--native", action="store_true",
+                        help="build and run the compiled Lean sender instead of lean --run")
+    parser.add_argument("--all", action="store_true",
+                        help="test all 12 FIPS 205 profiles (recommended with --native)")
     parser.add_argument("profiles", type=profile, nargs="*", metavar="PROFILE",
                         help="FIPS 205 names, default: both 128f variants. Slow for s variants.")
     args = parser.parse_args()
+    if args.all and args.profiles:
+        parser.error("choose --all or individual profiles")
     print(openssl("version").decode().strip(), flush=True)
     env = os.environ.copy()
     env.setdefault("LEAN_NUM_THREADS", "2")
-    subprocess.run(["lake", "build", "NetworkPQC.BGP.SLHSender"], cwd=ROOT, env=env, check=True)
-    for name in args.profiles or DEFAULT:
+    target = "emitSLH" if args.native else "NetworkPQC.BGP.SLHSender"
+    subprocess.run(["lake", "build", target], cwd=ROOT, env=env, check=True)
+    sender = (["lake", "env", str(ROOT / ".lake" / "build" / "bin" / "emitSLH")]
+              if args.native else
+              ["lake", "env", "lean", "-DwarningAsError=true", "--run", "Tests/EmitSLH.lean"])
+    names = list(PROFILES) if args.all else args.profiles or DEFAULT
+    for name in names:
         print(f"{name}  generating one hop with public test inputs...", flush=True)
         start = time.monotonic()
         with tempfile.TemporaryDirectory(prefix="networkPQC-emit-slh-") as tmp:
-            subprocess.run(["lake", "env", "lean", "-DwarningAsError=true", "--run",
-                            "Tests/EmitSLH.lean", tmp, name], cwd=ROOT, env=env, check=True)
+            subprocess.run([*sender, tmp, name], cwd=ROOT, env=env, check=True)
             check(Path(tmp), name)
         print(f"{name}  {time.monotonic() - start:.1f} s", flush=True)
 

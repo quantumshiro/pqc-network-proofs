@@ -2,9 +2,10 @@
 
 **同じ経路でも、選んだ署名方式で「1拠点ずつ切替可能」「全拠点を同時に切替」「切替後も送信不可」に分かれます。** また、全拠点がPQCに対応済みでも、全員が使える方式が1つもない場合があります。
 
-- [比較画面のHTMLをダウンロード](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/docs/algorithms-lab.html)してブラウザーで開くと、BGPsec・DNSSEC・TLS 1.3・QUICの条件を変更できます。[リポジトリ内のファイル](algorithms-lab.html)だけで動作します。
+- [比較画面のHTMLをダウンロード](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/docs/algorithms-lab.html)してブラウザーで開くと、BGPsec・DNSSEC・TLS 1.3・QUIC・IKEv2・SSHの条件を変更できます。[リポジトリ内のファイル](algorithms-lab.html)だけで動作します。
 - [比較結果のCSV](../examples/algorithm-results.csv)は署名17方式 × 証明書チェーン2種類 × QUICの鍵共有条件7種類の238行です。BGPsecとDNSSECの欄は、同じ署名方式なら各行で同じ値になります。
-- IKEv2とSSHは、[追加鍵交換の断片化](ikev2-algorithms.md)と[複数方式の交渉・再鍵交換](ssh-algorithms.md)にそれぞれ独立の例があります。
+- [IKEv2のCSV](../examples/ikev2-results.csv)は追加鍵交換6方式と認証本文4種類の24通りです。[断片化の合意](ikev2-algorithms.md)と、メッセージごとの断片数、初期SA全体のデータグラム数を別々に設定できます。
+- [SSHのCSV](../examples/ssh-results.csv)はクライアントの優先順に並べた6方式です。両端の対応方式、方向別の予算、停止する系列、複合ホスト署名の有無を変え、[交渉で選ばれる方式](ssh-algorithms.md)を確認できます。
 
 ここでいう「方式」は、ハッシュ関数やパラメータを含む1つの識別名です。署名と鍵共有には別の方式を使います。比較対象は配置、通信量、方式の一致、検証成功時の保証です。暗号強度の優劣や量子計算に対する困難性は評価していません。
 
@@ -114,7 +115,7 @@ $$
 - 長さの出典は [FIPS 204 表2](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf#page=26)、[FIPS 205 表2](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf#page=53)、[draft-ietf-cose-falcon-07 表1](https://datatracker.ietf.org/doc/html/draft-ietf-cose-falcon-07#table-1) です。SLH-DSAの各行にはSHA2とSHAKEの2方式があります。入力名は例えば `SLH-DSA-SHA2-128s` と `SLH-DSA-SHAKE-128s` です。
 - [方式一覧](../NetworkPQC/PQC/Signature.lean)は、SLH-DSAの署名長を各パラメータから計算します。[VCVioとの照合](../NetworkPQC/PQC/Reference.lean)で全17方式の鍵長と署名長を確認しました。FN-DSAでは草案のパディング済み固定長をFalconのパラメータと照合しただけです。FN-DSAを使った署名・検証やFalconとの互換性の証明はありません。
 - [バイト列から安全性を導く定理](../NetworkPQC/BGP/Algorithms/Verifier.lean)は、設定した1方式のML-DSAまたはSLH-DSAで検証します。FN-DSAの検証要求は拒否します。ML-DSAとSLH-DSAに対し、拠点の設定で選択した方式を署名のコンテキストに含めます。実験用のコード `0xFB` を共有しているため、広告からの方式の自動判別はできません。PQC同士の併記はサイズ・方針の評価です。新たなBGPsec識別子や2種類のPQCブロックを処理する実装を規定しません。
-- 署名の送信側では[ML-DSA](../NetworkPQC/BGP/Sender.lean)と[SLH-DSA](slh-sender.md)の前提が違います。後者は固定したVCVioの署名関数が検証可能な値を返すことを示します。[相互運用テスト](interop-slh.md)では全12方式のSLH-DSAについて、通常上限の超過と拡張上限の境界を実際の署名で確認します。
+- 署名の送信側では[ML-DSA](../NetworkPQC/BGP/Sender.lean)と[SLH-DSA](slh-sender.md)の前提が違います。後者は固定したVCVioの署名関数が検証可能な値を返すことを示します。[相互運用テスト](interop-slh.md)では全12方式のSLH-DSAについて、通常上限の超過と拡張上限の境界を実際の署名で確認します。逆方向にも、Leanの署名をOpenSSLで検証します。
 
 ## 4. 別のプロトコルで注目する量
 
@@ -138,9 +139,14 @@ lake env lean --run Tools/Waves.lean --compare examples/algorithms.json
 lake env lean --run Tools/Waves.lean --compare-json examples/algorithms.json > comparison.json
 lake env lean --run Tools/Algorithms.lean --csv > comparison.csv
 lake env lean --run Tools/Algorithms.lean --json > profiles.json
+lake env lean --run Tools/Algorithms.lean --ikev2-csv > ikev2.csv
+lake env lean --run Tools/Algorithms.lean --ssh-csv > ssh.csv
+lake env lean --run Tools/Algorithms.lean --kex-json > exchanges.json
 ```
 
-入力の各 `feeds` に切替後の `suite` と、必要なら切替前の `fromSuite` を指定します。省略時は従来署名72 Bです。`--compare` は全接続の切替先だけを同じ候補に変更し、17回それぞれ計画を検査します。元の指定どおり個別の方式を使う場合は `--json` を使います。接続がない汎用条件だけの例は比較対象外で、`trials` は空になります。
+`Tools/Algorithms.lean` は固定条件での方式別の値を出力します。`--kex-json` はIKEv2とSSHの2表をまとめたものです。画面の「結果をCSV保存」では入力した条件と、その条件での判定も各行に記録します。
+
+BGPsec用の `Tools/Waves.lean` では、入力の各 `feeds` に切替後の `suite` と、必要なら切替前の `fromSuite` を指定します。省略時は従来署名72 Bです。`--compare` は全接続の切替先だけを同じ候補に変更し、17回それぞれ計画を検査します。元の指定どおり個別の方式を使う場合は `--json` を使います。接続がない汎用条件だけの例は比較対象外で、`trials` は空になります。
 
 `atomic` は一括反映、`interleaved` は任意の一部が先に見えてもよい場合です。各モードで `eligible` は保留条件と同時・累計上限を満たした15方式中の候補です。`basic`、`oneName`、`oneFamily` は全 `nodes` で共通に使うための配置によらない最低対応数です。`coordinatedFamily` は、事前に方式をそろえて1系統停止に耐えるための最低対応数です。`null` は全方式を導入しても不可能という意味です。CLIは移行前の方式と、上流の鍵や信頼情報が準備済みであると仮定します。
 

@@ -33,10 +33,21 @@ python3 scripts/check.py
 3. `NetworkPQC/` 以下のすべてのLeanファイルが監査対象になったかを照合します。新しいモジュールを作成しただけでインポートしていない場合も失敗します。
 4. [配置計算](../Tools/Plan.lean)と[導入率集計](../Tools/Adoption.lean)の正常入力・エラー入力をテストします。導入率の検査には5 IDの266通りの台数の組と、[比較ページ](adoption-lab.html)内の288通りの判定の照合を含みます。[6プロトコルの合成例](../examples/Protocols.lean)も計算し、期待値を照合します。
 5. [切替計算](../Tools/Waves.lean)では不正な入力と改変した証明書の拒否、[切替比較ページ](waves-lab.html)に埋め込んだ80通りの表と8通りのサイズ条件を確認します。[独立した列挙検査](../scripts/verify_waves.py)では25,643件について、最小台数、必要な集合、上限と保留、反映途中の条件、BGPsecのメッセージ長を照合します。
-6. [方式比較](algorithms.md)の5入力 × 17方式を独立に検査し、10通りの導入条件を集合の列挙と照合します。[方式比較画面](algorithms-lab.html)のパラメータと各プロトコルのデータ、[238行のCSV](../examples/algorithm-results.csv)をLeanの出力と照合します。ブラウザー上での入力処理と表示は証明の対象外です。
+6. [方式比較](algorithms.md)の5入力 × 17方式を独立に検査し、10通りの導入条件を集合の列挙と照合します。[方式比較画面](algorithms-lab.html)のパラメータと各プロトコルのデータ、[署名方式の238行](../examples/algorithm-results.csv)、[IKEv2の24行](../examples/ikev2-results.csv)、[SSHの6行](../examples/ssh-results.csv)をLeanの出力と照合します。ブラウザー上での入力処理と表示は証明の対象外です。
 7. `lake env leanchecker --verbose NetworkPQC` でプロジェクトのカーネル検査を再実行します。ビルド済みの依存ライブラリ全体の独立再証明や、Leanカーネル自体の検証までは行いません。
 
 変更中は `python3 scripts/check.py --skip-replay` で最後の再検査だけ省けます。最終確認には通常のコマンドを使います。ビルドと監査が成功しても、外部ライブラリの前提が実ネットワークで満たされることや、[数理モデル](model.md)がすべての標準動作を含むことは別途確認が必要です。
+
+### 比較画面も検査する場合
+
+[任意のブラウザーテスト](../scripts/check_lab.cjs)は、オフラインで6画面を開き、5種類の表示幅、数値の境界、CSVの保存を確認します。BGPsecでは画面から10通りの設定を実際に保存し、`Tools/Waves.lean --compare-json` に渡して170行の判定と40個の集計値を照合します。例えば、1バイトの差でSSHの候補が変わる場合や、IKEv2で追加鍵交換が収まっても認証が収まらない場合も試せます。
+
+通常のLean検査にはNode.jsやChromeは不要です。次はNode.js、npm、Google ChromeがあるmacOSでの実行例です。Chromiumの場所を明示する場合は `CHROME_BIN` に実行ファイルのパスを指定します。
+
+```sh
+npm install --prefix .lake/browser-test --no-save --no-package-lock --ignore-scripts playwright-core@1.66.1
+NODE_PATH="$PWD/.lake/browser-test/node_modules" node scripts/check_lab.cjs
+```
 
 ## 3. OpenSSLとの相互運用
 
@@ -76,6 +87,12 @@ Lean側の鍵生成には公開された固定のテスト用シードを使い�
 | ML-DSA-87 | 9,362バイト | 成功 | 成功 |
 
 [SLH-DSAの検査](interop-slh.md)では全12方式で、OpenSSLの50署名、受信上限以内の38広告と上限を超えた12件を検査します。最長の各広告をVCVioで検証し、同じ長さの別方式・改変署名などが拒否されることも確認します。送信側の正当性と経路上の条件は[SLH-DSA送信者の定理](slh-sender.md)を参照してください。
+
+SLH-DSAの逆方向は次の追加テストで実行します。初回に `lake build emitSLH` でLeanの送信処理をコンパイルします。通常の `lake build` にはこの実行ファイルを含めていません。全12方式でLeanが1区間のUPDATEを生成し、Pythonでの再構成と全バイトを比較します。OpenSSLが正常な12署名を受け入れ、個別に変更した計48件を拒否することも検査します。
+
+```sh
+python3 scripts/emit_slh.py --native --all
+```
 
 これは暗号実装と実験用の符号化を照合する実行テストです。運用中のBGPsecルーターとの相互運用、証明書の相互運用、標準プロファイルへの準拠を示すものではありません。
 
