@@ -192,7 +192,9 @@ class Edition:
         values = []
 
         def store_math(match):
-            values.append(math(match[1]))
+            # In e.g. \overline{S}_i=\sum_{j...}, GitHub otherwise pairs
+            # the underscores as emphasis. TeX ignores a space after \sum.
+            values.append(math(match[1]).replace(r"\sum_", r"\sum _"))
             return f"@MATH{len(values)-1}@"
 
         t = re.sub(r"\$([^$]+)\$", store_math, raw.strip())

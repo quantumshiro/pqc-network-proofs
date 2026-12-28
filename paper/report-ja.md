@@ -1217,7 +1217,7 @@ ML-DSAの3方式では2区間の広告を両方向で照合しました。OpenSS
 
 [定理4](#thm-shares)の確認済み署名者 $S$、追加候補 $R=U\setminus S$、候補経路、停止上限 $t$ を固定し、 $r=\lvert R\rvert$ とします。 $X\subseteq R$ に対し、 $S\cup X$ の任意の $t$ 個以下のASが署名を停止しても各需要に候補が残れば $\phi(X)=1$、それ以外は0です。構成要素は $R$ の各ASで、 $S$ の停止も $\phi$ の中で判定します。
 
-$\phi$ は単調です。 $\phi(\varnothing)=0$ かつ $\phi(R)=1$ なら、MarichalとMathonet[[46](#ref-46), arXiv版の式(5)]の semicoherent system です。システムシグネチャの末尾和 $\overline{S}_i=\sum_{j=i+1}^r s_j$ の添字 $i$ は利用できない要素数なので、追加数 $m$（ $0\le m\le r$）とは逆順です。
+$\phi$ は単調です。 $\phi(\varnothing)=0$ かつ $\phi(R)=1$ なら、MarichalとMathonet[[46](#ref-46), arXiv版の式(5)]の semicoherent system です。システムシグネチャの末尾和 $\overline{S}_i=\sum _{j=i+1}^r s_j$ の添字 $i$ は利用できない要素数なので、追加数 $m$（ $0\le m\le r$）とは逆順です。
 
 <a name="eq-tail"></a>
 

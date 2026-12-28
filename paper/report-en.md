@@ -920,7 +920,7 @@ If an AS stops signing, paths that require its signature become unavailable. If 
 
 Fix the confirmed signers $S$, the pool $R=U\setminus S$ of $r$ possible additions, the candidates and the outage budget $t$ of [Theorem 4](#thm-shares). For $X\subseteq R$, set $\phi(X)=1$ if every demand retains a candidate after any loss of at most $t$ signers from $S\cup X$, and zero otherwise. Each component represents one possible addition. The outages, which may also affect $S$, are already part of the test.
 
-Adding a signer preserves success. When $\phi(\varnothing)=0$ and $\phi(R)=1$, this makes $\phi$ a semicoherent structure function. Marichal and Mathonet [[24](#ref-24), arXiv Eq. (5)] index its tail signature $\overline{S}_i=\sum_{j=i+1}^r s_j$ by the number $i$ of unavailable components. We count additions, so the indices run in opposite directions. For $0\le m\le r$,
+Adding a signer preserves success. When $\phi(\varnothing)=0$ and $\phi(R)=1$, this makes $\phi$ a semicoherent structure function. Marichal and Mathonet [[24](#ref-24), arXiv Eq. (5)] index its tail signature $\overline{S}_i=\sum _{j=i+1}^r s_j$ by the number $i$ of unavailable components. We count additions, so the indices run in opposite directions. For $0\le m\le r$,
 
 <a name="eq-tail"></a>
 

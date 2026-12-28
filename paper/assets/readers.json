@@ -1,8 +1,8 @@
 {
-  "report-en.md": "fd49e7624bd9ab1fe4052045c66ac36f4cab3cdb27e3d985926cebf632e7041e",
-  "report-ja.md": "808c53d1281093e97ebdfa0f8dc8c96209fb0c6ea09f0603cdb85bfa8a6f40bf",
-  "read-en.html": "d5991907ceaacb72d6bfd5ad58589c8000a0b557199dc389b9879f2e24a84448",
-  "read-ja.html": "7c2efdb07077fb8a5cf822425e8b4da13ea3b7af3f4584fb745a85f70ffe81f1",
+  "report-en.md": "df28ff9e1fb36c45e0535f35b388b928bc14f6d62398219c3f2dde2131d06303",
+  "report-ja.md": "db51b697f25ba48705cfb6e7a85fcdc8fe04639d94fd53af2354478434d42480",
+  "read-en.html": "8e8729a96814cc59829547222fe57ecb4ae92a36fb00e4e9de4d030eacea17e8",
+  "read-ja.html": "bcf509d95eb51614c6ceef98f92fbd7a40448eb68a14bfaef07b15358cd7e2b2",
   "scripts/readers.cjs": "31d24272772fa166431288323ae65f04cf4847cc0af4c0b26a5b34f31b3f973f",
   "scripts/reader.css": "16ac8b1f16235d27f772d76356293292d6bcbadfd9925988668dad3941933ad2",
   "package-lock.json": "2e9b4da0e7758951dfbb07b86e4634f2ba8d51b5a7a659cf4e4d8cadec705f25"
