@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>2つの条件の重なりと成功率 · PQC Network Proofs</title>
+<style>
+:root {
+  color-scheme:light;
+  --navy:#173449;--ink:#173449;--muted:#46606e;--paper:#fff;--bg:#f3f7f8;
+  --teal:#00685c;--soft:#e6f4ef;--sea:#285881;--pale:#edf4fa;
+  --alert:#933e17;--amber:#fff0e6;--line:#cfdbdf;--control:#6e8996;
+  --focus:#0864aa;--on-teal:#fff;--bar:#80bfb2;
+}
+@media(prefers-color-scheme:dark){
+  :root {
+    color-scheme:dark;
+    --navy:#102638;--ink:#e8f2f7;--muted:#b2c7d3;--paper:#142a39;--bg:#0c1d29;
+    --teal:#87e1cc;--soft:#173e3d;--sea:#a0cdfa;--pale:#233e57;
+    --alert:#ffc097;--amber:#4e3022;--line:#395769;--control:#819fac;
+    --focus:#ffcc75;--on-teal:#0b302e;--bar:#4b9487;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.55 system-ui,-apple-system,"Segoe UI","Hiragino Sans",Meiryo,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+header{background:var(--navy);color:#fff}
+header>div,main{max-width:1220px;margin:auto;padding:0 24px}
+header>div,.row,.brand,.legend,nav,.topline,.presets,.caption{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header>div,.row,.topline,.caption{justify-content:space-between}
+header>div{min-height:60px;font-size:1rem;font-weight:720}
+.brand{flex-wrap:nowrap}
+main{padding-bottom:28px}
+p,h1,h2,h3,figure,dl,dd{margin:0}
+a{color:var(--teal);font-weight:620;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+button,input,select{font:inherit;color:inherit;min-width:0;cursor:pointer}
+button,select{font-weight:635;border:1px solid var(--control);background:var(--paper);border-radius:7px;min-height:40px;padding:7px 13px;line-height:1.35;font-size:.87rem}
+button:hover,select:hover{background:var(--soft);color:var(--teal);border-color:var(--teal)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+header :focus-visible{outline-color:#ffce66}
+.skip{position:absolute;left:12px;top:-6rem;background:var(--paper);padding:10px;z-index:2}
+.skip:focus{top:8px}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+.lang{display:flex}
+.lang button{color:white;background:transparent;border-color:#c2d6e1;min-height:35px;font-size:.82rem;border-radius:7px 0 0 7px;padding:.38rem .72rem}
+.lang button+button{border-radius:0 7px 7px 0}
+.lang button[aria-pressed=true],.lang button:hover{color:var(--navy);background:white;border-color:white}
+.title{margin:16px 0}
+.topline,footer,.hint,.caption,.legend{color:var(--muted);font-size:.84rem}
+.topline{font-weight:560;margin-bottom:10px}
+nav{gap:4px 19px}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+h1{font-size:clamp(1.6rem,2.6vw,2rem);line-height:1.32;letter-spacing:-.03em;text-wrap:balance}
+h2{font-size:1.12rem;letter-spacing:-.015em;line-height:1.4}
+h3{font-size:.96rem;line-height:1.5}
+.title p{color:var(--muted);margin-top:5px;font-size:.95rem}
+.panel{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:17px 20px}
+#controls{border-top:4px solid var(--teal);padding-top:14px}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1.54fr;gap:20px}
+.sliders>div{min-width:0}
+.sliders>div+div{border-left:1px solid var(--line);padding-left:20px}
+.sliders label{font-weight:680;font-size:.92rem}
+.sliders label b{font-weight:670}
+.sliders label span{font-size:.81rem;color:var(--muted);font-weight:600;display:block}
+.sliders strong{white-space:nowrap;color:var(--teal);font-weight:710;font-size:clamp(1.5rem,2.25vw,1.95rem);line-height:1.22;letter-spacing:-.035em}
+input[type=range]{display:block;margin:0;width:100%;min-height:37px;accent-color:var(--teal)}
+input[type=range]:focus-visible{outline-offset:-1px;border-radius:6px}
+input:disabled{cursor:default}
+.caption{font-weight:560;gap:4px 8px}
+.caption .unit{font-size:.79rem}
+.presets{flex-wrap:nowrap;gap:6px}
+.presets button{flex:1;min-height:41px;padding:4px;line-height:1.35;font-size:.78rem}
+.presets button#independent{flex:1.35}
+.presets button span{white-space:nowrap}
+.presets button b{margin-left:6px;white-space:nowrap}
+.presets button[aria-pressed=true]{color:var(--on-teal);border-color:var(--teal);background:var(--teal)}
+#explain{margin-top:7px;font-size:.83rem;color:var(--muted)}
+#reset{display:inline-flex;align-items:center;gap:5px;color:var(--teal);font-size:.82rem;min-height:34px;padding:5px 10px}
+#reset svg{flex-shrink:0}
+.dashboard{display:grid;grid-template-columns:minmax(0,1.44fr) minmax(0,1fr);gap:14px;margin-top:14px}
+#results,#detail{scroll-margin-top:12px}
+#results>.row,#detail>.row{min-height:40px;gap:5px 10px}
+#event{appearance:none;padding:6px 29px 6px 10px;max-width:100%;font-size:.86rem;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-position:right 15px top 52%,right 10px top 52%;background-size:5px 5px;background-repeat:no-repeat}
+@media(forced-colors:active){#event{appearance:auto;background-image:none}}
+.jump{display:none}
+#results .hint{margin-top:4px}
+.legend{font-size:.79rem;gap:6px 17px;margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.bar,.dot,.diamond{display:inline-block;flex-shrink:0}
+.bar{background:var(--bar);border-radius:3px;width:26px;height:7px}
+.dot{background:var(--teal);height:9px;width:9px;border-radius:50%}
+.diamond{background:var(--paper);border:2px solid var(--sea);width:11px;height:11px;transform:rotate(45deg)}
+table{border-collapse:separate;width:100%;font-size:.9rem}
+#scores{border-spacing:0;margin:10px 0 4px}
+#scores :is(td,th){text-align:right;padding:8px 7px;border-bottom:1px solid var(--line);vertical-align:middle}
+#scores th:first-child{text-align:left;width:33%}
+#scores thead th{font-size:.79rem;color:var(--muted);font-weight:640;vertical-align:bottom;padding-top:4px;padding-bottom:7px}
+#scores thead th:nth-child(2){width:30%;text-align:center}
+#scores tbody tr{cursor:pointer}
+#scores tbody tr:last-child>*{border-bottom:0}
+#scores tbody tr[data-current=true]>*{background:var(--soft)}
+#scores tbody tr[data-current=true] th{box-shadow:inset 3px 0 0 var(--teal)}
+#scores tbody th{padding:3px 4px 3px 9px}
+#scores button{display:block;width:100%;text-align:left;padding:5px;background:none;border:0;color:var(--teal);min-height:44px}
+#scores button span{font-size:.92rem}
+#scores button small{color:var(--muted);font-weight:530;font-size:.79rem;display:block;margin-top:1px}
+#scores tr:hover button span{text-decoration:underline;text-underline-offset:3px}
+#scores button[aria-pressed=true] span::after{content:" ›";font-weight:800}
+#scores td.independent{color:var(--sea);font-weight:620}
+#scores td.current{font-size:1.04rem;font-weight:720;color:var(--teal)}
+#scores td.span{text-align:center;font-size:.84rem;font-weight:595;white-space:nowrap}
+.strip{display:block;position:relative;height:15px;margin:4px 8px 0}
+.strip::before,.strip b,.strip i{display:block;position:absolute;top:50%;transform:translate(-50%,-50%)}
+.strip::before{content:"";background:var(--line);width:100%;left:50%;height:2px}
+.strip b{height:7px;border-radius:4px;background:var(--bar);left:var(--lo);width:var(--span);transform:translateY(-50%)}
+.strip .diamond{left:var(--ind);width:12px;height:12px;transform:translate(-50%,-50%) rotate(45deg)}
+.strip .dot{left:var(--now);width:8px;height:8px}
+#notice{border-top:1px solid var(--line);padding-top:11px}
+#detail .equation{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;background:var(--bg);border-radius:8px;padding:11px 14px;margin:12px 0 9px}
+.equation p{font-weight:650;font-size:.91rem}
+.equation code{font:600 .84rem/1.5 ui-monospace,Menlo,monospace;color:var(--muted)}
+#success{white-space:nowrap;flex-shrink:0;font-size:1.75rem;color:var(--teal);letter-spacing:-.035em}
+#matrix{border-spacing:6px;margin:0 -6px;width:calc(100% + 12px);table-layout:fixed}
+#matrix th{font-weight:630;line-height:1.35;font-size:.81rem;padding:3px;vertical-align:middle}
+#matrix th:first-child{text-align:left;width:28%;padding-left:0}
+#matrix th span,#matrix th small{display:block}
+#matrix th small{font-weight:600;font-size:.78rem;color:var(--muted);margin-bottom:3px}
+#matrix td{background:var(--soft);color:var(--teal);text-align:center;border-radius:8px;padding:9px 3px 10px}
+#matrix td[data-pass=false]{background:var(--amber);color:var(--alert)}
+#matrix td span,#matrix td strong{display:block}
+#matrix td span{font-weight:680;font-size:.8rem}
+#matrix td strong{font-size:1.27rem;line-height:1.43;letter-spacing:-.02em}
+#matrix td small{font-size:.74rem;line-height:1.4;color:var(--muted);white-space:nowrap}
+.sum{display:flex;gap:5px 10px;align-items:baseline;justify-content:space-between;font-size:.82rem;color:var(--muted);margin:8px 0 12px;flex-wrap:wrap}
+.sum strong{font-weight:650;color:var(--teal);font-size:.9rem}
+#reason{font-size:.88rem;line-height:1.55}
+#effect{border-top:1px solid var(--line);padding-top:11px;margin-top:12px}
+#method{margin-top:14px}
+.method{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;margin-top:12px}
+.method p,details p,dd{font-size:.87rem;color:var(--muted);margin-top:4px}
+.math{font-family:ui-monospace,Menlo,monospace;color:var(--ink)}
+details{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+summary{color:var(--teal);font-size:.91rem;font-weight:670;cursor:pointer}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:14px 25px;margin-top:12px}
+dt{font-weight:670;font-size:.92rem}
+dd b{font-weight:650;color:var(--ink)}
+footer{margin-top:17px;padding-top:13px;border-top:1px solid var(--line)}
+footer a{display:inline-block;margin-top:7px}
+@media(max-width:1120px) {
+  header>div,main{padding-inline:15px}
+  .dashboard{grid-template-columns:minmax(0,1.33fr) minmax(0,1fr);gap:12px}
+  .panel{padding-inline:15px}
+  .sliders{gap:14px}.sliders>div+div{padding-left:14px}
+  .presets button b{display:block;margin:0}
+  #scores :is(td,th){padding-inline:5px}
+}
+@media(max-width:935px) {
+  header>div,main{max-width:810px}
+  .dashboard{grid-template-columns:1fr}
+  #detail{grid-row:1}
+  .jump{display:inline-block}
+  #explain{gap:4px 16px}
+  .sliders{grid-template-columns:1fr 1fr;gap:12px 22px}
+  .sliders>div+div{padding-left:22px}
+  .sliders>div:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:10px 0 0}
+  .sliders label span{display:inline;margin-left:5px}
+  .presets button b{display:inline;margin-left:6px}
+  #detail .equation{margin-top:8px}
+  #matrix th:first-child{width:25%}
+}
+@media(max-width:620px) {
+  .title{margin:12px 0}
+  .topline{font-size:.81rem;gap:4px}
+  .title p{font-size:.89rem}
+  .panel{padding:14px}
+  .method,dl{grid-template-columns:1fr}
+  .sliders{gap:10px 0}
+  .sliders>div:first-child{padding-right:12px}
+  .sliders>div+div{padding-left:12px}
+  .sliders label{font-size:.86rem}
+  .sliders label span{display:block;margin:0}
+  .sliders strong{font-size:1.39rem}
+  .sliders .row{gap:4px}
+  .caption,.hint{font-size:.81rem}
+  #scores button span{font-size:.89rem}
+  #scores :is(td,th){padding-inline:4px}
+  #scores tbody th{padding-left:5px}
+  #scores td.span{font-size:.79rem}
+  #scores td.current{font-size:.94rem}
+  .legend{gap:5px 12px;font-size:.77rem}
+}
+@media(max-width:520px) {
+  header>div{min-height:53px;gap:5px;flex-wrap:nowrap}
+  .brand{font-size:.85rem}
+  .brand svg{display:none}
+  .lang button{padding:.32rem .49rem;font-size:.79rem}
+  header>div,main{padding-inline:11px}
+  h1{font-size:1.4rem}h2{font-size:1.01rem}
+  #controls,.panel{padding:12px}
+  .presets button b{display:block;margin:1px 0 0}
+  .sliders>div:not(:last-child) .row{display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:42px}
+  .sliders>div:first-child{padding-right:8px}.sliders>div+div{padding-left:8px}
+  #explain span{width:100%}
+  #scores,#scores tbody{display:block}
+  #scores thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+  #scores tbody tr{display:grid;grid-template-columns:minmax(0,1.32fr) 1fr 1fr;gap:6px;border-bottom:1px solid var(--line);padding:7px 8px}
+  #scores tbody tr:last-child{border-bottom:0}
+  #scores tbody tr[data-current=true]{background:var(--soft);box-shadow:inset 3px 0 0 var(--teal)}
+  #scores tbody tr[data-current=true] th{box-shadow:none}
+  #scores tbody :is(td,th){border-bottom:0;padding:0;min-width:0}
+  #scores tbody th:first-child{grid-column:1/-1;width:100%}
+  #scores button{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 10px;min-height:40px;padding:2px}
+  #scores button small{font-size:.81rem}
+  #scores td[data-label]::before{display:block;content:attr(data-label);font-size:.74rem;color:var(--muted);margin-bottom:3px;font-weight:540}
+  #scores td.span{font-size:.8rem}
+  #scores td.current,#scores td.independent{font-size:.94rem;text-align:center}
+  #scores td.span,#scores td.independent,#scores td.current{line-height:1.4}
+  #matrix th{font-size:.76rem}
+  #matrix th:first-child{width:26%}
+  #matrix td strong{font-size:1.12rem}
+  #matrix td small{font-size:.7rem}
+  #matrix td{padding:6px 1px}
+  .equation p{font-size:.85rem}
+  #detail .equation{padding:9px 10px}
+  #success{font-size:1.44rem}
+  #event{font-size:.86rem;min-height:41px}
+}
+@media(max-width:375px){
+  .caption .unit{display:none}
+  .sliders label{font-size:.8rem}.sliders label b{font-weight:670}
+.sliders label span{font-size:.77rem}
+  .sliders strong{font-size:1.21rem}
+  #event{font-size:.81rem}
+  #matrix{border-spacing:4px;margin:0 -4px;width:calc(100% + 8px)}
+  #matrix th{font-size:.73rem}
+  #matrix td small{font-size:.65rem}
+  #scores td.span{font-size:.75rem}
+  .legend{gap:4px 9px}
+}
+@media(print) {
+  .lang,nav,#reset,.skip,footer a,input,.caption{display:none}
+  body{background:#fff}
+  .panel{break-inside:avoid}
+  #matrix td{border:1px solid currentColor}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#controls" data-en="Skip to inputs">入力欄へ移動</a>
+<header><div>
+  <span class="brand"><svg width="32" height="28" viewBox="0 0 32 28" aria-hidden="true"><path d="M4 5v18l24-9zM4 14h24" stroke="#a1dcd4" stroke-width="1.5" fill="none"/><g fill="white"><circle cx="4" cy="5" r="3"/><circle cx="4" cy="14" r="3"/><circle cx="4" cy="23" r="3"/><circle cx="28" cy="14" r="3"/></g></svg>PQC Network Proofs</span>
+  <div class="lang"><button id="ja" lang="ja">日本語</button><button id="en" lang="en">English</button></div>
+</div></header>
+<main>
+  <noscript>このページの操作には JavaScript が必要です。 Enable JavaScript for this offline experiment.</noscript>
+  <div class="title">
+    <div class="topline">
+      <nav><a id="back" href="index.html?lang=ja#try" data-en="← All examples">← 例の一覧に戻る</a>
+        <a id="article" href="read-ja.html#sec-response" data-en="Read the paper section">論文の該当節に戻る</a></nav>
+      <span data-en="5 protocols · 6 checks · Synthetic examples">5プロトコル・6判定の合成例</span>
+    </div>
+    <h1 data-en="How overlap changes the chance of success">2つの条件の重なりと成功率</h1>
+    <p data-en="Hold the rates of X and Y fixed. Move the overlap slider to see which checks pass more or less often.">X と Y の発生率を固定して、両方が同時に起こる割合を変えてみましょう。判定ごとに成功率の変化を確認できます。</p>
+  </div>
+  <section id="controls" class="panel" tabindex="-1" aria-labelledby="inputTitle">
+    <h2 class="sr" id="inputTitle" data-en="Probabilities of the two conditions and their overlap">各条件と同時成立の確率</h2>
+    <div class="sliders">
+      <div>
+        <div class="row"><label for="r"><b data-en="X rate">Xの発生率</b><span>r = P(X)</span></label><strong id="rValue"></strong></div>
+        <input type="range" id="r" min="0" max="100" step="1" value="80">
+        <div class="caption"><span>0%</span><span class="unit" data-en="1 point per step">1ポイント刻み</span><span>100%</span></div>
+      </div>
+      <div>
+        <div class="row"><label for="s"><b data-en="Y rate">Yの発生率</b><span>s = P(Y)</span></label><strong id="sValue"></strong></div>
+        <input type="range" id="s" min="0" max="100" step="1" value="75">
+        <div class="caption"><span>0%</span><span class="unit" data-en="1 point per step">1ポイント刻み</span><span>100%</span></div>
+      </div>
+      <div>
+        <div class="row"><label for="u"><b data-en="Both conditions hold">両方が同時に起こる確率</b><span>u = P(X ∧ Y)</span></label><strong id="uValue"></strong></div>
+        <input type="range" id="u" min="5500" max="7500" step="1" value="6000" aria-describedby="explain">
+        <div class="presets" role="group" aria-labelledby="inputTitle">
+          <button id="lower"><span data-en="Minimum">下限</span><b></b></button>
+          <button id="independent"><span data-en="Independent">独立</span><b></b></button>
+          <button id="upper"><span data-en="Maximum">上限</span><b></b></button>
+        </div>
+      </div>
+    </div>
+    <div class="row" id="explain"><span id="mode"></span><a class="jump" href="#results" data-en="All checks ↓">6判定の一覧 ↓</a><a href="#method" data-en="How the bounds work ↓">範囲の求め方 ↓</a></div>
+  </section>
+
+  <div class="dashboard">
+    <section class="panel" id="results" aria-labelledby="resultTitle">
+      <div class="row"><h2 id="resultTitle" data-en="Success by check">6つの判定の成功率</h2>
+        <button id="reset"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v5h5M3 8a7.5 7.5 0 1 1 .8 6"/></svg><span data-en="Reset">初期設定</span></button></div>
+      <p class="hint" data-en="Select a row to inspect the four outcomes. Each row uses its own definitions of X, Y and success.">行を選ぶと、4通りの内訳を表示します。X、Yと成功の意味は行ごとに異なります。</p>
+      <div class="legend" aria-hidden="true">
+        <span><i class="bar"></i><span data-en="Range on a 0–100% scale">範囲（横軸 0〜100%）</span></span>
+        <span><i class="diamond"></i><span data-en="Independent">独立時</span></span>
+        <span><i class="dot"></i><span data-en="Current">現在値</span></span>
+      </div>
+      <table role="table" id="scores" aria-labelledby="resultTitle" aria-describedby="notice">
+        <thead role="rowgroup"><tr role="row">
+          <th role="columnheader" scope="col" data-en="Check">判定すること</th>
+          <th role="columnheader" scope="col" id="spanLabel" data-en="Possible range">成功率の範囲</th>
+          <th role="columnheader" scope="col" id="indLabel" data-en="Independent">独立時</th>
+          <th role="columnheader" scope="col" id="nowLabel" data-en="Current">現在値</th>
+        </tr></thead>
+        <tbody id="rows" role="rowgroup"></tbody>
+      </table>
+      <p class="hint" id="notice" data-en="These synthetic checks have different goals. Their values cannot rank protocols, estimate attack risk or describe production traffic.">各例で確認する内容が異なるため、成功率でプロトコルの優劣は決められません。数値は合成例の計算結果です。攻撃の危険度や実運用での観測値を示すものではありません。</p>
+    </section>
+
+    <section class="panel" id="detail" tabindex="-1" aria-labelledby="detailTitle">
+      <div class="row"><h2 id="detailTitle"><label for="event" data-en="Four outcomes">4通りの内訳</label></h2>
+        <select id="event"></select></div>
+      <div class="equation"><div><p id="goal"></p><code id="formula"></code></div><strong id="success"></strong></div>
+      <table id="matrix" aria-labelledby="goal" aria-describedby="reason">
+        <thead><tr><th><small data-en="Inputs">入力</small>X ↓ &nbsp; Y →</th>
+          <th scope="col"><small>Y = 1</small><span id="y1"></span></th>
+          <th scope="col"><small>Y = 0</small><span id="y0"></span></th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row"><small>X = 1</small><span id="x1"></span></th>
+            <td data-state="11"><span></span><strong></strong><small>u</small></td>
+            <td data-state="10"><span></span><strong></strong><small>r − u</small></td>
+          </tr>
+          <tr><th scope="row"><small>X = 0</small><span id="x0"></span></th>
+            <td data-state="01"><span></span><strong></strong><small>s − u</small></td>
+            <td data-state="00"><span></span><strong></strong><small>1 − r − s + u</small></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="sum"><span data-en="Sum of passing cells">成功したセルの合計</span><strong id="total"></strong></div>
+      <p id="reason"></p>
+      <p id="effect" class="hint"></p>
+    </section>
+  </div>
+  <section class="panel" id="method" aria-labelledby="methodTitle">
+    <h2 id="methodTitle" data-en="How to read the bounds">範囲の求め方</h2>
+    <div class="method">
+      <div>
+        <h3 data-en="The four cells add up to 100%">4つのセルの合計は100%</h3>
+        <p data-en="A 1 means the indicated condition holds and a 0 selects the other case. X and Y are the events X = 1 and Y = 1. Their overlap is u. The cells must all have nonnegative probabilities.">1は条件が成立する場合、0はもう一方の場合です。X = 1 と Y = 1 が重なる割合を u とします。4つのセルの確率がすべて0以上になる範囲で u を動かせます。</p>
+        <p><span class="math">max(0, r + s − 1) ≤ u ≤ min(r, s)</span></p>
+      </div>
+      <div>
+        <h3 data-en="Independence fixes one point in the range">独立を仮定すると値が1つに決まる</h3>
+        <p data-en="Under independence u = r × s. Without that assumption, add the passing cells for each possible u. This sum is linear in u plus a constant, so both extremes occur at the endpoints.">独立なら u = r × s です。独立を仮定しない場合、成功するセルの確率を足した式は u の一次式か定数になります。両端での値を比べれば、成功率の最小値と最大値が分かります。</p>
+        <p data-en="The controls use integer percentages for r and s and 0.01 percentage points for u. All displayed percentages are exact on this grid.">r と s は1ポイント、u は0.01ポイント刻みです。この刻みでの計算結果を丸めずに表示しています。</p>
+      </div>
+    </div>
+    <details id="inputs">
+      <summary data-en="Inputs and assumptions for each check">判定ごとの入力と前提を一覧で見る</summary>
+      <dl id="glossary"></dl>
+    </details>
+  </section>
+  <footer>
+    <span data-en="Lean definitions and proofs">Lean の定義と証明</span> · <code>ProtocolEvents.lean</code> · <code>ReserveEvents.lean</code> · <code>Response.lean</code> · <code>ProtocolLaws.lean</code><br>
+    <a href="#controls" data-en="Return to inputs ↑">入力欄に戻る ↑</a>
+  </footer>
+  <p class="sr" id="spoken" role="status" aria-atomic="true"></p>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const translations=[...document.querySelectorAll("[data-en]")].map(el=>[el,el.textContent]);
+const text=(ja,en)=>document.documentElement.lang==="en"?en:ja;
+const local=pair=>text(pair[0],pair[1]);
+const same=s=>[s,s];
+const sshInputs=[
+  same("INIT 1,221 B"),same("INIT 1,195 B"),same("REPLY 5,015 B"),same("REPLY 4,966 B")
+];
+// Index order is (X,Y) = 11, 10, 01, 00 throughout.
+// Success bits are the finite tables proved in ProtocolEvents.lean
+// and ReserveEvents.lean. Each check has its own input interpretation.
+const events=[
+  {
+    id:"dns",name:same("DNSSEC"),goal:["DNSKEY 応答が届く","Deliver the DNSKEY reply"],
+    pass:[0,1,1,1],formula:"1 − u",
+    inputs:[["鍵の併用中","Key overlap"],["移行後","After rollover"],same("TCP 8,192 B"),same("TCP 12,288 B")],
+    reason:["ML-DSA-44 と 65 の併用中は応答が 10,746 B になり、小さい方の TCP 上限を超えます。65 への移行後は 7,595 B で、どちらの上限にも収まります。",
+      "During ML-DSA-44 to ML-DSA-65 rollover, the 10,746 B reply exceeds the smaller TCP cap. After rollover the reply is 7,595 B and fits both caps."],
+    note:["X は ML-DSA-44 の鍵を残して ML-DSA-65 の鍵と署名を追加する期間です。Y は TCP の受信上限が小さい場合です。どちらの応答も UDP の上限 1,232 B を超え、TCP で全体を受信します。",
+      "X keeps the ML-DSA-44 keys while adding an ML-DSA-65 key and signature. Y selects the smaller TCP receive limit. Both replies exceed the 1,232 B UDP cap and require a full retry over TCP."]
+  },
+  {
+    id:"tls",name:same("TLS 1.3"),goal:["署名方式が一致する","Match the signature scheme"],
+    pass:[1,0,0,1],formula:"1 − r − s + 2u",
+    inputs:[["サーバー SHA2","Server SHA2"],["サーバー SHAKE","Server SHAKE"],["端末 SHA2","Client SHA2"],["端末 SHAKE","Client SHAKE"]],
+    reason:["サーバーとクライアントが同じ SLH-DSA 方式を選ぶ 2 通りだけ成功します。SHA2-128s と SHAKE-128s はどちらも認証に 16,078 B を使い、上限 16,384 B に収まります。",
+      "The server and client must agree on SLH-DSA-SHA2-128s or SLH-DSA-SHAKE-128s. Both authentication exchanges use 16,078 B of the 16,384 B budget."],
+    note:["X はサーバーの証明書発行と CertificateVerify に SHA2-128s を使い、Y はクライアントがその方式だけを許す場合です。0 はそれぞれ SHAKE-128s です。中間証明書を含めず、ハイブリッド鍵交換と全署名の PQ 検証を必須とします。",
+      "X selects SHA2-128s for certificate issuance and CertificateVerify. Y allows only SHA2-128s on the client. A zero selects SHAKE-128s for that side. Require hybrid key exchange and PQ verification throughout, with no intermediate certificate."]
+  },
+  {
+    id:"quic",name:same("QUIC"),goal:["初回応答が送信枠に収まる","Fit the first server flight"],
+    pass:[1,0,0,0],formula:"u",
+    inputs:[["2つの共有値","2 shares"],["1つの共有値","1 share"],same("ML-DSA-44"),same("ML-DSA-87")],
+    reason:["受信量の 3 倍まで送れます。共有値が 2 つなら上限は 11,700 B、1 つなら 7,650 B です。応答は ML-DSA-44 で 8,476 B、87 で 14,426 B です。",
+      "The server may send three times the received bytes. Two shares give 11,700 B of credit and one gives 7,650 B. The reply needs 8,476 B with ML-DSA-44 or 14,426 B with ML-DSA-87."],
+    note:["X は X25519MLKEM768 に SecP256r1MLKEM768 を追加し、Y は ML-DSA-44 を使う場合です。サーバーは常に X25519MLKEM768 を選びます。アドレス検証前に全 ClientHello を受信し、TLS の認証メッセージと QUIC のパディングを含めます。",
+      "X adds SecP256r1MLKEM768 to X25519MLKEM768. Y selects ML-DSA-44. The server always picks X25519MLKEM768. Credit all ClientHello datagrams before the response on one unvalidated path. Count full TLS authentication messages and QUIC padding."]
+  },
+  {
+    id:"ike",name:same("IKEv2"),goal:["全メッセージを送信できる","Fit all IKE messages"],
+    pass:[1,1,1,0],formula:"r + s − u",
+    inputs:[["双方が通知","Both notify"],["開始側のみ","Initiator only"],same("ML-KEM-512"),same("ML-KEM-768")],
+    reason:["ML-KEM-512 は断片化なしで合計 6 データグラムです。768 の要求は 1,249 B で上限 1,232 B を超えます。双方が断片化に対応すれば合計 7 個で送れます。",
+      "ML-KEM-512 needs six datagrams without fragmentation. The ML-KEM-768 request is 1,249 B against a 1,232 B limit. With bilateral fragmentation the exchange fits in seven datagrams."],
+    note:["X は双方が IKE 断片化対応を通知する場合で、開始側は常に通知します。Y は Curve25519 に続く追加鍵交換 1 回に ML-KEM-512 を選ぶ場合です。片方向の AUTH 本文を 256 B、保護された各メッセージの断片数を最大 16 と仮定します。",
+      "X means both peers advertise IKE fragmentation. The initiator always does. Y selects ML-KEM-512 for the single additional exchange after Curve25519. Assume a 256 B AUTH body per direction and at most 16 fragments per protected message."]
+  },
+  {
+    id:"sshAny",name:["SSH・通常","SSH · Initial"],goal:["共通方式を選べる","Choose a common method"],
+    pass:[1,1,1,1],formula:"1",
+    inputs:sshInputs,
+    reason:["どの組合せでも、sntrup761 と X25519 の方式は INIT 1,195 B、REPLY 4,966 B で収まります。両方の枠が大きいときは優先順位の高い ML-KEM 方式を選びます。",
+      "The sntrup761/X25519 method fits all four cases at 1,195 B for INIT and 4,966 B for REPLY. With both larger budgets, the higher-priority ML-KEM method is selected."],
+    note:["X は INIT、Y は REPLY に大きい方の上限を使います。両端の候補は固定し、SSH の方式名の一致と ML-DSA-44・Ed25519 の複合ホスト署名を要求します。上限はパケット化前のペイロードに適用します。",
+      "X raises the INIT limit and Y raises the REPLY limit. Fix both peers’ menus and require matching SSH names and the ML-DSA-44/Ed25519 composite host signature. Budgets cover payloads before packet framing."]
+  },
+  {
+    id:"sshReserve",name:["SSH・予備","SSH · Reserve"],goal:["任意の1系統の撤退に耐える","Survive any one withdrawal"],
+    pass:[1,0,0,0],formula:"u",
+    inputs:sshInputs,
+    reason:["sntrup 系が撤退しても ML-KEM-768 と X25519 の方式を選べるようにするには、INIT 1,221 B と REPLY 5,015 B が両方必要です。逆に ML-KEM 系が撤退しても sntrup 系が残ります。",
+      "After sntrup withdrawal, ML-KEM-768/X25519 requires both 1,221 B for INIT and 5,015 B for REPLY. If ML-KEM is withdrawn instead, sntrup remains available."],
+    note:["X と Y は SSH の通常判定と同じ入力です。鍵交換方式を KEM の系統ごとにまとめ、最大 1 系統の全方式を候補から外して再選択します。ホスト署名の撤退や再鍵交換の完了は対象外です。",
+      "Use the same X and Y as in the initial SSH check. Remove every name in at most one KEM family, then repeat selection. Host-signature withdrawal and completion of rekeying are outside this check."]
+  }
+];
+const presetIds=["lower","independent","upper"];
+let active=events[0],mode="independent";
+
+// All probabilities below are integers in units of 1/10,000.
+// Whole percentage margins make the independent product exact too.
+function settings(r,s) {
+  return {lower:Math.max(0,(r+s-100)*100),upper:Math.min(r,s)*100,independent:r*s};
+}
+function masses(r,s,u) {
+  return [u,100*r-u,100*s-u,10000-100*(r+s)+u];
+}
+function evaluate(r,s,u){
+  const {lower,upper,independent}=settings(r,s);
+  const cells=masses(r,s,u);
+  const rows=events.map(e=>{
+    const sum=weights=>weights.reduce((total,n,i)=>total+e.pass[i]*n,0);
+    const a=sum(masses(r,s,lower)),b=sum(masses(r,s,upper));
+    return {low:Math.min(a,b),high:Math.max(a,b),independent:sum(masses(r,s,independent)),current:sum(cells)};
+  });
+  return {cells,rows};
+}
+function pct(bp){
+  return String(bp/100)+"%";
+}
+function el(tag,value,cls) {
+  const n=document.createElement(tag);
+  if(value!=null)n.textContent=value;
+  if(cls)n.className=cls;
+  return n;
+}
+function paint(n,bp){
+  n.dataset.bp=String(bp);
+  n.textContent=pct(bp);
+}
+function choose(e){
+  active=e;
+  $("event").value=e.id;
+  update();
+}
+function buildRows(){
+  for(const e of events){
+    const tr=el("tr");
+    tr.dataset.event=e.id;
+    tr.setAttribute("role","row");
+    const th=el("th");
+    th.scope="row";
+    th.setAttribute("role","rowheader");
+    const button=el("button");
+    button.setAttribute("aria-controls","detail");
+    button.append(el("span"),el("small"));
+    th.append(button);
+    tr.append(th);
+    for(const cls of ["span","independent","current"]){
+      const cell=el("td",null,cls);
+      cell.setAttribute("role","cell");
+      tr.append(cell);
+    }
+    const strip=el("div",null,"strip");
+    strip.setAttribute("aria-hidden","true");
+    strip.append(el("b"),el("i",null,"diamond"),el("i",null,"dot"));
+    tr.cells[1].append(el("span"),strip);
+    tr.addEventListener("click",()=>{
+      choose(e);
+      if(matchMedia("(max-width:935px)").matches){
+        $("detail").focus({preventScroll:true});
+        $("detail").scrollIntoView({block:"start"});
+      }
+    });
+    $("rows").append(tr);
+    const option=el("option");
+    option.value=e.id;
+    $("event").append(option);
+  }
+}
+function renderRow(e,values,index) {
+  const tr=$("rows").rows[index];
+  tr.dataset.current=String(e===active);
+  tr.querySelector("button").setAttribute("aria-pressed",tr.dataset.current);
+  const range=tr.cells[1];
+  range.dataset.low=String(values.low);
+  range.dataset.high=String(values.high);
+  range.firstElementChild.textContent=values.low===values.high?pct(values.low):pct(values.low)+" – "+pct(values.high);
+  const strip=range.querySelector(".strip");
+  strip.style.setProperty("--lo",pct(values.low));
+  strip.style.setProperty("--span",pct(values.high-values.low));
+  strip.style.setProperty("--ind",pct(values.independent));
+  strip.style.setProperty("--now",pct(values.current));
+  paint(tr.cells[2],values.independent);
+  paint(tr.cells[3],values.current);
+}
+function explainEffect(b){
+  if(b.lower===b.upper)
+    return text("片方の条件が必ず起きるか、決して起きないため、重なり方は1通りです。",
+      "One condition always or never holds, so only one overlap is possible.");
+  const [a,c,d,f]=active.pass, slope=a-c-d+f;
+  if(!slope)
+    return text("重なりを変えても、4通りとも成功するため成功率は一定です。",
+      "Every cell passes, so changing the overlap leaves the result unchanged.");
+  const n=Math.abs(slope);
+  return text("XとYの発生率が一定なら、u が1ポイント増えるごとに成功率は"+n+"ポイント"+(slope>0?"上がります。":"下がります。"),
+    "With X and Y rates fixed, each percentage point added to u "+(slope>0?"raises":"lowers")+" the success probability by "+n+" point"+(n===1?".":"s."));
+}
+function update(){
+  const r=Number($("r").value),s=Number($("s").value);
+  const b=settings(r,s);
+  const slider=$("u");
+  const u=mode==="manual"?Math.min(b.upper,Math.max(b.lower,Number(slider.value))):b[mode];
+  slider.min=String(b.lower);
+  slider.max=String(b.upper);
+  slider.value=String(u);
+  slider.disabled=b.lower===b.upper;
+  const values={r:r*100,s:s*100,u};
+  for(const key of Object.keys(values)){
+    paint($(key+"Value"),values[key]);
+    $(key).setAttribute("aria-valuetext",pct(values[key]));
+  }
+  for(const id of presetIds){
+    $(id).setAttribute("aria-pressed",String(mode===id));
+    paint($(id).querySelector("b"),b[id]);
+  }
+  const messages={
+    lower:["u を下限に合わせています。","u follows the lower bound."],
+    independent:["独立を仮定して u = r × s としています。","Under independence, u = r × s."],
+    upper:["u を上限に合わせています。","u follows the upper bound."],
+    manual:["u は手動設定です。範囲を外れると近い端に移動します。","Manual overlap. If the range changes, u stays within the new bounds."]
+  };
+  $("mode").textContent=slider.disabled?text("この組合せでは u が1つに決まります。","These inputs fix a single value of u."):local(messages[mode]);
+  const result=evaluate(r,s,u);
+  events.forEach((e,i)=>renderRow(e,result.rows[i],i));
+  const current=result.rows[events.indexOf(active)].current;
+  $("goal").textContent=local(active.goal);
+  $("formula").textContent="P = "+active.formula;
+  paint($("success"),current);
+  ["x1","x0","y1","y0"].forEach((key,i)=>$(key).textContent=local(active.inputs[i]).replace(" B","\u00a0B"));
+  const terms=[];
+  document.querySelectorAll("#matrix td").forEach((cell,i)=>{
+    const ok=!!active.pass[i];
+    cell.dataset.pass=String(ok);
+    cell.querySelector("span").textContent=ok?text("✓ 成功","✓ Pass"):text("× 失敗","× Fail");
+    paint(cell.querySelector("strong"),result.cells[i]);
+    if(ok)terms.push(pct(result.cells[i]));
+  });
+  $("total").textContent=terms.length===1?terms[0]:terms.join(" + ")+" = "+pct(current);
+  $("reason").textContent=local(active.reason);
+  $("effect").textContent=explainEffect(b);
+  $("spoken").textContent=local(active.name)+" · "+local(active.goal)+" "+pct(current)+text("、同時確率 ",", overlap ")+pct(u);
+}
+function language(lang){
+  document.documentElement.lang=lang;
+  translations.forEach(([node,ja])=>node.textContent=text(ja,node.dataset.en));
+  document.title=document.querySelector("h1").textContent+" · PQC Network Proofs";
+  $("back").href="index.html?lang="+lang+"#try";
+  $("article").href="read-"+lang+".html#sec-response";
+  for(const code of ["ja","en"])$(code).setAttribute("aria-pressed",String(code===lang));
+  $("glossary").replaceChildren();
+  events.forEach((e,i)=>{
+    const row=$("rows").rows[i];
+    row.querySelector("button span").textContent=local(e.name);
+    row.querySelector("button small").textContent=local(e.goal);
+    ["spanLabel","indLabel","nowLabel"].forEach((id,k)=>row.cells[k+1].dataset.label=$(id).textContent);
+    $("event").options[i].textContent=local(e.name);
+    const entry=el("div");
+    entry.append(el("dt",local(e.name)+" · "+local(e.goal)));
+    const def=el("dd");
+    ["X","Y"].forEach((key,k)=>{
+      def.append(el("b",key+" = 1")," "+local(e.inputs[2*k])+"  /  ",el("b",key+" = 0")," "+local(e.inputs[2*k+1]),el("br"));
+    });
+    entry.append(def,el("dd",local(e.note)));
+    $("glossary").append(entry);
+  });
+  update();
+}
+buildRows();
+for(const lang of ["ja","en"])$(lang).addEventListener("click",()=>{
+  language(lang);
+  const url=new URL(location.href);
+  url.searchParams.set("lang",lang);
+  // File URLs can restrict changes to the query string.
+  try{history.replaceState({lang},"",url)}catch{history.replaceState({lang},"")}
+});
+for(const id of ["r","s"])$(id).addEventListener("input",update);
+$("u").addEventListener("input",()=>{mode="manual";update()});
+for(const id of presetIds)$(id).addEventListener("click",()=>{mode=id;update()});
+$("event").addEventListener("change",()=>choose(events[$("event").selectedIndex]));
+$("reset").addEventListener("click",()=>{
+  $("r").value="80";
+  $("s").value="75";
+  mode="independent";
+  choose(events[0]);
+});
+language((history.state?.lang??new URLSearchParams(location.search).get("lang"))==="en"?"en":"ja");
+</script>
+</body>
+</html>

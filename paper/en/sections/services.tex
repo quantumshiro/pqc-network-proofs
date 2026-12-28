@@ -1,0 +1,70 @@
+\clearpage
+\section{What changes when every service matters?}\label{sec:services}
+Increasing the number of eligible signers need not change the number that can affect a candidate. We now grow both the signer set and the demand list. A service succeeds when each of its demands has a candidate in one observation window. There are three different questions. Do all services succeed together? What fraction succeeds on average? How often does this fraction meet a target?
+
+\subsection{All demands at once}\label{sec:conjunction}
+Give the $d\ge1$ services separate AS identifiers by prefixing each local identifier with the service index. The route check on the combined demand list then equals the conjunction of the $d$ local checks. The service outcomes may still be dependent. For example, all services may use the same maintenance window.
+
+\begin{result}[Simultaneous coverage]\label{thm:services}
+Fix each complete local distribution, with pass probabilities $r_i$. Under independence the probability of simultaneous success is $\prod_i r_i$. Over all joint laws with these marginals its attainable rational values are exactly
+\begin{equation}\label{eq:services}
+ \max\left(0,1-\sum_{i=1}^d(1-r_i)\right)\le A\le\min_{1\le i\le d}r_i.
+\end{equation}
+\end{result}
+
+\begin{argument}
+The bounds follow by considering the union of failures and each individual success. To add a service, couple the conjunction so far to the new success event as in Theorem~\ref{thm:coupling}. At each end one may choose the corresponding endpoint for the earlier conjunction. For an intermediate value $a$, an earlier rate between $a$ and $a+1-r_d$ suffices. This interval intersects the earlier attainable interval by \eqref{eq:services}. The construction keeps every earlier outcome probability. Under independence distribute the product over the finite sums.
+\end{argument}
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/services}
+\caption{Each service has a 99.99\% chance of success. The dotted line is the upper endpoint under unrestricted dependence. The dashed line is the lower endpoint. The table extends to 999,999 signers and 222,222 demands.}\label{fig:services}
+\end{figure}
+
+For \figref{fig:services}, give each service the two demands of Section~\ref{sec:balance} requiring both marked ASes for the backup. All nine signers are active initially. The new outage law gives mass $1/50000$ to each singleton and each of $\{2,3\}$, $\{1,4\}$, $\{600,3\}$, $\{5,7\}$ and $\{6,8\}$. The remaining $49986/50000$ goes to no loss. Precisely the five pairs block service. Each of the $9d$ signers changes a passing outcome to a failing one in a supported pair of states.
+
+\clearpage
+\subsection{Average coverage and a target share}\label{sec:service-share}
+At $d=25$, the independent probability of all services working is 99.750300\% to six decimal places. At $d=26$ it drops to 99.740325\%. For this particular law, the 99.75\% target holds exactly through 25 services both under independence and when requiring a guarantee for every coupling. The two curves differ. They happen to cross the target between the same consecutive integers.
+
+At $d=111{,}111$, simultaneous success under independence is about 0.001494\%. Yet a service selected uniformly, independently of the outcomes, succeeds with probability 99.99\%. A decision about the user experience therefore requires a choice of unit and weights. These services carry equal weight, regardless of traffic.
+
+\begin{result}[Fraction of services that work]\label{thm:service-share}
+Let $F$ count failed services and $C=1-F/d$. For any dependence, the expected fraction $\mathbb{E}[C]$ is $\sum_i r_i/d$. If all $r_i=r$, the greatest attainable probability of at least $k$ failures, for $1\le k\le d$, is
+\begin{equation}\label{eq:tail-service}
+ \max_{\pi}\Pr_{\pi}[F\ge k]=\min\left(1,\frac{d(1-r)}{k}\right).
+\end{equation}
+\end{result}
+
+\begin{argument}
+Sum the failure indicators to obtain $\mathbb{E}[F]=d(1-r)$ in the equal-rate case. Apply Markov's inequality. When the mean is at most $k$, choose a uniform set of $k$ failures with probability $d(1-r)/k$, and no failures otherwise. When the mean exceeds $k$, mix a uniform set of size $k$ with the full set to give the desired mean. Every service fails with probability $1-r$. Within each status, sample from the original conditional distribution, omitting zero-mass cases. This preserves the entire local laws. The witness may depend on $k$.
+\end{argument}
+\par
+The equal-rate bound is the corresponding case of the classical extremal Bernoulli sum bound reviewed by Padmanabhan and Natarajan \cite[Eq. (7)]{treebounds}. Our formalization carries the construction through the local outage laws and the combined route test.
+
+\subsection{One local rate, three different answers}\label{sec:service-example}
+More generally, let $0<q\le1$ and $b=\lfloor d(1-q)\rfloor$. Then $C\ge q$ means at most $b$ failures. Using \eqref{eq:tail-service} for $b+1$ failures and for $d-b$ successes gives the exact interval
+\begin{equation}\label{eq:share-range}
+ 1-\min\left(1,\frac{d(1-r)}{b+1}\right)\le\Pr[C\ge q]\le
+ \min\left(1,\frac{dr}{d-b}\right).
+\end{equation}
+A rational mixture of the two endpoint laws preserves every marginal and attains any intermediate rational value. The endpoints for different questions may require different joint laws.
+
+In the largest example, 99.9\% coverage allows at most 111 failures. With $k=112$, the sharp guarantee is $1-111111/1120000$, or 90.079375\%. Another joint law picks 11 or 12 failures uniformly, with probability 0.1111 of picking 12. The expected failure count is 11.1111. Every service retains its local law. At least 99.9\% work in every window, yet there is no window in which all work.
+
+\begin{table}[htbp]
+\caption{The same local outage laws on 111,111 services. All three rows allow arbitrary dependence.}\label{tab:coverage}
+\centering\small
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Quantity & Minimum & Maximum\\
+\midrule
+Probability that all services work & 0\% & 99.99\%\\
+Probability that at least 99.9\% work & 90.079375\% & 100\%\\
+Expected fraction that work & 99.99\% & 99.99\%\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The two steps in \tabref{tab:coverage} use \code{paper/ParallelServices.lean} for the combined route test and \code{paper/ServiceShare.lean} for the coverage bounds. The 23 sizes in \code{services.csv} use integer arithmetic for comparisons before rounding. Section~\ref{sec:shared} adds a common signer to the primary paths.

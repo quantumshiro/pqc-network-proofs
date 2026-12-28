@@ -1,0 +1,63 @@
+\clearpage
+\section{Which group should sign first?}\label{sec:scale}
+Suppose an operator can set a quota for each of two groups but cannot choose the signers within a group. For the candidates in \figref{fig:shares}, alternating between groups can help or hurt. The direction depends on whether the backup needs either of two signers or both. We first allow arbitrary candidates, then derive the exact policy comparison for these three cases.
+
+\subsection{An exact calculation from the signers on paths}\label{sec:compact}
+Partition the eligible additions into disjoint groups $G,H$. Each has a uniform random permutation, drawn once. Take the first $k$ and $\ell$ elements respectively. Each particular subset of size $k$ in a group of size $n$ occurs in $k!(n-k)!$ permutations. With independent orders, the mean of the placement test $\phi$ at fixed counts is the two-type survival signature of Coolen and Coolen-Maturi \cite{coolen} for a nonconstant semicoherent test. We use signer counts in place of surviving component counts. Constant tests also admit the same average. Mixing over splits with their subset multiplicities recovers the one-group average of Section~\ref{sec:tail}.
+
+\begin{result}[Projection and search]\label{thm:compact}
+Only $a$ eligible identities of a group of size $n$ appear on the candidate paths. The probability of a specified pattern with $i$ of these present in a quota of $k$ is
+\begin{equation}\label{eq:pattern}
+ w(n,k,a,i)=\frac{\binom{n-a}{k-i}}{\binom{n}{k}}
+ =\frac{(k)_i(n-k)_{a-i}}{(n)_a},
+ \qquad (b)_j=\prod_{h=0}^{j-1}(b-h).
+\end{equation}
+An infeasible pattern has weight zero. With independent orders multiply the two weights and sum over passing pattern pairs. Along any nested quota schedule the pass rate is nondecreasing.
+\end{result}
+
+\begin{argument}
+Choose the remaining $k-i$ identities off the paths. Cancelling factorials gives the second expression. All completions have the same covered candidates and the same verdict against every loss of at most $t$ signers. Removing off-path signers from a loss can only decrease its size. Extending either prefix preserves every passing placement.
+\end{argument}
+\par
+With $b$ eligible identities on paths in the other group, at most $2^{a+b}$ patterns enter each evaluation. Each still requires a candidate test. The falling factorials have at most $a$ or $b$ factors. The integer lengths grow with population size. A binary search for a target placement rate takes logarithmically many evaluations in the total group size, with separate answers for zero additions and an unreachable target.
+
+In the second input of \code{paper/data/groups.json}, two demands share a prospective signer. The groups contain one and two million eligible ASes. Only five appear on paths, giving 32 patterns. After half of each group joins the one-loss pass rate is $3499999/7999996$. For a 95\% placement target the minimum is 2,552,787 additions with the smaller group first and 2,776,393 with the larger first. \code{paper/GroupSurvey.lean} connects the calculation to the full draws and proves minimality. The JSON reader is outside that proof.
+
+\subsection{One law for an entire rollout}\label{sec:one-law}
+The preceding monotonicity also closes a quantifier gap in \eqref{eq:sharp}. An endpoint for each $m$ might otherwise require changing the outage law between stages. Sort complete rollout outcomes by the first stage at which the backup works, placing those that never pass last. To maximize overlap at every stage, allocate the rescuable outage event of mass $h$ to the earliest outcomes. Split the last mass if necessary. To minimize overlap, start at the other end. Within each outage category restore the original conditional distribution. These two laws attain the two endpoint curves for all stages at once. \code{paper/NestedCoupling.lean} proves this for any finite nested event sequence.
+
+\clearpage
+\subsection{When the best allocation reverses}\label{sec:balance}
+Return to the 302 eligible ASes in \figref{fig:shares}. Split them equally, with AS 1 in $G$ and 600 in $H$. Let each group have size $n$, put $m=k+\ell$, $x=k/n$, $y=\ell/n$ and let $u$ be the probability of including both marked ASes. ASes 2 through 8 already sign. The primary needs $\{3,4\}$. Its alternatives need AS 2 and either marked AS, specifically AS 1, or both. The other demand has disjoint active paths $\{5,6\}$ and $\{7,8\}$.
+
+\begin{result}[Optimal split at each total]\label{thm:balance}
+The probabilities of tolerating any one loss in these three cases are $x+y-u$, $x$ and $u$. Under independence $u=xy$. Filling one group first maximizes the first probability and minimizes the third. Alternating maximizes the third and minimizes the first. With unrestricted dependence the respective minima over couplings are $\max(x,y)$, $x$ and $\max(0,m/n-1)$. Thus balancing loses its advantage for the third case.
+\end{result}
+
+\begin{argument}
+Loss of AS 3 proves necessity. A disjoint alternative suffices. At fixed $m$, moving one slot from $k$ to $\ell$ increases $k\ell$ by $k-\ell-1$ when $k>\ell+1$. This covers every feasible integer split. Equal and reversed ranks for the two marked ASes attain $u=\min(x,y)$ and $u=\max(0,x+y-1)$ at all quotas. Fill the remaining ranks uniformly in each group.
+\end{argument}
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/scale}
+\caption{Fewest additions for $n=151$. G or H fills that group first. GH alternates from G. The squares require a guarantee under every coupling of group orders. Outages are independent of rollout.}\label{fig:scale}
+\end{figure}
+
+Only ASes 2 and 3 may stop in the sampled window, independently at 1\% each. A ready backup helps exactly when only 3 stops. The 99.75\% target again requires $R_m\ge25/33$ for independent rollout and outages or $R_m\ge0.9976$ for all their couplings. In the latter case, the alternating counts in \figref{fig:scale} rise to 288, 301 and 302 for independent group orders, and to 301, 301 and 302 otherwise.
+
+\begin{table}[htbp]
+\caption{One million ASes, 598,000 fixed signers and $n=151{,}000$. Rollout and outages are independent. Only the last column allows dependent group orders.}\label{tab:scale}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Requirement & G & GH & H & GH, all group laws\\
+\midrule
+Either & 114,394 & 153,306 & 114,394 & 228,787\\
+AS 1 & 114,394 & 228,787 & 265,394 & 228,787\\
+Both & 265,394 & 262,858 & 265,394 & 265,394\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\tabref{tab:scale} scales the sampling frame while keeping the paths fixed. \code{paper/JointSchedule.lean} certifies all 72 minima in \code{scale.csv}. For each case, one law on full orders and outages witnesses every earlier failure to reach the target.

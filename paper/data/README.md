@@ -2,6 +2,8 @@
 
 [English paper](../report-en.md#sec-study) · [日本語の説明](../report-ja.md#sec-policy) · [Reproduction / 再現手順](../README.md#reproduce) · [Adoption and placement / 導入率と配置](#survey) · [Probability model / 確率モデル](#probability)
 
+[Group quotas / 2群の追加順](#scale) · [Group JSON / 自分の経路で計算](#groups) · [Services / 同時成立](#services) · [Five protocols / 5プロトコル](#response) · [Shared inputs / 共通の設定](#shared)
+
 All files here use synthetic inputs. The three per-graph CSVs enumerate the same 4,096 directed graphs on four labeled sites with no self feeds. They are **three studies of one graph set**. Each includes the empty graph and graphs with both directions of a pair. The counts give no estimate of deployment frequency on the Internet.
 
 グラフ別の3つのCSVは同じ4,096グラフを異なる条件で調べたものです。観測された経路でも、別々に抽出した標本でもありません。各拠点は1回ずつ変更し、接続のない拠点も作業枠に数えます。
@@ -355,3 +357,138 @@ lake env lean --run Tools/Adoption.lean report "$HOME/Downloads/pqc-survey.json"
 The HTML tool accepts up to 32 cases and 8 MiB, including the saved input array. Each case accepts 1–50,000 population entries, IDs 0–4,294,967,295, a loss limit of 0–1,000,000,000, 1–256 demands, at most 16 paths per demand and 256 IDs per path. A name can have 512 UTF-16 code units. For each demand multiply two raised to its path count by the longest input path length, using one for a zero length. The sum cannot exceed 3,000,000. The Lean search has a different cost and can be expensive on overlapping families.
 
 ブラウザーでは32件・8 MiBまでです。1ケースにつき母集団は最大50,000件、需要は最大256件、1需要16候補、1候補256 IDまでです。探索量にも上限があります。Leanとブラウザーの計算方法は異なります。`make -C paper browser` は、経路に現れ得る3 IDの候補集合・実装状況・署名実績・停止数・追加数を変えた82,944件を含めて照合します。画面とJSONの読み書きは証明の対象外です。
+
+<a name="scale"></a>
+
+## Two rollout groups · 2群の追加順
+
+[Experiment / 計算画面](../scale.html) · [scale.csv](scale.csv) · [Recompute / 再計算](../scripts/scale_study.py) · [English](../report-en.md#sec-scale) · [日本語](../report-ja.md#sec-scale)
+
+**What does a row certify?** It gives the first number of extra signers for a 99.75% chance of retaining a candidate for each demand. The baseline has 1,000 ASes, 598 already signing, 302 eligible to start and 100 outside the rollout. The larger example multiplies these counts by 1,000, keeping all candidate paths fixed. Within each group the order is a uniform random permutation drawn once. A single joint law can witness all earlier misses in each row.
+
+**1行の意味**　全需要に候補が残る確率を99.75%以上にする最小追加数です。1,000 ASの内訳は署名済み598 AS、追加可能302 AS、今回の対象外100 ASです。100万ASの例では候補経路を固定し、各区分のAS数だけを1,000倍にしています。群ごとに一様な順序を一度選び、その先頭から追加します。各行について、最小数に達するまで全段階で目標を下回る一つの同時分布が存在します。
+
+| Columns | Interpretation · 読み方 |
+|---|---|
+| `population`, `confirmed`, `group_size` | Total ASes, fixed signers, eligible ASes **per** group. 総AS数、署名済みAS数、各群の追加可能数 n。 |
+| `group_law` | `product` draws the two orders independently. `all` guarantees the target for every coupling of those orders. 群間の順序の独立性を仮定するか、任意の依存を許すかを選びます。 |
+| `outage_coupling` | `product` makes rollout independent of the outage pair. `all` permits every dependence between the two. ASes 2 and 3 still stop independently with probability 1% each. 追加順と停止の関係だけを変え、AS 2と3の停止同士は独立に保ちます。 |
+| `requirement` | The backup needs AS 2 and either AS 1 or AS 600 (`either`), AS 1 (`first`), or both (`both`). 主経路は3と4、別需要の候補は5と6、7と8です。 |
+| `plan`, `minimum`, `k`, `l` | `G` or `H` fills that group first. `GH` alternates starting with G. The first successful total is `k + l`. Gに1、Hに600が属し、到達時の追加数が順に `k` と `l` です。 |
+| `before_num`, `at_num`, `den` | Divide each numerator by `den` for the one-loss placement guarantee immediately before and at the minimum. 分母は群間独立で n²、全結合で n です。配置の総数とは異なります。 |
+
+If R is the probability of tolerating any single loss, the candidate survival probability is `0.99 + 0.0099 R` under independent rollout and outages. Its sharp lower bound under unrestricted dependence is `0.99 + max(0, R + 0.0099 − 1)`. Thus the CSV tests R against `25/33` or `1247/1250`, respectively. The two sizes, two group laws, two outage couplings, three requirements and three plans give 72 rows.
+
+任意の1 ASの署名停止に耐える配置の確率を R とします。観測期間中に主経路を失って代替が役立つのは、AS 3だけが停止した場合です。したがって99.75%を達成するための R の下限は、追加順と停止が独立なら `25/33`、両者の関係を仮定しなければ `1247/1250` です。例えば1,000 ASで両方が必要な場合、両方の独立性を仮定するとGHで263 AS、群間だけ独立性を外すと266 ASが必要です。
+
+**From counts to shares**　In the million-AS example, 59.8% of ASes initially sign. Assume independent group orders and independent outages, with the order independent of the outages. If either AS 1 or AS 600 suffices alongside AS 2, filling one group first reaches the target at 71.2394% signing and alternating at 75.1306%. If both are needed, alternating wins at 86.0858% versus 86.3394% for filling one group first. These shares count signers before outages. They describe availability on the specified routes and imply no universal threshold for quantum security.
+
+**台数を署名率に換算する**　100万ASの例では、当初の署名率は59.8%です。群ごとの追加順と各ASの停止がすべて独立だとします。予備経路にAS 2と、AS 1か600のどちらかが必要なら、一方の群を先に満たすと署名率71.2394%で目標に届き、交互では75.1306%が必要です。AS 1と600の両方が必要なら順序の優劣が逆転し、交互で86.0858%、一方を先に満たすと86.3394%です。分子は停止前の署名AS数、分母は全AS数です。これらは指定した経路の可用性に関する値で、量子攻撃への安全性を一律に保証する導入率ではありません。
+
+<a name="groups"></a>
+
+## Use your own candidates · 自分の経路を使う
+
+[Input / 入力例](groups.json) · [Results / 計算結果](groups-results.json) · [Lean reader](../CheckGroups.lean) · [Proof / 証明](../GroupSurvey.lean) · [Independent check / 照合](../scripts/groups_study.py)
+
+Use the full checkout. Run from the repository root. The first command processes the two examples. The next two read a file relative to `paper/` or the same data from standard input. The first build may take time. Standard output is a JSON array.
+
+リポジトリ全体を用意し、ルートで次のいずれかを実行します。`FILE` に絶対パスも指定できます。初回は依存先をビルドします。標準出力には結果のJSON配列が出ます。
+
+```sh
+make -s -C paper groups
+make -s -C paper groups FILE=data/groups.json
+make -s -C paper groups FILE=- < paper/data/groups.json
+```
+
+**Scope**　Supply one JSON object or a nonempty array of objects. Keep only paths that meet the policy and size checks for the receiver. The checker computes the placement probability R for independent uniform groups, allowing unequal or empty groups. It asks whether every loss of at most `losses` active signers leaves a complete candidate for each demand. No outage frequencies enter R.
+
+**対象**　受信方針や長さの条件を満たす候補だけを入力します。1件のオブジェクト、または1件以上の配列を指定できます。群内の順序は一様で群間は独立です。群の大きさは異なっても、0でも構いません。計算するのは、指定数までのどの署名停止にも耐える配置の確率 R です。上の99.75%の可用性とは目標が違います。
+
+| Field | Meaning · 指定方法 |
+|---|---|
+| `name` | String identifying the case. ケースの名前です。 |
+| `demands` | Array of demands. Each demand lists alternatives. Each candidate is a nonempty array of required signer IDs. 需要は最低1件です。需要に候補がない場合は `[]` とし、その需要は成立しません。 |
+| `confirmed`, `unavailable` | On-path IDs signing at baseline and those that cannot join, respectively. 経路に現れる署名済みのIDと、追加できないIDです。 |
+| `groupG`, `groupH` | Each pool has `size` eligible IDs including those off paths, a current quota `take` and an array `onPaths` listing exactly its eligible on-path IDs. 群全体の追加可能数、現時点の追加数、経路に現れる追加候補のIDを指定します。後二者の数はそれぞれ `size` 以下です。 |
+| `losses`, `goalBasisPoints` | Maximum losses and the R target, from 0 to 10,000 basis points. 停止上限と配置の目標です。95%は `9500` です。 |
+| `patternBudget` | Optional positive limit on the number of placement patterns, default `65536`. 省略時は経路上の追加候補が合計16 IDまでです。 |
+
+Counts and IDs are nonnegative integers. Classify each distinct ID appearing on a candidate exactly once across `confirmed`, `unavailable` and the two `onPaths` arrays. Reuse the same ID wherever several candidates require one signer. Omit off-path IDs. Unknown fields are rejected. For a total of p eligible on-path IDs the calculation considers at most 2^p patterns per evaluation. Each pattern still incurs the cost of the loss test.
+
+数とIDは非負整数です。複数経路で同じ署名者を必要とする場合は同じIDを使います。経路に現れる各IDを上の4区分のどれか一つに入れます。経路外のIDは列挙せず、追加候補なら群の大きさに含めます。未知の項目は受け付けません。経路上の追加候補が p 個なら、評価1回で最大2^p通りの配置と各配置の停止耐性を調べます。
+
+**Reading the result**　`numerator/denominator` is the exact R at the two supplied quotas. `reached` compares it with the target and `patterns` gives the pattern bound. `minimum` searches from zero for each plan, independently of `take`. Once a group runs out, all remaining additions go to the other. `"0"` means the baseline suffices. `null` means the target remains unreachable. The counts and fraction use decimal strings to avoid rounding.
+
+**出力例**　`minimum` は現在の `take` に加える数ではなく、署名済みの状態から数えた各順序の最小追加数です。`"0"` なら追加不要、`null` なら到達不能です。2番目の例では追加可能な300万ASのうち5 ASが経路に現れ、`patterns` は32です。各群の半数を追加すると R は `3499999/7999996` です。95%への最小追加数はG優先と交互で2,552,787、H優先で2,776,393です。
+
+<a name="services"></a>
+
+## Service coverage · 同時に成立する件数
+
+[Experiment / 計算画面](../services.html) · [services.csv](services.csv) · [Recompute / 再計算](../scripts/services_study.py) · [English](../report-en.md#sec-services) · [日本語](../report-ja.md#sec-services)
+
+Each service has nine signers with its own distinct IDs. One demand can use either {1, 600, 2} or {3, 4}. The other can use either {5, 6} or {7, 8}. The nine singleton outages and the pairs {2, 3}, {1, 4}, {600, 3}, {5, 7}, {6, 8} each have probability 1/50,000. The remaining 49,986/50,000 has no loss. Exactly the five pairs prevent success, giving a per-service rate r of 99.99%. The law for each service is fixed while the dependence across services varies.
+
+各サービスに固有の9 ASと2需要があります。全ASが署名済みです。9通りの単独停止と上記5通りの同時停止はそれぞれ確率1/50,000で起こり、残りの確率で停止なしです。5組の停止だけが不成立となり、各サービスが成立する確率 r は99.99%です。ここでは経路を増やし、すべての署名者が結果に影響します。サービス間で署名者を共有する構成を使う場合は、同一ASの停止状態が一致するように制約が必要です。[上流のASを共有する例](#shared)で扱います。
+
+- `services`, `signers`, `demands` count services d, active signers 9d and demands 2d. All fields ending in `_pct_1e6` store percentages multiplied by one million, rounded to the nearest integer with ties up. これらの列は100万で割ると百分率に戻ります。例として `1494` は0.001494%です。
+- `lower`, `product` and `upper` refer to **all** d services succeeding together. Their probabilities are `max(0, 1 − d(1 − r))`, `r^d` and `r`. The first and last allow arbitrary dependence. `product_reaches` and `all_reach` compare the independent probability and the guaranteed minimum with 99.75% before rounding. いずれも25件で目標を達成し、26件で下回ります。
+- `allowed_failures_999` is the largest number j of failures still compatible with **at least 99.9%** of services succeeding. `coverage_min` and `coverage_max` give the sharp probability bounds `max(0, 1 − d(1 − r)/(j + 1))` and `min(1, dr/(d − j))`. 111,111件では111件まで不成立でも条件を満たします。達成確率は90.079375%から100%の範囲です。
+- The **expected share** is always r. The bounds for different events may be attained by different joint laws. 成立割合の期待値は常に99.99%です。別々の事象の端点を同じ同時分布で実現できるとは限りません。
+
+<a name="response"></a>
+
+## Protocol checks · 5プロトコルの判定
+
+[Experiment / 計算画面](../dependence.html) · [responses.csv](responses.csv) · [Recompute / 再計算](../scripts/response_study.py) · [English](../report-en.md#sec-response) · [日本語](../report-ja.md#sec-response)
+
+Each row is a separate experiment. `v00` through `v11` record the verdict for (X, Y) in the order (0,0), (0,1), (1,0), (1,1). `x_pct` and `y_pct` give marginal percentages. The four cell weights in percent are `100 − x − y + u`, `y − u`, `x − u` and `u`. Sum only weights whose verdict is 1. The three result columns give the minimum, the value at independence and the maximum. Here x is 80, y is 75, and the overlap u ranges from 55 to 75 with independence at 60.
+
+各行は別の実験です。二つの条件が成立する確率を80%と75%に固定し、両方が成立する確率だけを変えます。成否を表す4桁は左からどちらもなし、Yのみ、Xのみ、両方です。1の欄の確率を合計します。各行は異なる処理についての値なので、方式の安全性や実際の普及率の比較には使えません。
+
+| `event` | X = 1 | Y = 1 | Pass condition · 成立条件 |
+|---|---|---|---|
+| DNSSEC | Two keys during rollover | TCP cap 8,192 B | DNSKEY response delivered after fallback · TCPで再送できる |
+| TLS | Server uses SHA2 | Client lists SHA2 | The single SLH-DSA profiles agree and fit · 方式が一致し認証データが収まる |
+| QUIC | Two client key shares | ML-DSA-44 response | Response fits the pre-validation limit · アドレス検証前に送信できる |
+| IKEv2 | Both peers support fragmentation | ML-KEM-512 | Exchange fits the datagram budget · 必要なら分割して送信できる |
+| SSH | INIT cap 1,221 B | REPLY cap 5,015 B | At least one eligible choice · 一つ以上の方式を選択できる |
+| SSH-reserve | INIT cap 1,221 B | REPLY cap 5,015 B | A choice survives either family withdrawal · どちらか一系統を外しても選択肢が残る |
+
+For **two probes that are always run**, the DNSSEC and TLS checks pass together with probability 26% under full independence. With independent inputs within each probe but unrestricted dependence between probes, the range is 5–40%. With both assumptions relaxed it is 0–45%. See [ServiceEvents.lean](../ServiceEvents.lean).
+
+DNSSECとTLSの両方を毎回検査すると、すべて独立なら同時成立は26%です。各検査の内部だけ独立なら5〜40%、両方の独立性を外すと0〜45%です。名前解決の成功時だけTLSを試みる場合は、試行条件を含む別のモデルが必要です。
+
+<a name="shared"></a>
+
+## One shared input · 同じ設定や署名者を共有する
+
+[Experiment / 計算画面](../shared.html) · [shared.csv](shared.csv) · [Recompute / 再計算](../scripts/shared_study.py) · [English](../report-en.md#sec-shared) · [日本語](../report-ja.md#sec-shared)
+
+**What stays fixed?** Every pair consisting of the common input X and a local state has the same distribution across the three experiments. The first experiment draws a fresh pair for each check. The next two use a single X across all checks. They differ in whether the local inputs must be independent given X. The seven cases each use seven sizes, from 1 to 111,111.
+
+**何を固定するか**　共通の入力 X と各相手の個別入力の組ごとに、その分布を保ちます。組を毎回選び直す場合、X を共有して相手側だけを条件付き独立に選ぶ場合、X を共有して相手間の依存を自由にする場合の3条件を比べます。各行で問うのは指定件数の全件が成立する確率です。
+
+| Columns | Meaning · 意味 |
+|---|---|
+| `event`, `checks` | Test and number d of checks. 検査の種類と件数です。 |
+| `x`, `p0`, `p1` | Chance r of X = 1, then the two single-check probabilities conditional on X = 0 or 1. 共通状態の確率と、その状態別の1件の成立率です。 |
+| `single` | One check passes with probability `p = (1−r)p0 + r p1`. 3条件で同じです。 |
+| `separate` | Independent draws of complete pairs give `p^d`. 相手ごとに設定を選び直します。 |
+| `shared` | One X and conditionally independent local draws give `(1−r)p0^d + r p1^d`. 設定を共有し、個別入力を独立に選びます。 |
+| `lower`, `upper` | Sharp endpoints with one X and arbitrary conditional dependence. The lower endpoint averages `max(0, 1−d(1−pᵢ))` over the two states. The upper endpoint is p because each state has equal rates across the checks in these rows. 各状態で求めた端点を状態の確率で重み付けします。 |
+
+Rate columns carry the suffix `_pct_1e6`. Divide by one million to read percentages. Rounding can hide positive probabilities below half a millionth of one percent. The page distinguishes tiny positive results from zero. The proofs and comparisons use unrounded values.
+
+確率の列は100万で割ると百分率になります。丸めて0になる正の値があるため、厳密な0と区別するには計算画面または元の式を使ってください。
+
+**Protocol inputs.** Use the six [tests above](#response) with independent X and Y within each **individual** pair, r = 80% and Pr(Y = 1) = 75%. For DNSSEC, X is the zone's rollover state. With ten independent zone draws, the probability of delivering all replies is `0.4^10`. With one zone and independent resolver caps it is `0.2 + 0.8 × 0.25^10`. The [conflicting TLS clients](../report-en.md#sec-fanout) use different conditional rates and are a separate counterexample outside this CSV.
+
+**5プロトコル**　上の[6判定](#response)で、各組の中の X と Y は独立です。DNSSECでは10件すべてに届く確率が、ゾーンの状態を毎回選ぶと約0.0105%、共有してTCP上限だけ独立に選ぶと約20%です。相手ごとに条件付き成立率が異なる[TLSの反例](../report-ja.md#sec-fanout)は、このCSVとは別に扱っています。
+
+**BGPsec.** Start from [the nine-signer service](#services). Add the same signer to each primary path {3, 4}. The internal ID 0 denotes this signer across all lists. All other IDs are local to a single service. With probability 99% this signer is available. Each service retains the original 15-state outage law in either case. A failure of the shared signer makes three additional local outcomes fatal, namely the loss of 1, 600 or 2 alone. Thus `p0 = 49992/50000` and `p1 = 49995/50000`. The label 0 is local to the model and never occurs as an encoded ASN.
+
+**上流ASの共有**　各サービス固有の9 ASに共通の上流を一つ加えます。111,111件なら100万AS、222,222需要です。上流の停止を全件で1回だけ判定します。上流の停止時には3種類の単独停止が新たに不成立となります。各サービスの主経路が変わるため、上流を追加する前の25件と後の24件の差には1件の成立率の低下も含まれます。共有だけの影響は同じ行の `separate` と `shared` を比べてください。
+
+[SharedLaw.lean](../SharedLaw.lean) · [SharedBounds.lean](../SharedBounds.lean) · [Transit.lean](../Transit.lean) · [SharedChecks.lean](../SharedChecks.lean)

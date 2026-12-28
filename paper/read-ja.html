@@ -108,8 +108,12 @@ figure,table,.equation{break-inside:avoid}h2,h3{break-after:avoid}a{color:inheri
 <li><a href="#sec-validation">13 検証方法と結果</a></li>
 <li><a href="#sec-comparisons">14 信頼性工学とグラフ理論から見た二つの配置問題</a></li>
 <li><a href="#sec-probability">15 署名者の追加順と停止のしかたで可用性はどう変わるか</a></li>
-<li><a href="#sec-discussion">16 考察</a></li>
-<li><a href="#sec-conclusion">17 結論</a></li>
+<li><a href="#sec-scale">16 どちらの群から署名を始めるか</a></li>
+<li><a href="#sec-services">17 サービス数が増えたときに何を保証するか</a></li>
+<li><a href="#sec-response">18 ほかのプロトコルに共通する確率計算</a></li>
+<li><a href="#sec-shared">19 複数の相手が同じ設定や署名者を共有する場合</a></li>
+<li><a href="#sec-discussion">20 考察</a></li>
+<li><a href="#sec-conclusion">21 結論</a></li>
 <li><a href="#sec-artifact">付録A 再現手順と定理の対応</a></li>
 <li><a href="#references">参考文献</a></li>
 </ul></nav></aside>
@@ -129,8 +133,12 @@ figure,table,.equation{break-inside:avoid}h2,h3{break-after:avoid}a{color:inheri
 <li><a href="#sec-validation">13 検証方法と結果</a></li>
 <li><a href="#sec-comparisons">14 信頼性工学とグラフ理論から見た二つの配置問題</a></li>
 <li><a href="#sec-probability">15 署名者の追加順と停止のしかたで可用性はどう変わるか</a></li>
-<li><a href="#sec-discussion">16 考察</a></li>
-<li><a href="#sec-conclusion">17 結論</a></li>
+<li><a href="#sec-scale">16 どちらの群から署名を始めるか</a></li>
+<li><a href="#sec-services">17 サービス数が増えたときに何を保証するか</a></li>
+<li><a href="#sec-response">18 ほかのプロトコルに共通する確率計算</a></li>
+<li><a href="#sec-shared">19 複数の相手が同じ設定や署名者を共有する場合</a></li>
+<li><a href="#sec-discussion">20 考察</a></li>
+<li><a href="#sec-conclusion">21 結論</a></li>
 <li><a href="#sec-artifact">付録A 再現手順と定理の対応</a></li>
 <li><a href="#references">参考文献</a></li></ul></details>
 <p class="scrollhint">図をタップすると拡大できます。長い数式と表は左右にスクロールできます。</p>
@@ -139,16 +147,16 @@ figure,table,.equation{break-inside:avoid}h2,h3{break-after:avoid}a{color:inheri
 <p><strong>BGPsecの部分導入と方式選択の形式検証</strong></p>
 <p>2026年12月28日 · <a href="read-en.html">English paper</a> · <a href="../output/pdf/pqc-network-proofs-ja.pdf">PDF</a> · <a href="index.html?lang=ja#try">例を試す</a> · <a href="data/README.md">データ</a> · <a href="README.md#reproduce">再現手順</a></p>
 <h2>要旨</h2>
-<p>BGPsecで耐量子署名へ移行するとき、新旧の署名を併記する期間だけ広告が受信上限を超えることがあります。受理した経路の由来を保証する条件と、移行中も広告を受理できる条件を分けて形式化しました。移行前後の広告が通り、遅延や時間帯の制約がなく、各拠点の切替は1回で同時変更が一括反映されるとき、最小同時切替数は依存グラフの最大強連結成分の大きさです。併記で上限を344バイト超える合成例では、送信側の先行を許すと4拠点の全4,096グラフ中2,396通りで必要な同時切替数が減りました。併記が収まる場合には、閉路ごとに必要な併記拠点数を導きました。日程の最短性を判定する下限と、最短時刻との差が際限なく広がる例を示しました。6 ASの合成例では、候補が残る確率99.75%に必要な署名者の追加数は、独立性を仮定すれば追加順の分布に応じて1または2です。追加順と停止の関係が分からない場合の保証には3 AS必要です。定理証明支援系Lean 4で証明を検査し、実験用の経路広告について15方式の署名をOpenSSLと双方向で照合しました。</p>
+<p>BGPsecで耐量子署名へ移行するとき、新旧の署名を併記する期間だけ広告が受信上限を超える場合があります。経路の由来を保証する条件と広告の受理を続ける条件を分けて形式化しました。移行前後の広告が通り、配送は即時、切替時刻は自由、各拠点は1回だけ変更し、同時変更は一括反映するとき、最小同時切替数は依存グラフの最大強連結成分の大きさです。併記で344バイト超過する例では、送信側の先行を許すと4拠点の全4,096グラフ中2,396通りで最小同時切替数が減りました。併記が収まる場合は閉路ごとの必要拠点数を導きました。6 ASの例で可用性99.75%を確保するには、追加順と停止が独立なら重み付きで1 AS、一様なら2 ASの追加が必要です。両者の関係が不明なら3 AS必要です。2群での最適な配分、約100万ASでの同時成立と平均の違いを示し、ほかの5プロトコルにも確率計算を適用しました。Lean 4で証明を検査し、実験用の経路広告で15方式の署名をOpenSSLと双方向に照合しました。</p>
 <p><strong>キーワード</strong>　耐量子暗号、経路認証、部分導入、方式移行、形式検証</p>
 <h2>Abstract</h2>
-<p>A BGPsec advertisement can fit a message limit in either steady state yet exceed it during post-quantum (PQ) migration. We separate route provenance from availability. Assume feasible endpoints, one change per site, atomic batches, immediate delivery and unrestricted timing. The smallest batch limit equals the largest strongly connected component of a prerequisite graph. In a synthetic case, accepting PQ early reduces this minimum on 2,396 of 4,096 four-site graphs. A timing bound can miss the optimum by an unbounded amount at fixed capacity and delay. In a six-AS example, 99.75% candidate availability takes one or two extra signers under independence. Guaranteeing the target for any dependence between rollout order and outages takes three. We check proofs in Lean 4 and test fifteen signature profiles with OpenSSL using an experimental encoding.</p>
+<p>A BGPsec advertisement can fit a message limit in either steady state yet exceed it during post-quantum (PQ) migration. Assume feasible steady states, one switch per site, atomic batches, immediate delivery and unrestricted timing. The smallest batch limit equals the largest strongly connected component of a prerequisite graph. In a synthetic case, accepting PQ early reduces this minimum on 2,396 of 4,096 four-site graphs. We distinguish joint and average coverage on nearly a million ASes and analyze five other protocols. We check proofs in Lean 4 and test fifteen signature profiles with OpenSSL using an experimental encoding.</p>
 <p><strong>Keywords</strong>　Post-quantum signatures, BGPsec, partial deployment, algorithm agility, verification</p>
 
 <div class="anchor" id="sec-intro"></div>
 <h2>1 はじめに</h2>
 <p>ある経路広告の受信上限を65,535バイトとします。耐量子署名だけで送ると65,124バイトで、411バイトの余裕があります。ところが、切替前の相手にも届けるため従来の署名を残すと、広告は65,879バイトに増えます。超過は344バイトです。この接続で新旧の設定を共存させるには、広告の他の部分を少なくとも344バイト削るか、送受信の条件を変更する必要があります。<a href="#sec-capacity">第5節</a>では、この差が複数拠点の切替順序をどう制約するかを導きます。</p>
-<p>インターネットでは、共通の管理方針を持つネットワークの単位を自律システム（autonomous system、AS）と呼びます。AS間で経路を交換するBorder Gateway Protocol（BGP）の拡張であるBGPsecは、経路を広告するときに各ASが次のASを指定して署名します[<a href="#ref-1">1</a>]。耐量子暗号（post-quantum cryptography、PQC）への移行では、送信側が署名できる時点と、受信側がその署名を必須にできる時点は異なります。指定した広告の受理を続けるには、最低何拠点を同時に切り替える必要があるでしょうか。また、署名方式の一系統を停止しても移行先を残すには、各拠点で何方式を用意すればよいでしょうか。</p>
+<p>インターネットでは、共通の管理方針を持つネットワークの単位を自律システム（autonomous system、AS）と呼びます。AS間で経路を交換するBorder Gateway Protocol（BGP）の拡張であるBGPsecは、経路を広告するときに各ASが次のASを指定して署名します[<a href="#ref-1">1</a>]。耐量子暗号（post-quantum cryptography、PQC）への移行では、送信側が署名できる時点と、受信側がその署名を必須にできる時点は異なります。最低何拠点を同時に切り替えれば広告の受理を続けられるでしょうか。また、方式の一系統を停止しても移行先を残すには、各拠点で何方式が必要でしょうか。</p>
 <div class="anchor" id="sub-1-1"></div>
 <h3>1.1 問題の設定と先行研究</h3>
 <p>耐量子署名の実装を配布しただけでは、運用中の経路にどの保証が及ぶかを判断できません。署名者がそろっていても、受信者が従来署名だけの経路を選び得るためです。逆に、受信者が耐量子署名を必須とすれば、署名をそろえられない経路は候補から外れます。この非対称性を考慮し、受理した経路が満たすべき性質を<strong>安全性</strong>、指定した需要ごとに受理条件を満たす候補が存在することを<strong>可用性</strong>と呼びます。可用性をこのように限定すると、受理をすべて拒否した場合に安全性だけが成立する理由も明確になります。</p>
@@ -161,7 +169,7 @@ figure,table,.equation{break-inside:avoid}h2,h3{break-after:avoid}a{color:inheri
 <div class="anchor" id="sub-1-2"></div>
 <h3>1.2 検証の単位</h3>
 <p>証明にはLean 4[<a href="#ref-8">8</a>]を用いました。<a href="#sec-safety">第2節</a>と<a href="#sec-adoption">第3節</a>では、経路の由来に関する条件付きの保証と、それを必要な受信者へ適用できる配置を調べます。<a href="#sec-schedule">第4節</a>から<a href="#sec-case">第11節</a>では、接続ごとの可否から変更の順序を求め、切替可能な方式の集合と全拠点の対応方式の共通部分を取ります。順序を逆にして、先に各拠点の対応方式数だけを数えると、共通の移行先を失う配置を見落とします。</p>
-<p><a href="#sec-protocols">第12節</a>では、名前解決、接続の認証、鍵交換を担う五つのプロトコルと比較します。<a href="#sec-validation">第13節</a>で検査結果を示し、<a href="#sec-probability">第15節</a>で署名者の追加順と停止が可用性に及ぼす影響を調べます。証明ファイルとの対応は<a href="#sec-artifact">付録A</a>にまとめました。</p>
+<p><a href="#sec-protocols">第12節</a>では、名前解決、接続の認証、鍵交換を担う五つのプロトコルと比較します。<a href="#sec-validation">第13節</a>で検査結果を示し、<a href="#sec-probability">第15節</a>で署名者の追加順と停止が可用性に及ぼす影響を調べます。<a href="#sec-scale">第16節</a>から<a href="#sec-shared">第19節</a>では、2群の導入順、全件成立の条件、複数の相手が同じ設定を使う場合を扱います。証明との対応は<a href="#sec-artifact">付録A</a>にまとめました。</p>
 <div class="anchor" id="sec-safety"></div>
 <h2>2 経路を受理したときの保証</h2>
 <div class="anchor" id="sub-2-1"></div>
@@ -1196,7 +1204,7 @@ k\ge1\ \land\ n\max(1,D)\le H &amp; 1{,}657\le e\le2{,}411,\\
 <div class="anchor" id="sub-13-1"></div>
 <h3>13.1 Leanによる証明の検査</h3>
 <p>証明はLean 4.37.0で検査しました。対象とした研究コードは<a href="#sec-artifact">付録A</a>に示す版です。暗号処理の参照実装にはVCVio[<a href="#ref-44">44</a>]を用いました。署名長の計算を検証関数の入力と結び付け、受理に成功したブロックの長さと区間数を制約しています。計算に使える署名長の一覧は、検証関数がその署名方式を扱えることと区別しています。</p>
-<p>研究コードの167モジュールをビルドし、<code>leanchecker</code> による再検査と、公理への依存の監査を行いました。対象の9,455宣言には、生成された補題を含む4,681件の定理宣言があります。許容した公理は <code>propext</code>、<code>Classical.choice</code>、<code>Quot.sound</code> です。この範囲外への依存は検出されませんでした。補足証明13本の910宣言（うち定理632件）も同じ条件で別に監査し、再検査しました。信頼情報や署名記録など、個々の定理が引数として要求する仮定は、公理監査を通っても残ります。</p>
+<p>研究コードの167モジュールをビルドし、<code>leanchecker</code> による再検査と、公理への依存の監査を行いました。対象の9,455宣言には、生成された補題を含む4,681件の定理宣言があります。許容した公理は <code>propext</code>、<code>Classical.choice</code>、<code>Quot.sound</code> です。この範囲外への依存は検出されませんでした。補足証明37モジュールの2,430宣言（うち定理1,749件）も同じ条件で別に監査し、再検査しました。信頼情報や署名記録など、個々の定理が引数として要求する仮定は、公理監査を通っても残ります。</p>
 <div class="anchor" id="sub-13-2"></div>
 <h3>13.2 有限の入力による照合</h3>
 <p>小さい入力では、定理から得た計算方法を列挙による判定と突き合わせました。内訳を<a href="#tab-tests">表16</a>に示します。表の4,096件は依存辺を変更する試験です。<a href="#sec-policy">第5.4項</a>の8,192件は広告方向と方針を変えました。<a href="#sec-timed">第5.6項</a>の時刻の比較も含め、同じグラフを使う試験の件数は合算しません。</p>
@@ -1357,30 +1365,338 @@ k\ge1\ \land\ n\max(1,D)\le H &amp; 1{,}657\le e\le2{,}411,\\
 <p>重み付きで1 ASを追加するとき、AS 4だけが止まる0.99%を、代替のない20%に含めれば下限、残りに含めれば上限です。<a href="#tab-probability">表17</a>では単調性から、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">m=2</annotation></semantics></math></span> で下限を取る結合は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">m=1</annotation></semantics></math></span> でも下限を、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">m=1</annotation></semantics></math></span> で上限を取る結合は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">m=2</annotation></semantics></math></span> でも上限を取ります。ほかの段階では上下限が一致します。</p>
 <p>目標 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>p</mi><mo>&lt;</mo><mi>g</mi><mo>≤</mo><mn>1</mn><mo>−</mo><mi>q</mi></mrow><annotation encoding="application/x-tex">1-p\lt g\le 1-q</annotation></semantics></math></span> の達成に必要十分な条件は、追加順と停止が独立なら <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>m</mi></msub><mo>≥</mo><mo stretchy="false">(</mo><mi>g</mi><mo>+</mo><mi>p</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>p</mi><mo>−</mo><mi>q</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">R_m\ge(g+p-1)/(p-q)</annotation></semantics></math></span>、全結合で保証するなら <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>m</mi></msub><mo>≥</mo><mi>g</mi><mo>+</mo><mi>q</mi></mrow><annotation encoding="application/x-tex">R_m\ge g+q</annotation></semantics></math></span> です。 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>=</mo><mn>0.9975</mn></mrow><annotation encoding="application/x-tex">g=0.9975</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>=</mo><mn>0.0001</mn></mrow><annotation encoding="application/x-tex">q=0.0001</annotation></semantics></math></span> では順に <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>25</mn><mi mathvariant="normal">/</mi><mn>33</mn></mrow><annotation encoding="application/x-tex">25/33</annotation></semantics></math></span> と99.76%が境界です。<a href="#fig-probability">図18</a>の最小追加数は前者で1か2、後者で3です。 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span> が0.25%を超えると達成できません。</p>
 <p><a href="#thm-law">定理17</a>は <a href="Probability.lean"><code>paper/Probability.lean</code></a>、<a href="#thm-coupling">定理18</a>は <a href="Coupling.lean"><code>paper/Coupling.lean</code></a> と <a href="Availability.lean"><code>paper/Availability.lean</code></a> で証明しました。<a href="data/probability.csv"><code>probability.csv</code></a> の合成例20行を <a href="ProbabilityExample.lean"><code>paper/ProbabilityExample.lean</code></a> と照合しました。実測には追加順と停止を関連付けた記録が必要です。</p>
+<div class="anchor" id="sec-scale"></div>
+<h2>16 どちらの群から署名を始めるか</h2>
+<p>運用者が2群それぞれの追加数を決められても、群内でどのASから署名を始めるかは指定できないとします。<a href="#fig-shares">図5</a>の例では、2群を交互に進めると有利になる場合と不利になる場合があります。代替経路に指定の2 ASの一方があればよいのか、両方が必要なのかで、結果が逆になるためです。まず任意の候補経路で使える計算法を示し、次にこの例で追加数の配分を比較します。</p>
+<div class="anchor" id="sec-compact"></div>
+<h3>16.1 候補経路に現れる署名者だけで計算する</h3>
+<p>追加可能なASを重なりのない2群 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo separator="true">,</mo><mi>H</mi></mrow><annotation encoding="application/x-tex">G,H</annotation></semantics></math></span> に分けます。各群で一様な順列を一度だけ選び、先頭からそれぞれ <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo separator="true">,</mo><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">k,\ell</annotation></semantics></math></span> 個を追加します。大きさ <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> の群で、指定した <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> 個の集合が先頭を占める順列は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo stretchy="false">!</mo><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mi>k</mi><mo stretchy="false">)</mo><mo stretchy="false">!</mo></mrow><annotation encoding="application/x-tex">k!(n-k)!</annotation></semantics></math></span> 通りです。両群の順序が独立なら、どの集合の組も同じ確率で選ばれます。</p>
+<p>この条件で配置判定 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">\phi</annotation></semantics></math></span> を平均すると、単調で両端が0と1の場合にはCoolenとCoolen-Maturi[<a href="#ref-50">50</a>]が導入した2種類の部品の生存シグネチャ（survival signature）に対応します。各種類で稼働している部品数を、各群で署名を始めたAS数に読み替えます。寿命分布の仮定は要りません。判定が定数の場合も同じ平均を計算できます。各配分に属する配置の個数で重みを付けて平均すれば、<a href="#sec-tail">第14.1項</a>の1群での成立割合に戻ります。</p>
+<div class="anchor" id="thm-compact"></div>
+<p><strong>定理19　候補経路への射影と最小追加数の探索</strong></p>
+<p>大きさ <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> の群のうち候補に現れるASを <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span> 個とします。このうち、あらかじめ指定した <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span> 個だけが追加枠 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> に含まれる確率は</p>
+<div class="anchor" id="eq-pattern"></div>
+<div class="equation" tabindex="0" role="group" aria-label="数式"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable width="100%"><mtr><mtd width="50%"></mtd><mtd><mrow><mi>w</mi><mo stretchy="false">(</mo><mi>n</mi><mo separator="true">,</mo><mi>k</mi><mo separator="true">,</mo><mi>a</mi><mo separator="true">,</mo><mi>i</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mrow><mi>n</mi><mo>−</mo><mi>a</mi></mrow><mrow><mi>k</mi><mo>−</mo><mi>i</mi></mrow></mfrac><mo fence="true">)</mo></mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mi>n</mi><mi>k</mi></mfrac><mo fence="true">)</mo></mrow></mfrac><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>k</mi><msub><mo stretchy="false">)</mo><mi>i</mi></msub><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mi>k</mi><msub><mo stretchy="false">)</mo><mrow><mi>a</mi><mo>−</mo><mi>i</mi></mrow></msub></mrow><mrow><mo stretchy="false">(</mo><mi>n</mi><msub><mo stretchy="false">)</mo><mi>a</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mo stretchy="false">(</mo><mi>b</mi><msub><mo stretchy="false">)</mo><mi>j</mi></msub><mo>=</mo><munderover><mo>∏</mo><mrow><mi>h</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>j</mi><mo>−</mo><mn>1</mn></mrow></munderover><mo stretchy="false">(</mo><mi>b</mi><mo>−</mo><mi>h</mi><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow></mtd><mtd width="50%"></mtd><mtd><mtext>(33)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">w(n,k,a,i)=\frac{\binom{n-a}{k-i}}{\binom{n}{k}} =\frac{(k)_i(n-k)_{a-i}}{(n)_a}, \qquad (b)_j=\prod_{h=0}^{j-1}(b-h).\tag{33}</annotation></semantics></math></span></div>
+<p>選べない組の重みは0です。両群の順序が独立なら、成立する組ごとに2群の重みを掛けて足します。各群で前段階の追加先を残す限り、成立確率は単調非減少です。</p>
+<p><strong>証明の概略</strong></p>
+<p>残りの <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mi>i</mi></mrow><annotation encoding="application/x-tex">k-i</annotation></semantics></math></span> 個を経路外から選び、階乗を約分すると<a href="#eq-pattern">式(33)</a>の右辺を得ます。経路外の署名者を停止集合から除いても候補の判定は変わらず、停止数は増えません。したがって、経路上の配置が同じなら、任意の <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> 個までの停止に耐えるかどうかは共通です。どちらの群でも先頭から取る数を増やせば、いったん成立した配置は成立したままです。</p>
+<p>他方の群で経路に現れる追加候補が <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> 個なら、1回の評価で調べる配置は最大 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow></msup></mrow><annotation encoding="application/x-tex">2^{a+b}</annotation></semantics></math></span> 通りです。配置ごとに候補の停止耐性を調べる費用もかかります。下降階乗の因子は高々 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span> 個または <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> 個で、群が大きくなると整数の桁数が増えます。二分探索では、群の合計サイズに対して対数回の評価で、目標に初めて届く追加数が分かります。追加不要と達成不能も区別できます。</p>
+<p><a href="data/groups.json"><code>paper/data/groups.json</code></a> の2番目の例は、一部の署名者を共有する2需要です。100万ASと200万ASの2群で、経路に現れる追加候補は5 ASだけです。調べる配置は32通りで、各群の半数を追加したときに任意の1 ASの停止に耐える確率は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3499999</mn><mi mathvariant="normal">/</mi><mn>7999996</mn></mrow><annotation encoding="application/x-tex">3499999/7999996</annotation></semantics></math></span> です。配置の95%で成立させるには、小さい群を先に進めると2,552,787 AS、大きい群を先に進めると2,776,393 ASの追加が必要です。<a href="GroupSurvey.lean"><code>paper/GroupSurvey.lean</code></a> で元の抽選との一致と最小性を証明しました。JSONの読み取り処理は証明の対象外です。</p>
+<div class="anchor" id="sec-one-law"></div>
+<h3>16.2 全段階を一つの分布で扱う</h3>
+<p><a href="#eq-sharp">式(32)</a>の上下限を段階ごとに実現できても、同じ分布で全段階の端点を取れるとは限りません。ここでは配置判定が単調です。代替経路が初めて使える段階の早い順に結果を並べ、最後まで使えないものを末尾に置きます。代替が役立つ停止の確率 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi></mrow><annotation encoding="application/x-tex">h</annotation></semantics></math></span> を先頭から割り当てると上限、末尾からなら下限に全段階で届きます。境界では確率を分け、各区分内では元の条件付き分布に従って停止状態を選びます。<a href="NestedCoupling.lean"><code>paper/NestedCoupling.lean</code></a> で任意の有限な単調事象列について証明しました。</p>
+<div class="anchor" id="sec-balance"></div>
+<h3>16.3 交互に追加する利点が消える条件</h3>
+<p><a href="#fig-shares">図5</a>の302 ASを等分し、AS 1を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi></mrow><annotation encoding="application/x-tex">G</annotation></semantics></math></span> に、AS 600を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span> に置きます。各群 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> 個で <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mi>k</mi><mo>+</mo><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">m=k+\ell</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mi>k</mi><mi mathvariant="normal">/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">x=k/n</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mi mathvariant="normal">ℓ</mi><mi mathvariant="normal">/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">y=\ell/n</annotation></semantics></math></span>、両ASが加わる確率を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span> とします。AS 2〜8は署名済みです。主経路 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">{</mo><mn>3</mn><mo separator="true">,</mo><mn>4</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\lbrace 3,4\rbrace</annotation></semantics></math></span> の代替にAS 2と、指定の一方、AS 1、両方が必要な場合を比べます。別の需要には <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">{</mo><mn>5</mn><mo separator="true">,</mo><mn>6</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\lbrace 5,6\rbrace</annotation></semantics></math></span> と <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">{</mo><mn>7</mn><mo separator="true">,</mo><mn>8</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\lbrace 7,8\rbrace</annotation></semantics></math></span> があります。</p>
+<div class="anchor" id="thm-balance"></div>
+<p><strong>定理20　総追加数を固定したときの最適配分</strong></p>
+<p>任意の1 ASの停止に耐える確率は順に <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>y</mi><mo>−</mo><mi>u</mi></mrow><annotation encoding="application/x-tex">x+y-u</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span> です。群間で順序が独立なら <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">u=xy</annotation></semantics></math></span> です。一方の群を先に埋める配分は第1の確率を最大にし、第3を最小にします。交互に進めると最大と最小が入れ替わります。群間の結合を自由にすると、3条件の下限は順に <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mi>y</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\max(x,y)</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>m</mi><mi mathvariant="normal">/</mi><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\max(0,m/n-1)</annotation></semantics></math></span> です。最後の下限には交互に進める利点がありません。</p>
+<p><strong>証明の概略</strong></p>
+<p>AS 3の停止から必要性が従い、主経路と署名者の重ならない代替があれば十分です。 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>&gt;</mo><mi mathvariant="normal">ℓ</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k\gt \ell+1</annotation></semantics></math></span> のとき、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> から <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">\ell</annotation></semantics></math></span> へ1枠移すと積 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">k\ell</annotation></semantics></math></span> は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mi mathvariant="normal">ℓ</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k-\ell-1</annotation></semantics></math></span> だけ増えます。これで整数の全配分を比較できます。指定の2 ASの群内順位を同順位または逆順にそろえ、残りを各群で一様に並べれば、すべての配分について同時に <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mi>y</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">u=\min(x,y)</annotation></semantics></math></span> または <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">u=\max(0,x+y-1)</annotation></semantics></math></span> を実現できます。</p>
+<div class="anchor" id="fig-scale"></div>
+<figure><a class="zoom" href="assets/ja/scale.png" title="図を拡大"><img loading="lazy" src="assets/ja/scale.png" width="1332" height="578" alt="各群151 AS、追加順と停止が独立。交互導入で99.75%に必要な追加数は、一方でよい場合は群間独立で154、依存が不明なら229。両方が必要なら順に263、266。"></a><figcaption><strong>図19</strong>　各群151 AS。GかHを優先、またはGから交互（GH）。追加順と停止は独立です。</figcaption><a class="experiment" href="scale.html?case=scale&amp;lang=ja">2群の分け方と必要な追加数を比べる <span aria-hidden="true">→</span></a></figure>
+<p>観測期間中に停止し得るのはAS 2と3だけで、各1%の確率で独立に止まります。代替経路が役立つのはAS 3だけの停止時です。目標の99.75%に届く条件は、追加順と停止が独立なら <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>m</mi></msub><mo>≥</mo><mn>25</mn><mi mathvariant="normal">/</mi><mn>33</mn></mrow><annotation encoding="application/x-tex">R_m\ge25/33</annotation></semantics></math></span>、両者の全結合で保証するなら <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>m</mi></msub><mo>≥</mo><mn>0.9976</mn></mrow><annotation encoding="application/x-tex">R_m\ge0.9976</annotation></semantics></math></span> です。後者では<a href="#fig-scale">図19</a>のGHは群間独立で288、301、302、群間も全結合なら301、301、302です。</p>
+<div class="anchor" id="tab-scale"></div>
+<p><strong>表18</strong>　100万AS、署名済み598,000 AS。各群151,000 AS。追加順と停止は独立で、最終列だけ群間の独立性を外します。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="表"><table>
+<thead>
+<tr>
+<th>必要なAS</th>
+<th style="text-align:right">G</th>
+<th style="text-align:right">GH</th>
+<th style="text-align:right">H</th>
+<th style="text-align:right">GH、群間は全結合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一方</td>
+<td style="text-align:right">114,394</td>
+<td style="text-align:right">153,306</td>
+<td style="text-align:right">114,394</td>
+<td style="text-align:right">228,787</td>
+</tr>
+<tr>
+<td>AS 1</td>
+<td style="text-align:right">114,394</td>
+<td style="text-align:right">228,787</td>
+<td style="text-align:right">265,394</td>
+<td style="text-align:right">228,787</td>
+</tr>
+<tr>
+<td>両方</td>
+<td style="text-align:right">265,394</td>
+<td style="text-align:right">262,858</td>
+<td style="text-align:right">265,394</td>
+<td style="text-align:right">265,394</td>
+</tr>
+</tbody>
+</table></div>
+<p>経路を固定した<a href="#tab-scale">表18</a>を含む <a href="data/scale.csv"><code>scale.csv</code></a> の全72件で、最小数より前の全段階が目標を下回る例を、一つの同時分布で実現できます（<a href="JointSchedule.lean"><code>paper/JointSchedule.lean</code></a>）。</p>
+<div class="anchor" id="sec-services"></div>
+<h2>17 サービス数が増えたときに何を保証するか</h2>
+<p>追加候補が多くても、経路上で結果を左右するASの数は変わらない場合があります。ここでは、結果を左右する署名者も、満たすべき需要も増やします。ある観測期間に、そのサービスの各需要で少なくとも一つ候補が残ればサービスが成立したとします。全サービスが同時に成立する確率、平均して何割が成立するか、一定割合以上が成立する確率の三つを区別します。</p>
+<div class="anchor" id="sec-conjunction"></div>
+<h3>17.1 すべての需要を同じ期間に満たす確率</h3>
+<p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>≥</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">d\ge1</annotation></semantics></math></span> 個のサービスを考えます。各ASの識別子を、サービス番号とサービス内の識別子の組にします。これで異なるサービスが同じASを参照することはなくなり、全需要をまとめた判定は各サービスの判定の論理積になります。ASが別でも、例えば保守時間帯が共通なら、成立するかどうかは互いに依存し得ます。</p>
+<div class="anchor" id="thm-services"></div>
+<p><strong>定理21　全件の同時成立率</strong></p>
+<p>各サービスの結果の分布を固定し、成立確率を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">r_i</annotation></semantics></math></span> とします。サービス間が独立なら同時成立率は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∏</mo><mi>i</mi></msub><msub><mi>r</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\prod_i r_i</annotation></semantics></math></span> です。各分布を保つ全結合で実現できる同時成立率は</p>
+<div class="anchor" id="eq-services"></div>
+<div class="equation" tabindex="0" role="group" aria-label="数式"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable width="100%"><mtr><mtd width="50%"></mtd><mtd><mrow><mi>max</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo>−</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>d</mi></munderover><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>r</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo fence="true">)</mo></mrow><mo>≤</mo><mi>A</mi><mo>≤</mo><munder><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>d</mi></mrow></munder><msub><mi>r</mi><mi>i</mi></msub></mrow></mtd><mtd width="50%"></mtd><mtd><mtext>(34)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">\max\left(0,1-\sum_{i=1}^d(1-r_i)\right)\le A\le\min_{1\le i\le d}r_i\tag{34}</annotation></semantics></math></span></div>
+<p>を満たす有理数全体です。</p>
+<p><strong>証明の概略</strong></p>
+<p>不成立の和事象を考えると下限、個別の成立を考えると上限が得られます。サービスを一つ加えるたびに、それまでの全件成立と新たな成立事象を<a href="#thm-coupling">定理18</a>と同様に結合します。目標を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span> とすると、直前の同時成立率を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span> 以上 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>+</mo><mn>1</mn><mo>−</mo><msub><mi>r</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">a+1-r_d</annotation></semantics></math></span> 以下に選べばよく、<a href="#eq-services">式(34)</a>からこの区間は直前に実現できる範囲と交わります。直前までの結果一つ一つの確率を保ったまま結合できるので、帰納法で結論を得ます。独立なときは確率の積を各結果について足し合わせます。</p>
+<div class="anchor" id="fig-services"></div>
+<figure><a class="zoom" href="assets/ja/services.png" title="図を拡大"><img loading="lazy" src="assets/ja/services.png" width="1311" height="504" alt="各サービスの成立率を99.99%に保つ。独立なら全件が同時に成立する確率は1,000件で90.483289%、10,000件で36.786105%。依存が不明な場合の下限は順に90%、0%。"></a><figcaption><strong>図20</strong>　各サービスの成立率を99.99%に保ったときの同時成立率。点線と破線は依存関係が不明な場合の上限と下限です。右の最大例では署名者が999,999 AS、需要が222,222件です。</figcaption><a class="experiment" href="services.html?case=services&amp;lang=ja">何件のサービスを同時に維持できるか試す <span aria-hidden="true">→</span></a></figure>
+<p><a href="#fig-services">図20</a>の各サービスには、<a href="#sec-balance">第16.3項</a>で指定の両ASを必要とした例の2需要を使います。9 ASがすべて署名済みです。ここからは別の停止分布を用います。各1 ASの単独停止と、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">{</mo><mn>2</mn><mo separator="true">,</mo><mn>3</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\lbrace 2,3\rbrace</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">{</mo><mn>1</mn><mo separator="true">,</mo><mn>4</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\lbrace 1,4\rbrace</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">{</mo><mn>600</mn><mo separator="true">,</mo><mn>3</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\lbrace 600,3\rbrace</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">{</mo><mn>5</mn><mo separator="true">,</mo><mn>7</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\lbrace 5,7\rbrace</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">{</mo><mn>6</mn><mo separator="true">,</mo><mn>8</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\lbrace 6,8\rbrace</annotation></semantics></math></span> の各組の同時停止にそれぞれ <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mn>50000</mn></mrow><annotation encoding="application/x-tex">1/50000</annotation></semantics></math></span>、停止なしに <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>49986</mn><mi mathvariant="normal">/</mi><mn>50000</mn></mrow><annotation encoding="application/x-tex">49986/50000</annotation></semantics></math></span> の確率を与えます。不成立になるのは5組の同時停止に限ります。 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9</mn><mi>d</mi></mrow><annotation encoding="application/x-tex">9d</annotation></semantics></math></span> 個のどのASについても、そのASが追加で止まると全件成立から不成立に変わる、確率が正の状態の組が存在します。</p>
+<div class="anchor" id="sec-service-share"></div>
+<h3>17.2 平均成立率と、一定割合を保てる確率</h3>
+<p>独立なときの同時成立率は、25件で99.750300%、26件で99.740325%です。目標99.75%に届くのは、独立な場合も全結合で保証する場合も25件までです。確率は異なりますが、同じ整数の間で目標を下回ります。</p>
+<p>111,111件では独立なときの同時成立率は約0.001494%です。それでも結果と独立に一様に1件を選べば、その成立率は99.99%です。ここでは通信量によらず各サービスに同じ重みを与えます。</p>
+<div class="anchor" id="thm-service-share"></div>
+<p><strong>定理22　成立するサービスの割合</strong></p>
+<p>不成立件数を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi></mrow><annotation encoding="application/x-tex">F</annotation></semantics></math></span>、成立割合を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>1</mn><mo>−</mo><mi>F</mi><mi mathvariant="normal">/</mi><mi>d</mi></mrow><annotation encoding="application/x-tex">C=1-F/d</annotation></semantics></math></span> とします。依存関係によらず、平均成立割合 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="double-struck">E</mi><mo stretchy="false">[</mo><mi>C</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">\mathbb{E}[C]</annotation></semantics></math></span> は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>r</mi><mi>i</mi></msub><mi mathvariant="normal">/</mi><mi>d</mi></mrow><annotation encoding="application/x-tex">\sum _i r_i/d</annotation></semantics></math></span> です。すべての <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">r_i</annotation></semantics></math></span> が同じ <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> で、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>≤</mo><mi>k</mi><mo>≤</mo><mi>d</mi></mrow><annotation encoding="application/x-tex">1\le k\le d</annotation></semantics></math></span> のとき、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> 件以上が不成立になる確率の最大値は</p>
+<div class="anchor" id="eq-tail-service"></div>
+<div class="equation" tabindex="0" role="group" aria-label="数式"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable width="100%"><mtr><mtd width="50%"></mtd><mtd><mrow><munder><mrow><mi>max</mi><mo>⁡</mo></mrow><mi>π</mi></munder><munder><mrow><mi>Pr</mi><mo>⁡</mo></mrow><mi>π</mi></munder><mo stretchy="false">[</mo><mi>F</mi><mo>≥</mo><mi>k</mi><mo stretchy="false">]</mo><mo>=</mo><mi>min</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><mn>1</mn><mo separator="true">,</mo><mfrac><mrow><mi>d</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>r</mi><mo stretchy="false">)</mo></mrow><mi>k</mi></mfrac><mo fence="true">)</mo></mrow></mrow></mtd><mtd width="50%"></mtd><mtd><mtext>(35)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">\max_{\pi}\Pr_{\pi}[F\ge k]=\min\left(1,\frac{d(1-r)}{k}\right)\tag{35}</annotation></semantics></math></span></div>
+<p>です。</p>
+<p><strong>証明の概略</strong></p>
+<p>不成立を示す指示変数を足すと、不成立件数の期待値は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>i</mi></msub><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>r</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\sum _i (1-r_i)</annotation></semantics></math></span> です。成立率が等しければ <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>r</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">d(1-r)</annotation></semantics></math></span> です。マルコフの不等式から上限が得られます。</p>
+<p>期待値が <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> 以下なら、確率 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>r</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi>k</mi></mrow><annotation encoding="application/x-tex">d(1-r)/k</annotation></semantics></math></span> で一様に選んだ <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> 件を不成立にし、残りの確率で全件を成立させます。期待値が <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> を超えるなら、一様に選んだ <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> 件の不成立と全件不成立を、期待値が合うように混ぜます。各サービスの不成立確率は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>r</mi></mrow><annotation encoding="application/x-tex">1-r</annotation></semantics></math></span> です。各場合に元の条件付き分布で停止状態を選ぶと、停止分布を保って上限が実現します。確率0の場合は除きます。</p>
+<p><a href="#eq-tail-service">式(35)</a>は、PadmanabhanとNatarajan[<a href="#ref-51">51</a>, 式(7)]が整理したベルヌーイ変数の和の既知の境界で、各確率が等しい場合です。ここでは元の停止分布を保つ構成も形式化しました。</p>
+<div class="anchor" id="sec-service-example"></div>
+<h3>17.3 全件成立が一度もなくても、毎回99.9%以上を保てる</h3>
+<p>目標割合を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>&lt;</mo><mi>q</mi><mo>≤</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">0\lt q\le1</annotation></semantics></math></span>、不成立の許容数を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>=</mo><mo stretchy="false">⌊</mo><mi>d</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>q</mi><mo stretchy="false">)</mo><mo stretchy="false">⌋</mo></mrow><annotation encoding="application/x-tex">b=\lfloor d(1-q)\rfloor</annotation></semantics></math></span> とします。不成立 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">b+1</annotation></semantics></math></span> 件以上と、成立 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>−</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">d-b</annotation></semantics></math></span> 件以上のそれぞれに<a href="#eq-tail-service">式(35)</a>を使うと、</p>
+<div class="anchor" id="eq-share-range"></div>
+<div class="equation" tabindex="0" role="group" aria-label="数式"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable width="100%"><mtr><mtd width="50%"></mtd><mtd><mrow><mn>1</mn><mo>−</mo><mi>min</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><mn>1</mn><mo separator="true">,</mo><mfrac><mrow><mi>d</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>r</mi><mo stretchy="false">)</mo></mrow><mrow><mi>b</mi><mo>+</mo><mn>1</mn></mrow></mfrac><mo fence="true">)</mo></mrow><mo>≤</mo><mi>Pr</mi><mo>⁡</mo><mo stretchy="false">[</mo><mi>C</mi><mo>≥</mo><mi>q</mi><mo stretchy="false">]</mo><mo>≤</mo><mi>min</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><mn>1</mn><mo separator="true">,</mo><mfrac><mrow><mi>d</mi><mi>r</mi></mrow><mrow><mi>d</mi><mo>−</mo><mi>b</mi></mrow></mfrac><mo fence="true">)</mo></mrow></mrow></mtd><mtd width="50%"></mtd><mtd><mtext>(36)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">1-\min\left(1,\frac{d(1-r)}{b+1}\right)\le\Pr[C\ge q]\le \min\left(1,\frac{dr}{d-b}\right)\tag{36}</annotation></semantics></math></span></div>
+<p>を得ます。両端を与える結合を混ぜることで、各分布を保って区間内の任意の有理数を実現できます。</p>
+<p>最大の例で99.9%を保つ条件は、不成立111件以下です。 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>112</mn></mrow><annotation encoding="application/x-tex">k=112</annotation></semantics></math></span> とすると、目標を達成する確率の下限は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mn>111111</mn><mi mathvariant="normal">/</mi><mn>1120000</mn></mrow><annotation encoding="application/x-tex">1-111111/1120000</annotation></semantics></math></span>、すなわち90.079375%です。</p>
+<p>別の結合を考えます。不成立件数を確率0.1111で12件、それ以外で11件とし、その件数のサービスを一様に選びます。不成立件数の期待値は11.1111件です。各サービスの分布を保ったまま、必ず99.9%以上が成立し、全件が成立する期間は一度もありません。</p>
+<div class="anchor" id="tab-coverage"></div>
+<p><strong>表19</strong>　111,111件で各サービスの停止分布を固定し、サービス間の依存を自由にした場合。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="表"><table>
+<thead>
+<tr>
+<th>指標</th>
+<th>最小値</th>
+<th>最大値</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全件成立する確率</td>
+<td>0%</td>
+<td>99.99%</td>
+</tr>
+<tr>
+<td>99.9%以上が成立する確率</td>
+<td>90.079375%</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>平均成立割合</td>
+<td>99.99%</td>
+<td>99.99%</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#tab-coverage">表19</a>の証明は <a href="ParallelServices.lean"><code>paper/ParallelServices.lean</code></a> と <a href="ServiceShare.lean"><code>paper/ServiceShare.lean</code></a> にあります。<a href="data/services.csv"><code>services.csv</code></a> の23例は丸める前に目標と比較しました。<a href="#sec-shared">第19節</a>では全サービスの主経路に共通のASを加えます。</p>
+<div class="anchor" id="sec-response"></div>
+<h2>18 ほかのプロトコルに共通する確率計算</h2>
+<p>DNSSECでは、二つの条件が重なると応答が届かない例があります。QUICでは、二つが重なって初めて応答を送り切れる例があります。TLSでは方式が一致する組合せが2通りあります。各条件が起きる確率をそろえても、条件の重なりが増えるときに成立率が上がるか下がるかは判定によって変わります。<a href="#sec-protocols">第12節</a>の判定器を使い、検査ごとに別の実験を考えます。</p>
+<div class="anchor" id="sec-binary"></div>
+<h3>18.1 二つの入力で決まる任意の判定</h3>
+<p>それぞれの分布が既知の結果から、二つの特徴 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo separator="true">,</mo><mi>Y</mi></mrow><annotation encoding="application/x-tex">X,Y</annotation></semantics></math></span> を0か1で読み取ります。 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mi>Pr</mi><mo>⁡</mo><mo stretchy="false">[</mo><mi>X</mi><mo>=</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">r=\Pr[X=1]</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mi>Pr</mi><mo>⁡</mo><mo stretchy="false">[</mo><mi>Y</mi><mo>=</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">s=\Pr[Y=1]</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mi>Pr</mi><mo>⁡</mo><mo stretchy="false">[</mo><mi>X</mi><mo>=</mo><mi>Y</mi><mo>=</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">u=\Pr[X=Y=1]</annotation></semantics></math></span> とします。成否がこの2入力だけで決まる場合を考え、入力が <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo separator="true">,</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i,j</annotation></semantics></math></span> のときの成否を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">v_{ij}</annotation></semantics></math></span> とします。1が成立、0が不成立です。</p>
+<div class="anchor" id="thm-response"></div>
+<p><strong>定理23　条件の重なりと成立率</strong></p>
+<p>16種類の真理値表のどれについても、成立率は</p>
+<div class="anchor" id="eq-response"></div>
+<div class="equation" tabindex="0" role="group" aria-label="数式"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable width="100%"><mtr><mtd width="50%"></mtd><mtd><mrow><msub><mi>v</mi><mn>00</mn></msub><mo>+</mo><mo stretchy="false">(</mo><msub><mi>v</mi><mn>10</mn></msub><mo>−</mo><msub><mi>v</mi><mn>00</mn></msub><mo stretchy="false">)</mo><mi>r</mi><mo>+</mo><mo stretchy="false">(</mo><msub><mi>v</mi><mn>01</mn></msub><mo>−</mo><msub><mi>v</mi><mn>00</mn></msub><mo stretchy="false">)</mo><mi>s</mi><mo>+</mo><mo stretchy="false">(</mo><msub><mi>v</mi><mn>11</mn></msub><mo>−</mo><msub><mi>v</mi><mn>10</mn></msub><mo>−</mo><msub><mi>v</mi><mn>01</mn></msub><mo>+</mo><msub><mi>v</mi><mn>00</mn></msub><mo stretchy="false">)</mo><mi>u</mi></mrow></mtd><mtd width="50%"></mtd><mtd><mtext>(37)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">v_{00}+(v_{10}-v_{00})r+(v_{01}-v_{00})s+ (v_{11}-v_{10}-v_{01}+v_{00})u\tag{37}</annotation></semantics></math></span></div>
+<p>です。独立なら <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mi>r</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">u=rs</annotation></semantics></math></span> です。実現できる成立率の範囲は、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>r</mi><mo>+</mo><mi>s</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">u=\max(0,r+s-1)</annotation></semantics></math></span> と <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>r</mi><mo separator="true">,</mo><mi>s</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">u=\min(r,s)</annotation></semantics></math></span> を代入し、小さい方を下限、大きい方を上限とする区間です。元の両分布を保ちながら、区間内の任意の有理数を実現できます。</p>
+<p><strong>証明の概略</strong></p>
+<p>入力 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>00</mn><mo separator="true">,</mo><mn>01</mn><mo separator="true">,</mo><mn>10</mn><mo separator="true">,</mo><mn>11</mn></mrow><annotation encoding="application/x-tex">00,01,10,11</annotation></semantics></math></span> の各判定に順に <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>r</mi><mo>−</mo><mi>s</mi><mo>+</mo><mi>u</mi><mo separator="true">,</mo><mi>s</mi><mo>−</mo><mi>u</mi><mo separator="true">,</mo><mi>r</mi><mo>−</mo><mi>u</mi><mo separator="true">,</mo><mi>u</mi></mrow><annotation encoding="application/x-tex">1-r-s+u,s-u,r-u,u</annotation></semantics></math></span> の重みを付けます。<a href="#thm-coupling">定理18</a>と同じ4区画の構成で <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span> の区間を求め、<a href="#eq-response">式(37)</a>のアフィン関数で移します。傾きは負や0にもなります。</p>
+<div class="anchor" id="tab-response"></div>
+<p><strong>表20</strong>　各入力を1とする条件と、入力 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>00</mn><mo separator="true">,</mo><mn>01</mn><mo separator="true">,</mo><mn>10</mn><mo separator="true">,</mo><mn>11</mn></mrow><annotation encoding="application/x-tex">00,01,10,11</annotation></semantics></math></span> の順に並べた判定。対象は各行に示した処理です。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="表"><table>
+<thead>
+<tr>
+<th>判定</th>
+<th><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">X=1</annotation></semantics></math></span></th>
+<th><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">Y=1</annotation></semantics></math></span></th>
+<th style="text-align:right">成否</th>
+<th>成立率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DNSSECの配送</td>
+<td>新旧鍵を併用</td>
+<td>TCP上限が小</td>
+<td style="text-align:right">1110</td>
+<td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>u</mi></mrow><annotation encoding="application/x-tex">1-u</annotation></semantics></math></span></td>
+</tr>
+<tr>
+<td>TLS 1.3の合意</td>
+<td>サーバーがSHA2</td>
+<td>クライアントがSHA2</td>
+<td style="text-align:right">1001</td>
+<td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>r</mi><mo>−</mo><mi>s</mi><mo>+</mo><mn>2</mn><mi>u</mi></mrow><annotation encoding="application/x-tex">1-r-s+2u</annotation></semantics></math></span></td>
+</tr>
+<tr>
+<td>QUICの応答</td>
+<td>鍵共有が2件</td>
+<td>ML-DSA-44</td>
+<td style="text-align:right">0001</td>
+<td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span></td>
+</tr>
+<tr>
+<td>IKEv2の送信</td>
+<td>双方が分割可能</td>
+<td>ML-KEM-512</td>
+<td style="text-align:right">0111</td>
+<td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>+</mo><mi>s</mi><mo>−</mo><mi>u</mi></mrow><annotation encoding="application/x-tex">r+s-u</annotation></semantics></math></span></td>
+</tr>
+<tr>
+<td>SSHの方式選択</td>
+<td>INIT上限が大</td>
+<td>REPLY上限が大</td>
+<td style="text-align:right">1111</td>
+<td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn></mrow><annotation encoding="application/x-tex">1</annotation></semantics></math></span></td>
+</tr>
+<tr>
+<td>SSHの予備確保</td>
+<td>INIT上限が大</td>
+<td>REPLY上限が大</td>
+<td style="text-align:right">0001</td>
+<td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="anchor" id="fig-response"></div>
+<figure><a class="zoom" href="assets/ja/response.png" title="図を拡大"><img loading="lazy" src="assets/ja/response.png" width="1327" height="477" alt="2条件の割合を80%と75%に固定したときの成立率の範囲。DNSSECは25〜45%、TLSは55〜95%、QUICとSSHの予備は55〜75%、IKEv2は80〜100%、SSHの通常時は100%。"></a><figcaption><strong>図21</strong>　各条件の確率を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mn>0.80</mn></mrow><annotation encoding="application/x-tex">r=0.80</annotation></semantics></math></span>、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>0.75</mn></mrow><annotation encoding="application/x-tex">s=0.75</annotation></semantics></math></span> とした合成例。点は独立な場合の <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mn>0.60</mn></mrow><annotation encoding="application/x-tex">u=0.60</annotation></semantics></math></span>、線は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span> を0.55から0.75まで動かした範囲です。各行の検査内容が違うため、優劣は比較できません。</figcaption><a class="experiment" href="dependence.html?case=dependence&amp;lang=ja">入力の重なりを変えて6通りの判定を比べる <span aria-hidden="true">→</span></a></figure>
+<div class="anchor" id="sec-bits"></div>
+<h3>18.2 判定が分かれる条件</h3>
+<p><strong>DNSSEC。</strong>子ゾーンのDNSKEY応答は、ML-DSA-44とML-DSA-65を併用する期間に10,746バイト、移行後に7,595バイトです。どちらもUDPの1,232バイトを超えます。TCPで応答全体を再送したとき、上限12,288バイトなら両方届き、8,192バイトなら移行後だけ届きます。</p>
+<p><strong>TLS 1.3。</strong>サーバーが使うのはSLH-DSA-SHA2-128sかSLH-DSA-SHAKE-128sです。クライアントもどちらか一つを提示し、証明書用には別の方式一覧を送りません。中間証明書はなく、いずれも認証の2メッセージは <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8214</mn><mo>+</mo><mn>7864</mn><mo>=</mo><mn>16078</mn></mrow><annotation encoding="application/x-tex">8214+7864=16078</annotation></semantics></math></span> バイトで、16,384バイトの枠に収まります。方式の不一致は枠を広げても解消しません[<a href="#ref-30">30</a>]。</p>
+<p><strong>QUIC。</strong>サーバーの選択をX25519MLKEM768に固定します。クライアントがSecP256r1MLKEM768の鍵共有も加えると、ClientHelloは1,506バイトから2,759バイトに増えます[<a href="#ref-33">33</a>]。クライアントのInitialをすべて受信したとき、アドレス検証前の送信上限は7,650バイトまたは11,700バイトです[<a href="#ref-31">31</a>, 第8.1節]。応答にはML-DSA-44なら8,476バイト、ML-DSA-87なら14,426バイト必要です。途中の追加受信はなく、クライアントの送信負担は評価していません。</p>
+<p><strong>IKEv2。</strong>Curve25519の後にML-KEM-512で鍵交換を1回追加すると、認証本文各256バイトを含む3往復が6データグラムに収まります。ML-KEM-768では中間交換の要求が1,249バイトになり、上限1,232バイトを超えます。双方が分割を使えるときに限り要求を分割でき、全体で7データグラムになります[<a href="#ref-36">36</a>, <a href="#ref-37">37</a>]。</p>
+<p><strong>SSH。</strong>INITの上限は1,195または1,221バイト、REPLYの上限は4,966または5,015バイトです。sntrupを含むハイブリッド方式は小さい方の上限でも選べます。どちらか一系統を外しても選択肢を残すには、ML-KEMを含む方式も収まる必要があり、両方の上限を大きい方にする必要があります。</p>
+<div class="anchor" id="sec-compose"></div>
+<h3>18.3 別々に実行する検査を組み合わせる</h3>
+<p>各検査 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span> の成立率が区間 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><msub><mi>L</mi><mi>i</mi></msub><mo separator="true">,</mo><msub><mi>U</mi><mi>i</mi></msub><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[L_i,U_i]</annotation></semantics></math></span> 内のどの有理数も取れるとします。各検査の分布を個別に選べて、検査間の依存に制限がなければ、全件成立率の範囲は正確に</p>
+<div class="anchor" id="eq-compose"></div>
+<div class="equation" tabindex="0" role="group" aria-label="数式"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable width="100%"><mtr><mtd width="50%"></mtd><mtd><mrow><mo fence="true">[</mo><mi>max</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>L</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo fence="true">)</mo></mrow><mo separator="true">,</mo><munder><mrow><mi>min</mi><mo>⁡</mo></mrow><mi>i</mi></munder><msub><mi>U</mi><mi>i</mi></msub><mo fence="true">]</mo></mrow></mtd><mtd width="50%"></mtd><mtd><mtext>(38)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">\left[\max\left(0,1-\sum_i(1-L_i)\right), \min_i U_i\right]\tag{38}</annotation></semantics></math></span></div>
+<p>です。この中の値 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span> を実現するには、各成立率を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>L</mi><mi>i</mi></msub><mo separator="true">,</mo><mi>a</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\max(L_i,a)</annotation></semantics></math></span> とします。どれかが下限から増えれば、その検査だけで不成立確率が <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>a</mi></mrow><annotation encoding="application/x-tex">1-a</annotation></semantics></math></span> になります。いずれも増えなければ元の下限を使えます。どちらの場合も<a href="#thm-services">定理21</a>によって <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span> を実現できます。</p>
+<p>DNSSECとTLSを別々に試す場合、すべて独立なら <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.40</mn><mo>×</mo><mn>0.65</mn><mo>=</mo><mn>0.26</mn></mrow><annotation encoding="application/x-tex">0.40\times0.65=0.26</annotation></semantics></math></span> です。各検査内の2条件だけが独立なら5〜40%、両方の独立性を外すと0〜45%です。両方の検査を必ず行うと仮定します。名前解決に成功して初めてTLS接続を試す場合には、試行条件を反映した別の分布が必要です。</p>
+<p><a href="ProtocolLaws.lean"><code>paper/ProtocolLaws.lean</code></a> が各判定を <a href="Response.lean"><code>paper/Response.lean</code></a> の定理に接続し、<a href="ServiceEvents.lean"><code>paper/ServiceEvents.lean</code></a> が検査の組合せを扱います。<a href="data/responses.csv"><code>responses.csv</code></a> の値は、指定した条件での処理の成立率です。攻撃の成功率や通信全体の安全性はここから推定できません。</p>
+<div class="anchor" id="sec-shared"></div>
+<h2>19 複数の相手が同じ設定や署名者を共有する場合</h2>
+<p>一つのゾーンが公開するDNSKEYの集合を、多くのリゾルバーが受け取ります。ある上流ASが多くの顧客向けに経路広告へ署名することもあります。ゾーンの状態や上流ASの稼働状態を相手ごとに選び直すと、1件ずつの成立率は正しくても、全件が同時に成立する確率を見誤ることがあります。</p>
+<div class="anchor" id="sec-conditional"></div>
+<h3>19.1 共通の状態で場合を分ける</h3>
+<p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>≥</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">d\ge1</annotation></semantics></math></span> 件の検査で同じ状態 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi></mrow><annotation encoding="application/x-tex">X</annotation></semantics></math></span> を共有します。検査 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span> ごとに、共通の <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi></mrow><annotation encoding="application/x-tex">X</annotation></semantics></math></span> と個別の入力 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">Y_i</annotation></semantics></math></span> の組の分布が与えられ、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi></mrow><annotation encoding="application/x-tex">X</annotation></semantics></math></span> の周辺分布 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\rho</annotation></semantics></math></span> はどの組でも一致するとします。 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">X=x</annotation></semantics></math></span> のときに <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><msub><mi>Y</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">T_i(x,Y_i)</annotation></semantics></math></span> が成立する条件付き確率を <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">p_i(x)</annotation></semantics></math></span> とします。確率0の状態での値は結果に影響しません。部品の状態ごとに場合を分ける方法は、ネットワークの信頼性評価でも使われています[<a href="#ref-52">52</a>, 式(2)]。</p>
+<div class="anchor" id="thm-shared"></div>
+<p><strong>定理24　共通入力と個別入力の分布を固定した全件成立率</strong></p>
+<p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi></mrow><annotation encoding="application/x-tex">X</annotation></semantics></math></span> を固定した後の個別入力の依存関係を自由にすると、全件が成立する確率は次の範囲の任意の有理数を取り、範囲外には出ません。</p>
+<div class="anchor" id="eq-shared"></div>
+<div class="equation" tabindex="0" role="group" aria-label="数式"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable width="100%"><mtr><mtd width="50%"></mtd><mtd><mrow><mo fence="true">[</mo><munder><mo>∑</mo><mi>x</mi></munder><mi>ρ</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mi>max</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo fence="true">)</mo></mrow><mo separator="true">,</mo><mtext> </mtext><munder><mo>∑</mo><mi>x</mi></munder><mi>ρ</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><munder><mrow><mi>min</mi><mo>⁡</mo></mrow><mi>i</mi></munder><msub><mi>p</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo fence="true">]</mo></mrow></mtd><mtd width="50%"></mtd><mtd><mtext>(39)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">\left[ \sum_x\rho(x)\max\left(0,1-\sum_i(1-p_i(x))\right), \ \sum_x\rho(x)\min_i p_i(x) \right]\tag{39}</annotation></semantics></math></span></div>
+<p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi></mrow><annotation encoding="application/x-tex">X</annotation></semantics></math></span> の下で個別入力が条件付き独立なら <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>x</mi></msub><mi>ρ</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><msub><mo>∏</mo><mi>i</mi></msub><msub><mi>p</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\sum _x\rho(x)\prod_i p_i(x)</annotation></semantics></math></span> です。相手ごとに組全体を独立に選ぶと <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∏</mo><mi>i</mi></msub><msub><mo>∑</mo><mi>x</mi></msub><mi>ρ</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><msub><mi>p</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\prod_i\sum _x\rho(x)p_i(x)</annotation></semantics></math></span> です。</p>
+<p><strong>証明の概略</strong></p>
+<p>任意の同時分布で、正の確率を持つ <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi></mrow><annotation encoding="application/x-tex">X</annotation></semantics></math></span> の各値について、個別入力の条件付き分布は組の分布から決まります。<a href="#thm-services">定理21</a>を各状態に適用し、上下限をそれぞれ平均します。逆に状態ごとに端点を実現する分布を選び、 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\rho(x)</annotation></semantics></math></span> で重みを付けると、すべての組の分布を保てます。各状態で同じ比率で両端の分布を混ぜれば、区間内の任意の有理数を実現できます。</p>
+<p>各状態で全員の成立率が等しく <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mi>p</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">p_i(x)=p(x)</annotation></semantics></math></span> なら、<a href="#eq-share-range">式(36)</a>の両端も同様に平均できます。条件付き独立のとき、凸性から <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="double-struck">E</mi><mo stretchy="false">[</mo><mi>p</mi><mo stretchy="false">(</mo><mi>X</mi><msup><mo stretchy="false">)</mo><mi>d</mi></msup><mo stretchy="false">]</mo><mo>≥</mo><mo stretchy="false">(</mo><mi mathvariant="double-struck">E</mi><mo stretchy="false">[</mo><mi>p</mi><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo><msup><mo stretchy="false">)</mo><mi>d</mi></msup></mrow><annotation encoding="application/x-tex">\mathbb{E}[p(X)^d]\ge(\mathbb{E}[p(X)])^d</annotation></semantics></math></span> です。Leanでは <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> と <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>p</mi><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">p^k</annotation></semantics></math></span> の共分散が非負であることを使い、帰納法でこの不等式を証明しました。</p>
+<div class="anchor" id="fig-shared"></div>
+<figure><a class="zoom" href="assets/ja/shared.png" title="図を拡大"><img loading="lazy" src="assets/ja/shared.png" width="1326" height="466" alt="DNSSECで1件の配送率は40%。10件すべてに届く確率はゾーンの状態を毎回選ぶと約0.0105%、共有してTCP上限だけを独立に選ぶと約20%。"></a><figcaption><strong>図22</strong>　左は3件の入力の与え方、右は全リゾルバーにDNSKEY応答が届く確率です。1件の成立率はどちらも40%です。実線ではゾーンの新旧鍵の併用状態だけを共有し、TCPの上限を独立に選びます。</figcaption><a class="experiment" href="shared.html?case=shared&amp;lang=ja">同じ設定や上流ASを共有する効果を試す <span aria-hidden="true">→</span></a></figure>
+<div class="anchor" id="sec-fanout"></div>
+<h3>19.2 一つのゾーン、一つのサーバーを共有する効果</h3>
+<p><a href="#fig-shared">図22</a>ではゾーンが新旧鍵を併用している確率が80%です。各リゾルバーのTCP上限が小さい確率は75%で、ゾーンの状態とは独立です。移行後なら全員に届きます。併用中に受け取れる確率は各25%です。TCP上限も互いに独立なら、10件すべてに届く確率は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.2</mn><mo>+</mo><mn>0.8</mn><mo stretchy="false">(</mo><mn>0.25</mn><msup><mo stretchy="false">)</mo><mn>10</mn></msup></mrow><annotation encoding="application/x-tex">0.2+0.8(0.25)^{10}</annotation></semantics></math></span> で約20%です。ゾーンの状態まで毎回独立に選ぶと <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>0.4</mn><mn>10</mn></msup></mrow><annotation encoding="application/x-tex">0.4^{10}</annotation></semantics></math></span> で約0.0105%です。共通の状態の下でTCP上限の依存関係を自由にした場合も、2件以上なら全件成立率は20〜40%の範囲に収まります。</p>
+<div class="anchor" id="tab-shared"></div>
+<p><strong>表21</strong>　10件がすべて成立する確率（%）。<a href="#tab-response">表20</a>の各行で、個々の組の中では2入力を独立に選びます。毎回選択では組全体を選び直します。後の3列は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi></mrow><annotation encoding="application/x-tex">X</annotation></semantics></math></span> を共有し、個別入力が条件付き独立の場合と<a href="#eq-shared">式(39)</a>の上下限を示します。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="表"><table>
+<thead>
+<tr>
+<th>検査</th>
+<th>毎回選択</th>
+<th>条件付き独立</th>
+<th style="text-align:right">下限</th>
+<th style="text-align:right">上限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DNSSEC</td>
+<td>0.010486</td>
+<td>20.000076</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">40</td>
+</tr>
+<tr>
+<td>TLS 1.3</td>
+<td>1.346274</td>
+<td>4.505100</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">65</td>
+</tr>
+<tr>
+<td>QUIC</td>
+<td>0.604662</td>
+<td>4.505081</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">60</td>
+</tr>
+<tr>
+<td>IKEv2</td>
+<td>59.873694</td>
+<td>81.126270</td>
+<td style="text-align:right">80</td>
+<td style="text-align:right">95</td>
+</tr>
+<tr>
+<td>SSHの方式選択</td>
+<td>100</td>
+<td>100</td>
+<td style="text-align:right">100</td>
+<td style="text-align:right">100</td>
+</tr>
+<tr>
+<td>SSHの予備確保</td>
+<td>0.604662</td>
+<td>4.505081</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">60</td>
+</tr>
+</tbody>
+</table></div>
+<p>各状態で成立率が相手によって異なると、逆の結果も起こります。<a href="#sec-bits">第18.2項</a>のTLSの例で、一方のクライアントはSHAKE系だけを、もう一方はSHA2系だけを提示するとします。サーバーがSHA2系を選ぶ確率は80%です。接続ごとに独立に選べれば両方と合意する確率は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.2</mn><mo>×</mo><mn>0.8</mn><mo>=</mo><mn>0.16</mn></mrow><annotation encoding="application/x-tex">0.2\times0.8=0.16</annotation></semantics></math></span> です。1方式に固定した場合は両方と同時に合意できません。各クライアント単独での合意率は変わりません。</p>
+<div class="anchor" id="sec-transit"></div>
+<h3>19.3 100万ASのうち上流の1 ASを共有する</h3>
+<p><a href="#sec-services">第17節</a>の各サービスで、主経路 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">{</mo><mn>3</mn><mo separator="true">,</mo><mn>4</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\lbrace 3,4\rbrace</annotation></semantics></math></span> に共通の上流ASを加えます。コード中の0はこのASを識別するための内部ラベルです。BGPの広告にAS番号0を含めることはありません[<a href="#ref-53">53</a>]。ほかの3候補と各サービスの停止分布は保ちます。共通のASが署名できる確率を99%とし、各サービスの局所的な停止とは個別に独立とします。上流の停止時には第1需要で <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">{</mo><mn>1</mn><mo separator="true">,</mo><mn>600</mn><mo separator="true">,</mo><mn>2</mn><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\lbrace 1,600,2\rbrace</annotation></semantics></math></span> が必要になり、どれか1 ASの単独停止でも不成立です。各サービスの成立率は上流の停止時が <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>49992</mn><mi mathvariant="normal">/</mi><mn>50000</mn></mrow><annotation encoding="application/x-tex">49992/50000</annotation></semantics></math></span>、稼働時が <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>49995</mn><mi mathvariant="normal">/</mi><mn>50000</mn></mrow><annotation encoding="application/x-tex">49995/50000</annotation></semantics></math></span> です。</p>
+<p>111,111サービスで100万AS、222,222需要となり、どのASの停止も全体の判定を変え得ます。全件成立率99.75%に届く最大件数は、条件付き独立でも、組の分布を保つすべての結合で保証する場合も、25件から24件に減ります。25件で前者は約99.748804%、後者の下限は99.7485%です。主経路に必要な署名を増やしたため、個々の成立率も変わりました。先の凸性による比較ではこの条件を固定しています。</p>
+<p>111,111件すべてが成立する確率は、条件付き独立なら約0.001479%です。目標を99.9%以上の成立にすると、前と同じく111件の不成立を許せます。この目標に到達する確率の下限は <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>72015881</mn><mi mathvariant="normal">/</mi><mn>80000000</mn></mrow><annotation encoding="application/x-tex">72015881/80000000</annotation></semantics></math></span>、すなわち90.01985125%で、上限は100%です。どちらの端点も、共通の署名者と各サービスの組の分布を保って実現できます。</p>
+<p>共通の署名者を同じIDで表した経路の検査は <a href="Transit.lean"><code>paper/Transit.lean</code></a> にあります。<a href="SharedLaw.lean"><code>paper/SharedLaw.lean</code></a> では、共通の状態に応じて同時分布を分解します。この結果を使って <a href="SharedBounds.lean"><code>paper/SharedBounds.lean</code></a> で上下限を証明し、<a href="SharedChecks.lean"><code>paper/SharedChecks.lean</code></a> で <a href="data/shared.csv"><code>shared.csv</code></a> の各検査に適用しました。</p>
 <div class="anchor" id="sec-discussion"></div>
-<h2>16 考察</h2>
-<div class="anchor" id="sub-16-1"></div>
-<h3>16.1 移行判断に必要な記録</h3>
+<h2>20 考察</h2>
+<div class="anchor" id="sub-20-1"></div>
+<h3>20.1 移行判断に必要な記録</h3>
 <p>ある地域で実装率が上昇したとします。実装が増えた場所が対象経路の外なら、<a href="#eq-service">式(5)</a>で使える候補は変わりません。対象の受信者だけが先にPQCを必須にすれば、従来署名だけで届いていた候補を失います。逆に、全署名者が準備を済ませても、受信者が従来署名だけで別の広告を受理できるなら、そこで選択される経路すべてに由来の保証を適用できません。</p>
 <p>運用上は、まず受信者と宛先を一組ずつ指定し、どの接続にどの受信方針を適用するかを記録します。次に、許容する各候補経路について、署名鍵の利用可否と広告長を調べます。候補を増やす際には障害を共有するASも記録します。<a href="#tab-cuts">表2</a>の例のように経路数が同じでも、一つのASの停止で失う候補数は違います。</p>
 <p>この作業を経て初めて、各接続で必要になる変更の順序を計算できます。片側ずつの切替に失敗する接続を抽出し、その依存関係を調べます。強連結成分を構成する拠点を同じ時刻に設定しても、変更の一部が先に反映される装置や配送中の広告があれば、計画を再評価する必要があります。変更時刻をそろえられない環境では、併記できる長さまで広告を小さくする、移行先の方式を替える、送信を保留する、という選択肢に異なる費用が生じます。</p>
-<div class="anchor" id="sub-16-2"></div>
-<h3>16.2 適用範囲と残る課題</h3>
+<div class="anchor" id="sub-20-2"></div>
+<h3>20.2 適用範囲と残る課題</h3>
 <p><strong>何を信頼するか。</strong>受理した経路の由来は、起点許可、鍵の対応、誠実なASの送信規律、署名記録を前提とします。署名した時点の広告意思が、現在も撤回されていないことは別の性質です。正規の鍵を持つASの経路輸出方針、データ転送先、経路の最適性も<a href="#eq-safe">式(2)</a>には含みません。</p>
 <p><strong>どの時点を観測するか。</strong><a href="#thm-scc">定理5</a>では各拠点が一度だけ変更し、二つの端点に関する制約を固定します。経路選択の結果に応じて他の接続の制約が変わる場合や、同じ拠点に暫定設定を挟める場合には、別の状態空間が必要です。候補の存在から実際のBGPの収束、障害時の到達性、処理遅延を導くこともできません。</p>
 <p><strong>どの方式が共に止まるか。</strong>本稿の系統は運用者が停止単位として指定した分類です。方式名が違っても、共通の暗号ライブラリ、鍵保管装置、認証基盤の障害で同時に停止することがあります。<a href="#thm-mixed">定理16</a>でそうした停止の重なりを扱えますが、想定から漏れた停止に保証は及びません。</p>
-<p><strong>処理時間との関係。</strong>Sikeridisら[<a href="#ref-50">50</a>]は、TLSの証明書列で異なる耐量子署名を組み合わせ、接続時間と処理件数への影響を測定しました。実装によって、短い署名でも生成に時間を要する場合があります。本稿で比較できるのは、指定した受理条件と送受信の上限を満たすかどうかです。</p>
+<p><strong>処理時間との関係。</strong>Sikeridisら[<a href="#ref-54">54</a>]は、TLSの証明書列で異なる耐量子署名を組み合わせ、接続時間と処理件数への影響を測定しました。実装によって、短い署名でも生成に時間を要する場合があります。本稿で比較できるのは、指定した受理条件と送受信の上限を満たすかどうかです。</p>
 <div class="anchor" id="sec-conclusion"></div>
-<h2>17 結論</h2>
+<h2>21 結論</h2>
 <p>BGPsecの8区間の合成例では、SLH-DSA-128sへの移行で追加分が1,657〜2,411バイトの場合、両端の設定が異なる間に併記を要求すると直線上の全拠点を一括で変える必要があります。旧受信側が新署名だけでも受理すれば、配送中の広告を待って順番に変更できます。併記が収まる場合は、各閉路でどの拠点が併記するかが切替の可否を決めます。</p>
-<p>移行先の選び方にも同じ配置の問題があります。3拠点の例では、一系統の停止に備えるための最低対応数は、方式を事前にそろえる場合の2と、対応数しか分からない場合の15に分かれました。さらに系統をまたぐ2方式の同時停止を許すと、事前調整の最低数だけが3に増えます。確率で可用性の目標を置く場合には、どのASから署名を始めるか、どのASが一緒に止まるかに加え、この二つの関係も必要な追加数を左右します。</p>
+<p>移行先の選び方にも同じ配置の問題があります。3拠点の例では、一系統の停止に備えるための最低対応数は、方式を事前にそろえる場合の2と、対応数しか分からない場合の15に分かれました。さらに系統をまたぐ2方式の同時停止を許すと、事前調整の最低数だけが3に増えます。確率で可用性の目標を置く場合には、どのASから署名を始めるか、どのASが一緒に止まるかに加え、この二つの関係も必要な追加数を左右します。群内の順序を一様とした比較では、必要な署名者を代替できるかで配分の優劣が逆転しました。大規模な網では全件の同時成立を求めるのか、成立する割合に目標を置くのかを先に定める必要があります。</p>
 <div class="anchor" id="sec-artifact"></div>
 <h2>付録A 再現手順と定理の対応</h2>
 <div class="anchor" id="sub-a-1"></div>
 <h3>A.1 研究コードと補足証明</h3>
 <p><a href="https://github.com/quantumshiro/pqc-network-proofs">PQC Network Proofs</a> の研究コードは<a href="https://github.com/quantumshiro/pqc-network-proofs/tree/e24878883f8525975f63c243c325f64f5c23b2d4"><code>e24878883f8525975f63c243c325f64f5c23b2d4</code></a> を使用しました。補足証明は原稿に同梱しています。<a href="#thm-phase">系6</a>と<a href="#thm-mixed">定理16</a>は <a href="Checks.lean"><code>paper/Checks.lean</code></a>、<a href="#thm-deadline">定理7</a>は <a href="Policy.lean"><code>paper/Policy.lean</code></a> の <code>eight_iff</code>、<a href="#thm-windows">定理8</a>は <a href="Windows.lean"><code>paper/Windows.lean</code></a> の <code>order_iff</code> で確認できます。<a href="#thm-bridge">定理12</a>と<a href="#eq-bridge">式(17)</a>は <a href="Bridge.lean"><code>paper/Bridge.lean</code></a>、<a href="#thm-provision">定理13</a>は <a href="Provision.lean"><code>paper/Provision.lean</code></a> に収録しました。<a href="#sec-comparisons">第14節</a>の対応は <a href="Comparisons.lean"><code>paper/Comparisons.lean</code></a> の <code>share_eq_tail</code> と <code>flexible_iff_directedFT</code> で確認できます。</p>
 <div class="anchor" id="tab-proofs"></div>
-<p><strong>表18</strong>　主要な結論とLeanの宣言名。リンクを開くと対応するソースを確認できます。名前空間の接頭辞は省略しました。</p>
+<p><strong>表22</strong>　主要な結論とLeanの宣言名。リンクを開くと対応するソースを確認できます。名前空間の接頭辞は省略しました。</p>
 <div class="scroll" tabindex="0" role="region" aria-label="表"><table>
 <thead>
 <tr>
@@ -1579,6 +1895,14 @@ make -C paper check
 <div class="anchor" id="ref-49"></div>
 <p><strong>[49]</strong> Roger B. Nelsen. <a href="https://doi.org/10.1007/0-387-28678-0">An Introduction to Copulas</a>. Springer, 2nd ed., 2006. <a href="https://doi.org/10.1007/0-387-28678-0">DOI 10.1007/0-387-28678-0</a></p>
 <div class="anchor" id="ref-50"></div>
-<p><strong>[50]</strong> Dimitrios Sikeridis, Panos Kampanakis and Michael Devetsikiotis. <a href="https://doi.org/10.14722/ndss.2020.24203">Post-Quantum Authentication in TLS 1.3: A Performance Study</a>. Network and Distributed System Security Symposium (NDSS), 2020. <a href="https://doi.org/10.14722/ndss.2020.24203">DOI 10.14722/ndss.2020.24203</a></p>
+<p><strong>[50]</strong> Frank P. A. Coolen and Tahani Coolen-Maturi. <a href="https://doi.org/10.1007/978-3-642-30662-4_8">Generalizing the Signature to Systems with Multiple Types of Components</a>. Complex Systems and Dependability, 2013, 115–130. <a href="https://doi.org/10.1007/978-3-642-30662-4_8">DOI 10.1007/978-3-642-30662-4_8</a></p>
+<div class="anchor" id="ref-51"></div>
+<p><strong>[51]</strong> Divya Padmanabhan and Karthik Natarajan. <a href="https://arxiv.org/abs/1910.06321">Tree Bounds for Sums of Bernoulli Random Variables: A Linear Optimization Approach</a>. arXiv:1910.06321, 2019.</p>
+<div class="anchor" id="ref-52"></div>
+<p><strong>[52]</strong> R. Kevin Wood. <a href="https://doi.org/10.1109/TR.1986.4335431">Factoring Algorithms for Computing K-Terminal Network Reliability</a>. IEEE Transactions on Reliability 35(3), 1986, 269–278. <a href="https://doi.org/10.1109/TR.1986.4335431">DOI 10.1109/TR.1986.4335431</a></p>
+<div class="anchor" id="ref-53"></div>
+<p><strong>[53]</strong> W. Kumari, R. Bush, H. Schiller and K. Patel. <a href="https://doi.org/10.17487/RFC7607">Codification of AS 0 Processing</a>. RFC 7607, 2015. <a href="https://doi.org/10.17487/RFC7607">DOI 10.17487/RFC7607</a></p>
+<div class="anchor" id="ref-54"></div>
+<p><strong>[54]</strong> Dimitrios Sikeridis, Panos Kampanakis and Michael Devetsikiotis. <a href="https://doi.org/10.14722/ndss.2020.24203">Post-Quantum Authentication in TLS 1.3: A Performance Study</a>. Network and Distributed System Security Symposium (NDSS), 2020. <a href="https://doi.org/10.14722/ndss.2020.24203">DOI 10.14722/ndss.2020.24203</a></p>
 <p><a href="#top">先頭へ戻る</a></p>
 </article></main><a class="jump" href="#top">目次 ↑</a></body></html>

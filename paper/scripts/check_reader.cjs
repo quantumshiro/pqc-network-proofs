@@ -45,6 +45,12 @@ async function test() {
       const other=lang==="en"?"ja":"en";
       assert.equal(await page.getAttribute("html","lang"),other);
       assert.equal(await page.locator("#review").evaluate(a=>a.href),url("review-"+other+".md"));
+      for(const [file,control] of [["scale","#n"],["services","#d"],["dependence","#r"],["shared","#checks"]]){
+        await follow('[href*="'+file+'.html"]');
+        assert.equal(await page.getAttribute("html","lang"),other);
+        assert(await page.locator(control).isVisible());
+        await page.goBack();
+      }
       await follow('[href*="probability.html"]');
       assert.equal(await page.getAttribute("html","lang"),other);
       assert(await page.locator("#dependency").isVisible());
@@ -95,12 +101,16 @@ async function test() {
         const u=new URL(a.href);
         return [u.searchParams.get("case"),u.searchParams.get("lang")];
       }));
-      const cases=["same","known","shares","overlap","star","forest","contention","barriers","provision","probability"];
+      const cases=["same","known","shares","overlap","star","forest","contention","barriers","provision","probability","scale","services","dependence","shared"];
       assert.deepEqual(figures,cases.map(name=>[name,lang]));
       for(const name of cases){
         await follow('.experiment[href*="case='+name+'&"]');
         assert.equal(await page.getAttribute("html","lang"),lang);
         const check=await page.evaluate(()=>{
+          if(document.querySelector("#checks") && document.querySelector("#event"))return "shared";
+          if(document.querySelector("#n") && document.querySelector("#position"))return "scale";
+          if(document.querySelector("#asCount") && document.querySelector("#d"))return "services";
+          if(document.querySelector("#r") && document.querySelector("#u"))return "dependence";
           if(document.querySelector("#orders #ordersTitle") && document.querySelector("#dependency"))return "probability";
           if(typeof reports!=="undefined")return origin;
           if(typeof active!=="undefined")return active;

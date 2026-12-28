@@ -1,0 +1,47 @@
+% The left panel is in thousands of services and percent. The first point is d=1.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[font=\figfont\bfseries] at (4.28,5.07) {同じ観測期間に全件が成立する確率};
+  \node[font=\figfont\bfseries] at (11.96,5.07) {全件の同時成立率（\%）};
+  \foreach \tick in {0,25,50,75,100}{
+    \pgfmathsetmacro{\yy}{.91+.034*\tick}
+    \draw[Rule!72,line width=.43pt] (1.15,\yy)--(7.95,\yy);
+    \node[anchor=east,labeltext] at (1.12,\yy) {\tick\%};
+  }
+  \foreach \tick in {0,2,4,6,8,10}{
+    \pgfmathsetmacro{\xx}{1.15+.68*\tick}
+    \draw[Grey] (\xx,.91)--(\xx,.81);
+    \node[labeltext] at (\xx,.58) {\tick};
+  }
+  \draw[Grey] (1.15,4.31)--(1.15,.91)--(7.95,.91);
+  \node[labeltext] at (4.55,.12) {サービス数（千件）};
+  \begin{scope}[shift={(1.15,.91)},x=.68cm,y=.034cm]
+    \draw[Grey,line width=1.04pt,densely dotted] (.001,99.99)--(10,99.99);
+    \draw[Accent,line width=1pt,dashed] (.001,99.99)--(10,0);
+    \draw[Deep,line width=1.23pt] plot[mark=*,mark size=1.25pt] coordinates {
+      (.001,99.99) (1,90.483289) (2,81.872257) (3,74.080711) (4,67.030664)
+      (5,60.651550) (6,54.879517) (7,49.656792) (8,44.931099) (9,40.655136) (10,36.786105)};
+  \end{scope}
+  \draw[Rule] (8.38,.01)--(8.38,4.56);
+  \foreach \x/\title in {9.70/{$d$},11.90/{独立},14.05/{下限}}{
+    \node[font=\ffsmall\bfseries] at (\x,4.39) {\title};
+  }
+  \foreach \idx/\d/\ind/\lo in {
+    0/{25}/99.750300/99.75,
+    1/{26}/99.740325/99.74,
+    2/{1,000}/90.483289/90.00,
+    3/{10,000}/36.786105/0.00,
+    4/{111,111}/0.001494/0.00}{
+    \pgfmathsetmacro{\yy}{3.84-.54*\idx}
+    \node[anchor=east] at (10.30,\yy) {\d};
+    \node[font=\figfont\bfseries,text=Deep] at (11.90,\yy) {\ind};
+    \node[text=Accent] at (14.05,\yy) {\lo};
+  }
+  \draw[Rule] (8.81,1.28)--(15.04,1.28);
+  \draw[Deep,line width=1.16pt] (8.91,.90)--(9.56,.90);
+  \fill[Deep] (9.235,.90) circle (1.5pt);
+  \node[anchor=west,text=Deep,font=\ffsmall] at (9.62,.90) {独立};
+  \draw[Accent,line width=1pt,dashed] (12.20,.90)--(12.85,.90);
+  \node[anchor=west,text=Accent,font=\ffsmall] at (12.91,.90) {下限};
+  \draw[Grey,line width=1.04pt,densely dotted] (8.91,.35)--(9.56,.35);
+  \node[anchor=west,labeltext] at (9.62,.35) {どの規模でも上限は99.99\%};
+\end{tikzpicture}

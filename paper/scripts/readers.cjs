@@ -49,7 +49,11 @@ function convert(lang) {
     contention: ["inspect","contention",pick("同じ作業枠を使う5拠点を調べる","Inspect the shared slots at five sites")],
     barriers:   ["inspect","barriers",pick("8拠点の日程を動かしてみる","Try an earlier finish at eight sites")],
     provision:  ["explorer","provision",pick("併記する送信者を選び直す","Change which senders can pair the blocks")],
-    probability:["probability","probability",pick("署名を始める順序と同時停止の確率を変える","Vary the order and joint outage probability")]
+    probability:["probability","probability",pick("署名を始める順序と同時停止の確率を変える","Vary the order and joint outage probability")],
+    scale:      ["scale","scale",pick("2群の分け方と必要な追加数を比べる","Compare the order and quotas of two groups")],
+    services:   ["services","services",pick("何件のサービスを同時に維持できるか試す","Vary how many services must succeed together")],
+    response:   ["dependence","dependence",pick("入力の重なりを変えて6通りの判定を比べる","Change input overlap for six protocol checks")],
+    shared:     ["shared","shared",pick("同じ設定や上流ASを共有する効果を試す","Compare shared and separately drawn inputs")]
   };
   let body = md.render(plain);
   body = body

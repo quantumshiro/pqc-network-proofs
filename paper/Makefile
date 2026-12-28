@@ -9,9 +9,15 @@ export FILE
 # Midnight on the manuscript date, Japan Standard Time.
 export SOURCE_DATE_EPOCH ?= 1798383600
 export FORCE_SOURCE_DATE := 1
-.PHONY: all ja en check figures markdown proof reproduce verify archive clean dependencies browser readers
+.PHONY: groups all ja en check figures markdown proof reproduce verify archive clean dependencies browser readers
 # Relative paths work even if the containing folder includes spaces.
 PROOFENV = LEAN_PATH="$(CURDIR)/build$${LEAN_PATH:+:$$LEAN_PATH}"
+SUPPLEMENTS := Checks Policy Windows Bridge Provision Comparisons Probability ProbabilityExample \
+    Coupling Availability Bounds Intervals Barriers Response NestedCoupling Strata \
+    Prefixes RankCoupling Scale ScaleAvailability StrataBounds ScaleTargets OrderGuarantee \
+    JointSchedule CompactSampling QuotaSearch GroupSurvey ProtocolEvents ReserveEvents \
+    ProtocolLaws ParallelServices ServiceShare ServiceEvents SharedLaw SharedBounds Transit SharedChecks
+PROOF_OBJECTS := $(addprefix build/,$(addsuffix .olean,$(SUPPLEMENTS)))
 CORE_INPUTS := $(wildcard ../NetworkPQC.lean ../lean-toolchain ../lake-manifest.json)
 ifneq ($(wildcard ../NetworkPQC),)
 CORE_INPUTS += $(shell find ../NetworkPQC -type f -name '*.lean')
@@ -49,6 +55,11 @@ check: all
 	python3 scripts/mixed_study.py
 	python3 scripts/provision_study.py
 	python3 scripts/probability_study.py
+	python3 scripts/scale_study.py
+	python3 scripts/groups_study.py
+	python3 scripts/services_study.py
+	python3 scripts/response_study.py
+	python3 scripts/shared_study.py
 	python3 check.py
 	python3 scripts/check_links.py
 
@@ -66,18 +77,40 @@ build/Coupling.olean: build/Probability.olean
 build/Availability.olean: build/Coupling.olean build/ProbabilityExample.olean
 build/Intervals.olean: build/Bounds.olean
 build/Barriers.olean: build/Intervals.olean
+build/Strata.olean build/Response.olean: build/Coupling.olean
+build/NestedCoupling.olean: build/Response.olean
+build/Prefixes.olean build/CompactSampling.olean build/Scale.olean: build/Strata.olean
+build/RankCoupling.olean: build/Prefixes.olean
+build/QuotaSearch.olean: build/Prefixes.olean build/Scale.olean
+build/GroupSurvey.olean: build/CompactSampling.olean build/QuotaSearch.olean
+build/ScaleAvailability.olean: build/Scale.olean build/Response.olean
+build/StrataBounds.olean build/ParallelServices.olean: build/ScaleAvailability.olean
+build/ScaleTargets.olean: build/StrataBounds.olean
+build/OrderGuarantee.olean: build/ScaleTargets.olean build/RankCoupling.olean
+build/JointSchedule.olean: build/OrderGuarantee.olean build/NestedCoupling.olean
+build/ProtocolLaws.olean: build/Response.olean build/ProtocolEvents.olean build/ReserveEvents.olean build/Availability.olean
+build/ServiceEvents.olean: build/ProtocolLaws.olean build/ParallelServices.olean
+build/ServiceShare.olean: build/ParallelServices.olean build/Strata.olean
+build/SharedLaw.olean build/Transit.olean: build/ParallelServices.olean
+build/SharedBounds.olean: build/SharedLaw.olean build/ServiceShare.olean
+build/SharedChecks.olean: build/SharedBounds.olean build/Transit.olean build/ProtocolLaws.olean
 
 build/%.olean: %.lean $(CORE_INPUTS) | dependencies
 	cd .. && $(PROOFENV) $(LEAN) --root=paper -o paper/$@ paper/$< >&2
 
-proof: build/Checks.olean build/Availability.olean build/Barriers.olean
+proof: $(PROOF_OBJECTS)
 	cd .. && $(PROOFENV) $(LEAN) paper/Audit.lean
-	cd .. && $(PROOFENV) lake env leanchecker --verbose Checks Policy Windows Bridge Provision Comparisons Probability ProbabilityExample Coupling Availability Bounds Intervals Barriers
+	cd .. && $(PROOFENV) lake env leanchecker --verbose $(SUPPLEMENTS)
 
 # FILE may be -, absolute or relative to the paper directory. Use -s for JSON output.
 verify: build/Intervals.olean
 	@case "$$FILE" in -|/*) plan="$$FILE" ;; *) plan="$$PWD/$$FILE" ;; esac; \
 	cd .. && $(PROOFENV) $(LEAN) --run paper/CheckPlan.lean "$$plan"
+
+groups: FILE = data/groups.json
+groups: build/GroupSurvey.olean
+	@case "$$FILE" in -|/*) input="$$FILE" ;; *) input="$$PWD/$$FILE" ;; esac; \
+	cd .. && $(PROOFENV) $(LEAN) --run paper/CheckGroups.lean "$$input"
 
 browser: build/Intervals.olean
 	node scripts/readers.cjs
@@ -86,6 +119,10 @@ browser: build/Intervals.olean
 	node scripts/check_inspect.cjs
 	node scripts/check_survey.cjs
 	node scripts/check_probability.cjs
+	node scripts/check_scale.cjs
+	node scripts/check_services.cjs
+	node scripts/check_dependence.cjs
+	node scripts/check_shared.cjs
 
 reproduce: proof
 	python3 scripts/share_study.py --lean
@@ -95,6 +132,11 @@ reproduce: proof
 	python3 scripts/mixed_study.py --lean
 	python3 scripts/provision_study.py --lean
 	python3 scripts/probability_study.py --lean
+	python3 scripts/scale_study.py --lean
+	python3 scripts/groups_study.py --lean
+	python3 scripts/services_study.py --lean
+	python3 scripts/response_study.py --lean
+	python3 scripts/shared_study.py --lean
 	python3 scripts/check_plans.py
 
 archive: check
@@ -103,4 +145,4 @@ archive: check
 clean:
 	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-ja main.tex
 	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-en english.tex
-	rm -f build/Checks.olean build/Windows.olean build/Policy.olean build/Bridge.olean build/Provision.olean build/Comparisons.olean build/Probability.olean build/ProbabilityExample.olean build/Coupling.olean build/Availability.olean build/Bounds.olean build/Intervals.olean build/Barriers.olean build/figures-en.* build/figures-ja.*
+	rm -f $(PROOF_OBJECTS) build/figures-en.* build/figures-ja.*

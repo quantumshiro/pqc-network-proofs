@@ -1,0 +1,61 @@
+\clearpage
+\section{What if every check shares one input?}\label{sec:shared}
+A zone publishes one DNSKEY set for many resolvers. A transit AS signs routes for many customers. Sampling the zone or the signer afresh for each check preserves every single-check probability but can change the chance that all checks pass. We compare the two experiments while preserving the full input law of each check.
+
+\subsection{Conditioning on the shared state}\label{sec:conditional}
+Let $d\ge1$ checks see a common state $X$ with finite law $\rho$. For every $i$ fix the joint law of $(X,Y_i)$, with the same marginal $\rho$ on $X$. Write $p_i(x)$ for the probability that $T_i(x,Y_i)$ passes given $X=x$. Values at zero-mass states do not affect the result. Conditioning on the state of a component is standard in network reliability \cite[Eq.~(2)]{wood}. We apply that decomposition to fixed path lists and protocol checks.
+
+\begin{result}[All checks with fixed pair laws]\label{thm:shared}
+Allow arbitrary dependence among the local states given $X$. The attainable rational probabilities of all checks passing form the interval
+\begin{equation}\label{eq:shared}
+ \left[
+  \sum_x\rho(x)\max\left(0,1-\sum_i(1-p_i(x))\right),
+  \ \sum_x\rho(x)\min_i p_i(x)
+ \right].
+\end{equation}
+If the $Y_i$ are conditionally independent given $X$, the probability is $\sum_x\rho(x)\prod_i p_i(x)$. Drawing all pairs independently would give $\prod_i\sum_x\rho(x)p_i(x)$.
+\end{result}
+
+\begin{argument}
+Condition any admissible joint law on each positive-mass state. The pair constraints fix every conditional marginal. Apply Theorem~\ref{thm:services} at that state and average. Conversely, choose conditional endpoint laws and weight them by $\rho(x)$. Every pair retains its full distribution. Interpolating with the same rational weight in every state attains any intermediate rational value.
+\end{argument}
+\par
+If $p_i(x)=p(x)$ for all $i$, the same averaging argument applies to both endpoints of \eqref{eq:share-range}. Under conditional independence, convexity gives $\mathbb{E}[p(X)^d]\ge(\mathbb{E}[p(X)])^d$. In Lean we prove this power inequality by induction using the nonnegative covariance of $p$ and $p^k$.
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/shared}
+\caption{Three checks with separate or shared inputs. The DNSSEC curves vary the resolver count. Each resolver receives a complete response with probability 40\%. The solid curve shares the rollover state and draws the TCP caps independently.}\label{fig:shared}
+\end{figure}
+
+\clearpage
+\subsection{A common zone and a common server}\label{sec:fanout}
+In \figref{fig:shared} the zone uses both keys with probability 0.80. Each resolver has the smaller TCP cap with probability 0.75, independently of the zone state. After rollover all responses fit. During overlap only one quarter fit. With independent caps, ten resolvers all succeed with probability $0.2+0.8(0.25)^{10}$, about 20\%. Independent zone draws would give $0.4^{10}$, about 0.0105\%. Even with arbitrary dependence between caps given the zone state, the probability stays between 20\% and 40\% for every $d\ge2$.
+
+\begin{table}[htbp]
+\caption{All ten checks passing, in percent. Each row uses the inputs in \tabref{tab:response}. Within each pair, $X$ and $Y_i$ are independent with rates 80\% and 75\%. The first column of numbers redraws each pair. The last three share $X$ and use conditional independence or the bounds in \eqref{eq:shared}.}\label{tab:shared}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Check & Separate & Conditional & Minimum & Maximum\\
+\midrule
+DNSSEC & 0.010486 & 20.000076 & 20 & 40\\
+TLS 1.3 & 1.346274 & 4.505100 & 0 & 65\\
+QUIC & 0.604662 & 4.505081 & 0 & 60\\
+IKEv2 & 59.873694 & 81.126270 & 80 & 95\\
+SSH selection & 100 & 100 & 100 & 100\\
+SSH reserve & 0.604662 & 4.505081 & 0 & 60\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The equality of conditional rates matters. Give one TLS client only the SHAKE profile and another only the SHA2 profile from Section~\ref{sec:bits}. Each server draw selects SHA2 with probability 0.80. Independent draws let both clients agree with probability $0.2\times0.8=0.16$. A server fixed to a single shared draw cannot agree with both. Each client's own agreement probability is unchanged.
+
+\subsection{A million ASes with one transit signer in common}\label{sec:transit}
+Add the same transit signer to the primary path $\{3,4\}$ in each service of Section~\ref{sec:services}. The internal label 0 identifies this signer across path lists. It never enters a BGP message as AS number 0 \cite{rfc7607}. Keep the other three paths and every local outage law. The shared signer is active with probability 0.99, independently of each individual service's local outages. When it is down, the first demand requires $\{1,600,2\}$. Loss of any one of these three now prevents service. The local rates are $49992/50000$ when down and $49995/50000$ when up.
+
+With 111,111 services this gives 1,000,000 signers and 222,222 demands. Every signer can change the global verdict. The largest service count meeting 99.75\% falls from 25 to 24, both under conditional independence and for a guarantee over all admissible laws. At 25, the respective probabilities are about 99.748804\% and exactly 99.7485\%. Adding a required signer changes the local test itself. The convexity comparison keeps that test fixed.
+
+At 111,111 services, conditional independence gives an all-service probability of about 0.001479\%. For a 99.9\% share, the same allowance of 111 failures as before gives a sharp lower bound of $72015881/80000000$, or 90.01985125\%. The upper bound is 100\%. Both bounds preserve every service's joint distribution with the common signer.
+
+\code{paper/Transit.lean} identifies the common signer across the path lists. \code{paper/SharedLaw.lean} and \code{paper/SharedBounds.lean} prove the decomposition and bounds. \code{paper/SharedChecks.lean} instantiates them for the checks in \code{shared.csv}.

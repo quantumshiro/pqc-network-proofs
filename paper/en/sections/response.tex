@@ -1,0 +1,65 @@
+\clearpage
+\section{Which probabilities transfer across protocols?}\label{sec:response}
+A DNSSEC response may fail when two conditions coincide. A QUIC flight may need both of its conditions to coincide. In TLS, either of two exact matches can work. The same input frequencies can therefore imply opposite responses to dependence. We use the protocol checks of Section~\ref{sec:protocols}, with a separate sample space for each experiment.
+
+\subsection{One calculation for any two binary inputs}\label{sec:binary}
+Let $X,Y$ be binary features of two outcomes with known marginal laws. Write $r=\Pr[X=1]$, $s=\Pr[Y=1]$, $u=\Pr[X=Y=1]$ and let $v_{ij}$ be the pass bit for inputs $i,j$. The following calculation applies when these two features determine the verdict.
+
+\begin{result}[Pass rate and dependence]\label{thm:response}
+For any of the 16 truth tables the pass probability equals
+\begin{equation}\label{eq:response}
+ v_{00}+(v_{10}-v_{00})r+(v_{01}-v_{00})s+
+ (v_{11}-v_{10}-v_{01}+v_{00})u .
+\end{equation}
+Independence gives $u=rs$. The endpoints of the attainable interval are the smaller and larger values at $u=\max(0,r+s-1)$ and $u=\min(r,s)$. Every intermediate rational value is attainable, preserving both original laws.
+\end{result}
+
+\begin{argument}
+Weight the four bits in order $00,01,10,11$ by $1-r-s+u,s-u,r-u,u$. Apply the cell construction of Theorem~\ref{thm:coupling} and take the image of the resulting interval under the affine function \eqref{eq:response}. Its slope can be negative or zero.
+\end{argument}
+
+\begin{table}[htbp]
+\caption{Inputs set to one. Each verdict tests only the indicated operation. Bits are ordered $00,01,10,11$.}\label{tab:response}
+\centering\small
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lllll@{}}
+\toprule
+Check & $X=1$ & $Y=1$ & Bits & Pass rate\\
+\midrule
+DNSSEC delivery & Key overlap & Low TCP cap & 1110 & $1-u$\\
+TLS 1.3 agreement & Server SHA2 & Client SHA2 & 1001 & $1-r-s+2u$\\
+QUIC flight & Two shares & ML-DSA-44 & 0001 & $u$\\
+IKEv2 layout & Both can fragment & ML-KEM-512 & 0111 & $r+s-u$\\
+SSH selection & Larger INIT & Larger REPLY & 1111 & $1$\\
+SSH reserve & Larger INIT & Larger REPLY & 0001 & $u$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/response}
+\caption{Synthetic inputs with $r=0.80$, $s=0.75$. The dot marks independence at $u=0.60$. The lines allow $u$ from 0.55 to 0.75. The rows have different success conditions and cannot rank protocols.}\label{fig:response}
+\end{figure}
+
+\clearpage
+\subsection{How the checks produce the pass bits}\label{sec:bits}
+\term{DNSSEC.} The child DNSKEY response occupies 10,746 bytes during ML-DSA-44 to ML-DSA-65 overlap and 7,595 afterwards. Both exceed 1,232 bytes over UDP. A complete retry fits a 12,288-byte TCP payload cap. At 8,192 bytes only the later response fits. This tests delivery of the full reply.
+
+\term{TLS 1.3.} The server uses SLH-DSA-SHA2-128s or SLH-DSA-SHAKE-128s. The client lists one of them with no separate certificate list. There is no intermediate. In both cases the two authentication messages require $8214+7864=16078$ bytes within a 16,384-byte reservation. A larger reservation cannot repair a scheme mismatch \cite{rfc9846}.
+
+\term{QUIC.} The server selects X25519MLKEM768. An extra SecP256r1MLKEM768 share increases the ClientHello from 1,506 to 2,759 bytes \cite{rfc10024}. Crediting all client Initial datagrams gives a pre-validation limit of 7,650 or 11,700 bytes \cite[§8.1]{rfc9000}. The response needs 8,476 bytes with ML-DSA-44 or 14,426 with ML-DSA-87. No other client flight intervenes. The test excludes the cost of the extra client traffic.
+
+\term{IKEv2.} After Curve25519, one additional ML-KEM-512 exchange fits six datagrams across the three exchanges, including 256-byte authentication bodies. With ML-KEM-768 the intermediate request needs 1,249 bytes against 1,232 available. It splits only with bilateral fragmentation, giving seven datagrams \cite{rfc9370,ikeML}.
+
+\term{SSH.} INIT and REPLY payload limits are 1,195 or 1,221 and 4,966 or 5,015 bytes respectively. The sntrup hybrid fits even the smaller limits. To retain a method after removal of either KEM family the ML-KEM hybrid must also fit. Both larger limits are necessary.
+
+\subsection{Combining separate probes}\label{sec:compose}
+Suppose check $i$ has an attainable interval $[L_i,U_i]$. If local laws can be chosen separately and their joint dependence is unrestricted, the exact interval for all checks is
+\begin{equation}\label{eq:compose}
+ \left[\max\left(0,1-\sum_i(1-L_i)\right),\,\min_i U_i\right].
+\end{equation}
+For any proposed $a$ inside it, choose local rates $\max(L_i,a)$. If any rate increases, that check alone has failure probability $1-a$. Otherwise the original lower bound applies. In either case Theorem~\ref{thm:services} yields $a$.
+
+For separate DNSSEC and TLS probes, full independence gives $0.40\times0.65=0.26$. Keeping independence only within each probe gives 5--40\%. Dropping both assumptions gives 0--45\%. Both probes run even if one fails. A TLS connection attempted only after DNS succeeds would need a different law.
+
+\code{paper/ProtocolLaws.lean} links the verdicts to \code{paper/Response.lean}. \code{paper/ServiceEvents.lean} proves the composition. \code{responses.csv} reports feasibility under the stated profiles. Neither attack probabilities nor end-to-end security follow from these rates.

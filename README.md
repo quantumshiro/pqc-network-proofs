@@ -9,13 +9,15 @@ Lean 4 proofs for the migration of network protocols to post-quantum cryptograph
 | When Can BGPsec Migrate One Site at a Time? | [English](paper/report-en.md) | [Paper](output/pdf/pqc-network-proofs-en.pdf) | [Source](paper/english.tex) |
 | 耐量子署名への段階移行で経路広告を維持できる条件 | [日本語](paper/report-ja.md) | [技術報告](output/pdf/pqc-network-proofs-ja.pdf) | [原稿](paper/main.tex) |
 
-**Try it offline**　[Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it and open `paper/index.html`. Read either paper, [compare adoption rates](paper/survey.html), [plan changes](paper/explorer.html) or [check a schedule](paper/inspect.html) without TeX, Lean or a server. [Results and reproduction](paper/README.md) · [Review notes](paper/review-en.md)
+**Try it offline**　[Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it and open `paper/index.html`. Read either paper, [compare adoption rates](paper/survey.html), [try a large rollout](paper/scale.html), [test service coverage](paper/services.html), [compare five protocols](paper/dependence.html), [vary shared inputs](paper/shared.html), [plan changes](paper/explorer.html) or [check a schedule](paper/inspect.html) without TeX, Lean or a server. [Results and reproduction](paper/README.md) · [Review notes](paper/review-en.md)
 
 **導入率を比べる**　[比較画面を保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/survey.html)して「署名者の一部が判明」を選びます。署名者を2 AS追加すると、1 ASの停止に耐えるのは上段で6通り中5通り、下段では6通り中3通りです。追加数を変えたり、自分の入力でも比較できます。[定理と図](paper/report-ja.md#sec-known)・[入力形式とLeanでの再検査](paper/data/README.md#survey)
 
 **必要な追加数を調べる**　「配置の95%で成立」を選ぶと、1,000 ASで3種類の経路構成を比較できます。目標を95%から100%に変更して、全配置で保証するために何AS必要か調べられます。これは追加先の組合せの割合です。[図と証明](paper/report-ja.md#sec-shares)・[再現手順とCSV](paper/data/README.md#shares)
 
 **署名者の追加順と停止確率を変える**　[確率モデルを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/probability.html)し、ブラウザーで開きます。6 ASの合成例で、候補が残る確率99.75%に必要な追加数が1、2、3、達成不可に分かれる理由を調べられます。[日本語](paper/report-ja.md#sec-probability)・[English](paper/report-en.md#sec-probability)・[再現用データ](paper/data/README.md#probability)
+
+**大規模な移行を試す**　[2群のどちらを先に進めるか](paper/report-ja.md#sec-scale)は、代替経路に必要な署名者の組合せで変わります。[自分の経路をLeanで計算する](paper/data/README.md#groups)ほか、[約100万ASで全サービスが同時に成立する確率](paper/report-ja.md#sec-services)と、[ほかの5プロトコルで条件の重なりが及ぼす影響](paper/report-ja.md#sec-response)、[100万ASで上流を共有する例](paper/report-ja.md#sec-shared)を[日英の計算画面](paper/README.md#try)で試せます。
 
 **切替計画を作る**　[計画画面を保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/explorer.html)してブラウザーで開きます。「2つの閉路」を選び、併記できる拠点をAからBへ入れ替えると、台数が同じでも移行の可否が変わります。[配置の定理](paper/report-ja.md#sec-provision)・[日程の検査](paper/README.md#verify)・[グラフ別CSV](paper/data/README.md)・[点検記録](paper/review-ja.md)
 

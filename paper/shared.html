@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>条件を共有すると全件の成功率はどう変わるか · PQC Network Proofs</title>
+<style>
+:root {
+  color-scheme:light;
+  --navy:#173449;--ink:#173449;--muted:#46606e;--paper:#fff;--bg:#f3f7f8;
+  --teal:#00685c;--soft:#e6f4ef;--sea:#285881;--pale:#edf4fa;
+  --alert:#933e17;--amber:#fff0e6;--line:#cfdbdf;--control:#6e8996;
+  --focus:#0864aa;--on-teal:#fff;
+}
+@media(prefers-color-scheme:dark){
+  :root {
+    color-scheme:dark;
+    --navy:#102638;--ink:#e8f2f7;--muted:#b2c7d3;--paper:#142a39;--bg:#0c1d29;
+    --teal:#87e1cc;--soft:#173e3d;--sea:#a0cdfa;--pale:#233e57;
+    --alert:#ffc097;--amber:#4e3022;--line:#395769;--control:#819fac;
+    --focus:#ffcc75;--on-teal:#0b302e;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.55 system-ui,-apple-system,"Segoe UI","Hiragino Sans",Meiryo,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+header{background:var(--navy);color:#fff}
+header>div,main{max-width:1220px;margin:auto;padding:0 24px}
+header>div,.row,.brand,nav,.topline,.presets,.shortcuts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header>div,.row,.topline{justify-content:space-between}
+header>div{min-height:60px;font-size:1rem;font-weight:720}
+.brand{flex-wrap:nowrap}
+main{padding-bottom:28px}
+p,h1,h2,h3,figure,dl,dd{margin:0}
+a{color:var(--teal);font-weight:620;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+button,input,select{font:inherit;color:inherit;min-width:0;cursor:pointer}
+button,select{font-weight:635;border:1px solid var(--control);background:var(--paper);border-radius:7px;min-height:40px;padding:7px 13px;line-height:1.35;font-size:.87rem}
+button:hover,select:hover{background:var(--soft);color:var(--teal);border-color:var(--teal)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+header :focus-visible{outline-color:#ffce66}
+.skip{position:absolute;left:12px;top:-6rem;background:var(--paper);padding:10px;z-index:2}
+.skip:focus{top:8px}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+.lang{display:flex}
+.lang button{color:white;background:transparent;border-color:#c2d6e1;min-height:35px;font-size:.82rem;border-radius:7px 0 0 7px;padding:.38rem .72rem}
+.lang button+button{border-radius:0 7px 7px 0}
+.lang button[aria-pressed=true],.lang button:hover{color:var(--navy);background:white;border-color:white}
+.title{margin:16px 0}
+.topline,footer,.hint{color:var(--muted);font-size:.84rem}
+.topline{font-weight:560;margin-bottom:10px}
+nav{gap:4px 19px}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+h1{font-size:clamp(1.6rem,2.6vw,2rem);line-height:1.32;letter-spacing:-.03em;text-wrap:balance}
+h2{font-size:1.12rem;letter-spacing:-.015em;line-height:1.4}
+h3{font-size:.96rem;line-height:1.5}
+.title p{color:var(--muted);margin-top:5px;font-size:.95rem}
+.panel{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:17px 20px}
+
+[hidden]{display:none!important}
+#controls{border-top:4px solid var(--teal)}
+.inputs{display:grid;grid-template-columns:minmax(180px,1fr) minmax(210px,.9fr) minmax(420px,1.9fr) auto;align-items:end;gap:16px}
+.inputs>div{min-width:0}
+label,.label{display:block;font-size:.85rem;font-weight:655;margin-bottom:5px}
+.limits{display:inline-block;white-space:nowrap}
+button:disabled{color:var(--muted);opacity:.55;cursor:default}
+button:not(:disabled):active{transform:translateY(1px)}
+select,input{display:block;background:var(--paper);border:1px solid var(--control);border-radius:7px;width:100%;height:42px;line-height:1.4;font-size:.95rem}
+select{appearance:none;padding:6px 32px 6px 11px;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-position:right 16px center,right 11px center;background-size:5px 5px;background-repeat:no-repeat}
+.step{display:grid;grid-template-columns:42px minmax(0,1fr) 42px}
+.step button{font-size:1.1rem;padding:0;border-radius:7px 0 0 7px}
+.step button:last-child{border-radius:0 7px 7px 0}
+input{cursor:text;text-align:center;padding:5px;border-inline:none;border-radius:0;font-weight:640}
+input[aria-invalid=true]{background:var(--amber);color:var(--alert);border-color:var(--alert)}
+#error{background:var(--amber);color:var(--alert);padding:6px 11px;border-radius:6px;font-size:.875rem;margin-top:11px}
+.presets{flex-wrap:nowrap;gap:6px}
+.presets button{flex:1;padding:6px 8px;white-space:nowrap}
+.presets button:nth-last-child(2){flex:1.45}
+.presets button:last-child{flex:1.95}
+.presets button[aria-pressed=true]{color:var(--on-teal);background:var(--teal);border-color:var(--teal)}
+#controls button{min-height:42px}
+#reset{color:var(--teal);padding-inline:12px}
+.dashboard{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:14px;margin:14px 0}
+#controls,#results,#method,#cases{scroll-margin-top:12px}
+#results,#condition{display:flex;flex-direction:column;gap:12px}
+#singleLabel,.tag{font-weight:660;display:inline-block;font-size:.84rem;background:var(--soft);color:var(--teal);border-radius:6px;padding:4px 9px}
+#single{font-size:1rem}
+#singleLabel{white-space:nowrap}
+#bars{display:grid;gap:11px}
+.outcome{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px}
+.outcome h3{font-size:.98rem}
+.outcome strong{font-size:clamp(1.18rem,1.92vw,1.52rem);line-height:1.35;letter-spacing:-.02em}
+.outcome .hint{display:block;font-size:.82rem}
+#separate{color:var(--sea)}
+#shared{color:var(--teal)}
+#interval{font-size:1.06rem;letter-spacing:0}
+.track{grid-column:1/-1;position:relative;display:block;height:10px;border-radius:5px;margin-inline:6px;background:var(--bg);
+  background-image:linear-gradient(to right,transparent calc(100% - 1px),var(--line) 0);background-size:25% 100%}
+.track i{position:absolute;left:0;height:100%;border-radius:5px;background:var(--sea)}
+#sharedBar{background:var(--teal)}
+#separateBar::after,#sharedBar::after{content:"";position:absolute;right:-5px;top:50%;transform:translateY(-50%);width:10px;height:10px;border-radius:50%;background:inherit;outline:2px solid var(--paper)}
+#rangeBar{background:var(--pale);border:1px solid var(--sea);border-width:1px 2px;min-width:3px;max-width:100%;border-radius:3px}
+#rangeBar[data-point=true]{transform:translateX(-2px)}
+#axis{display:flex;justify-content:space-between;color:var(--muted);font-size:.75rem;margin-top:-9px}
+#takeaway{margin-top:auto;color:var(--sea);background:var(--pale);border-radius:8px;padding:10px 13px;font-size:.9rem;font-weight:550}
+#takeaway[data-goal=miss]{background:var(--amber);color:var(--alert)}
+#takeaway[data-goal=pass]{background:var(--soft);color:var(--teal)}
+#condition p{font-size:.89rem}
+#goal{font-weight:645}
+#condition .row{min-height:33px}
+#condition .tag{background:var(--pale);color:var(--sea)}
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.branch{display:flex;flex-direction:column;gap:4px;background:var(--bg);border-radius:8px;padding:11px 13px}
+.branch h3{color:var(--muted);font-size:.84rem;font-weight:590}
+.branch b{font-size:.95rem;font-weight:650}
+.branch p{margin-top:auto;color:var(--muted);line-height:1.45}
+.branch strong{display:block;font-size:1.26rem;color:var(--teal)}
+#local{padding-top:9px;border-top:1px solid var(--line)}
+#local,#why{color:var(--muted)}
+#size{display:flex;gap:5px 16px;flex-wrap:wrap;font-size:.88rem;font-weight:670;color:var(--teal)}
+#condition .links{margin-top:auto;font-size:.83rem}
+#cases>.hint{margin:4px 0 11px}
+.shortcuts{gap:7px}
+.shortcuts button{font-size:.83rem;min-height:36px;padding:5px 11px;color:var(--teal)}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+:where(th,td){text-align:right;padding:9px 11px;vertical-align:middle}
+th[scope=row],thead th:first-child{text-align:left}
+thead{font-size:.82rem;color:var(--muted);font-weight:600}
+th[scope=row]{padding:3px 4px 3px 9px}
+tbody tr{cursor:pointer;border-top:1px solid var(--line)}
+tbody tr[data-current=true]{background:var(--soft);box-shadow:inset 3px 0 var(--teal)}
+tbody button{display:flex;align-items:center;flex-wrap:wrap;column-gap:10px;min-height:43px;width:100%;border:0;background:none;text-align:left;color:var(--teal);font-size:.93rem;padding:4px}
+tbody button small{color:var(--muted);font-weight:520;font-size:.82rem}
+tbody tr:hover button span{text-decoration:underline;text-underline-offset:3px}
+td{font-weight:550;white-space:nowrap}
+td.separate{color:var(--sea);font-weight:635}
+td.shared{color:var(--teal);font-weight:680}
+#cases #note{border-top:1px solid var(--line);padding-top:11px;margin-bottom:0}
+#method{margin-top:14px;padding:0}
+summary{color:var(--teal);font-size:.95rem;font-weight:660;cursor:pointer;padding:15px 20px}
+details[open] summary{border-bottom:1px solid var(--line)}
+.method{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;padding:16px 20px}
+.method p{font-size:.89rem;margin-top:6px;color:var(--muted)}
+.method .eq{font-weight:600;color:var(--ink);border-radius:7px;background:var(--bg);padding:8px 11px}
+footer{margin-top:14px}
+footer a{display:inline-block;margin-top:8px}
+@media(max-width:1050px){
+  main,header>div{padding-inline:15px}
+  .panel{padding:15px}
+  .inputs{gap:12px;grid-template-columns:minmax(158px,.8fr) minmax(200px,1fr) minmax(345px,1.9fr) auto}
+  .presets button{font-size:.82rem;padding-inline:5px}
+  .dashboard{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+  #interval{font-size:.94rem}
+  .outcome h3{font-size:.92rem}
+  .branch{padding:10px}
+  :where(th,td){padding-inline:6px}
+  tbody button small{display:block;width:100%}
+  table{font-size:.88rem}
+}
+@media(max-width:900px){
+  main,header>div{max-width:790px}
+  .inputs{grid-template-columns:1fr 1fr auto;gap:9px 13px}
+  .inputs>div:last-of-type{grid-column:1/-1;display:flex;align-items:center;gap:15px}
+  .inputs .label{margin-bottom:0}
+  #reset{grid-column:3;grid-row:1}
+  .presets{flex:1}
+  .presets button{font-size:.87rem}
+  .dashboard,.method{grid-template-columns:minmax(0,1fr)}
+  .branch{padding:12px}
+  .outcome h3{font-size:.97rem}
+  #interval{font-size:1.05rem}
+  .outcome strong{font-size:1.42rem}
+  #cases .row{gap:6px 14px}
+  #results,#condition{gap:10px}
+  #bars{gap:10px}
+}
+@media(max-width:760px){
+  table,tbody{display:block}
+  thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px 10px 11px}
+  tbody th[scope=row]{padding:0;grid-column:1/-1}
+  tbody button{justify-content:space-between;min-height:42px;padding:2px 0}
+  tbody button small{width:auto}
+  td{padding:0;font-size:.87rem;text-align:center}
+  td.interval{white-space:normal}
+  td::before{display:block;content:attr(data-label);font-weight:570;font-size:.74rem;color:var(--muted);margin-bottom:3px;white-space:normal}
+}
+@media(max-width:625px){
+  main,header>div{padding-inline:11px}
+  .topline{font-size:.81rem;gap:5px}
+  .title{margin:12px 0}
+  .title p{font-size:.88rem}
+  h1{font-size:1.43rem}h2{font-size:1.01rem}
+  .panel{padding:13px}
+  .inputs{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .inputs>div:nth-child(2){display:flex;align-items:center;gap:10px;grid-column:1/-1}
+  .inputs>div:nth-child(2) label{margin:0}
+  .limits{display:block;color:var(--muted);font-size:.78rem;font-weight:560}
+  .inputs>div:last-of-type{display:block}
+  .inputs .label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #reset{grid-column:2}
+  .step{flex:auto;min-width:155px;grid-template-columns:38px minmax(68px,1fr) 38px}
+  .presets{gap:4px}
+  .presets button{font-size:.815rem;padding:5px 3px}
+  .presets button:nth-last-child(2){flex:1.55}
+  .presets button:last-child{flex:2.15}
+  #controls button{min-height:39px}
+  .outcome{column-gap:6px}
+  .outcome strong{font-size:1.23rem}
+  .outcome h3{font-size:.91rem}
+  .outcome .hint{font-size:.8rem}
+  #interval{font-size:.96rem}
+  .dashboard{gap:11px;margin-block:11px}
+  #cases .hint{font-size:.81rem}
+  tbody tr{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:6px;padding-inline:7px}
+  td{font-size:.9rem}
+  .method,summary{padding:13px}
+}
+@media(max-width:475px){
+  header>div{min-height:53px;gap:5px;flex-wrap:nowrap}
+  .brand{font-size:.84rem}
+  .brand svg{display:none}
+  .lang button{padding:.32rem .49rem;font-size:.79rem}
+  #controls,.panel{padding:11px}
+  .topline>span{display:none}
+  nav{gap:4px 13px}
+  .outcome strong{font-size:1.1rem}
+  .outcome h3{font-size:.88rem}
+  .outcome .hint{font-size:.775rem}
+  .outcome{column-gap:5px}
+  #interval{font-size:.92rem}
+  .branch{padding:9px}
+  .branch h3{font-size:.78rem}
+  .branch b,#condition p{font-size:.84rem}
+  .branch strong{font-size:1.1rem}
+  #takeaway{padding:8px 10px;font-size:.84rem}
+  .shortcuts button{padding-inline:7px;font-size:.8rem}
+  #singleLabel{font-size:.78rem;padding:3px 6px}
+  #single{font-size:.94rem}
+  .row{gap:6px}
+}
+@media(max-width:400px){
+  .presets button{font-size:.765rem;padding-inline:2px}
+  .presets button:last-child{min-width:59px}
+  .presets button:nth-last-child(2){min-width:44px}
+  .outcome{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
+  .outcome strong{margin-left:auto;text-align:right}
+  .track{width:calc(100% - 12px)}
+  #rangeBar{max-width:100%}
+  td{font-size:.8rem}
+  tbody tr{padding-inline:4px}
+  td.interval{letter-spacing:-.025em}
+  .shortcuts{gap:5px}
+  .shortcuts button{padding-inline:5px;font-size:.78rem}
+  .step{min-width:147px}
+  #checks{font-size:.9rem}
+}
+@media(forced-colors:active){
+  select{appearance:auto;background-image:none}
+  .track i{outline:2px solid CanvasText}
+}
+@media(print){
+  .lang,nav,#reset,.presets,.skip,footer a,.shortcuts,.links{display:none}
+  .panel{break-inside:avoid}
+  body{background:white}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#controls" data-en="Skip to inputs">入力欄へ移動</a>
+<header><div>
+  <span class="brand"><svg width="32" height="28" viewBox="0 0 32 28" aria-hidden="true"><path d="M4 5v18l24-9zM4 14h24" stroke="#a1dcd4" stroke-width="1.5" fill="none"/><g fill="white"><circle cx="4" cy="5" r="3"/><circle cx="4" cy="14" r="3"/><circle cx="4" cy="23" r="3"/><circle cx="28" cy="14" r="3"/></g></svg>PQC Network Proofs</span>
+  <div class="lang"><button id="ja" lang="ja">日本語</button><button id="en" lang="en">English</button></div>
+</div></header>
+<main>
+  <noscript>計算には JavaScript が必要です。 Enable JavaScript for this offline comparison.</noscript>
+  <div class="title">
+    <div class="topline">
+      <nav><a id="back" href="index.html?lang=ja#try" data-en="← All examples">← 例の一覧に戻る</a>
+        <a id="article" href="read-ja.html#sec-shared" data-en="Read the paper section">論文の該当節に戻る</a></nav>
+      <span data-en="6 protocols · 7 synthetic checks">6プロトコル・7判定の合成例</span>
+    </div>
+    <h1 data-en="What if all checks share one condition?">条件を共有すると全件の成功率はどう変わるか</h1>
+    <p data-en="Keep the chance of passing one check fixed. Compare drawing X afresh for each check with using the same X across all d checks.">1件の成功率を固定します。条件 X を毎回引き直す場合と、全件で同じ X を使う場合で、d 件すべてが同時に成功する確率を比べます。</p>
+  </div>
+  <section class="panel" id="controls" aria-labelledby="controlTitle" tabindex="-1">
+    <h2 class="sr" id="controlTitle" data-en="Choose a scenario and a count">例と件数の選択</h2>
+    <div class="inputs">
+      <div>
+        <label for="event" data-en="Scenario">比較する例</label>
+        <select id="event"></select>
+      </div>
+      <div>
+        <label for="checks"><span data-en="Checks d">件数 d</span> <span class="limits" data-en="(1–111,111)">（1〜111,111）</span></label>
+        <div class="step">
+          <button id="minus"><span aria-hidden="true">−</span><span class="sr" data-en="Remove one check">1件減らす</span></button>
+          <input id="checks" type="text" inputmode="numeric" autocomplete="off" value="10" aria-describedby="error">
+          <button id="plus"><span aria-hidden="true">+</span><span class="sr" data-en="Add one check">1件増やす</span></button>
+        </div>
+      </div>
+      <div>
+        <span class="label" id="presetTitle" data-en="Sample counts">代表的な件数</span>
+        <div id="presets" class="presets" role="group" aria-labelledby="presetTitle"></div>
+      </div>
+      <button id="reset" data-en="Reset">初期値に戻す</button>
+    </div>
+    <p id="error" role="alert" hidden data-en="Enter a whole number from 1 to 111,111.">1から111,111までの整数を入力してください。</p>
+  </section>
+
+  <div class="dashboard">
+    <section class="panel" id="results" aria-labelledby="resultTitle" tabindex="-1">
+      <div class="row">
+        <h2 id="resultTitle"></h2>
+        <span id="singleLabel"><span data-en="One check">1件なら</span> <strong id="single"></strong></span>
+      </div>
+      <div id="bars">
+        <div class="outcome">
+          <div>
+            <h3 data-en="Independent copies">毎回 X を引き直す</h3>
+            <span class="hint" data-en="Draw X and local Y afresh each time">X と局所条件 Y の組を毎回独立に抽選</span>
+          </div>
+          <strong id="separate"></strong>
+          <div class="track" aria-hidden="true"><i id="separateBar"></i></div>
+        </div>
+        <div class="outcome">
+          <div>
+            <h3 data-en="Shared X, independent given X">X を共有・条件付き独立</h3>
+            <span class="hint" data-en="Draw each local Y independently at that X">X が決まった後、各 Y を独立に抽選</span>
+          </div>
+          <strong id="shared"></strong>
+          <div class="track" aria-hidden="true"><i id="sharedBar"></i></div>
+        </div>
+        <div class="outcome">
+          <div>
+            <h3 data-en="Shared X, unknown dependence">X を共有・残る依存は不明</h3>
+            <span class="hint" data-en="Keep each Y distribution given X fixed">X ごとに各 Y の分布だけを固定</span>
+          </div>
+          <strong id="interval"><span id="lower"></span><span id="rangeSep"> – </span><span id="upper"></span></strong>
+          <div class="track" aria-hidden="true"><i id="rangeBar"></i></div>
+        </div>
+      </div>
+      <div id="axis" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+      <p id="takeaway"></p>
+    </section>
+
+    <section class="panel" id="condition" aria-labelledby="conditionTitle">
+      <div class="row">
+        <h2 id="conditionTitle"></h2>
+        <span class="tag" id="kind"></span>
+      </div>
+      <p id="goal"></p>
+      <div class="branches">
+        <div class="branch">
+          <h3>X = 0 · <span id="x0"></span></h3>
+          <b id="state0"></b>
+          <p><span data-en="Pass rate p₀">成功率 p₀</span><strong id="p0"></strong></p>
+        </div>
+        <div class="branch">
+          <h3>X = 1 · <span id="x1"></span></h3>
+          <b id="state1"></b>
+          <p><span data-en="Pass rate p₁">成功率 p₁</span><strong id="p1"></strong></p>
+        </div>
+      </div>
+      <p id="local"></p>
+      <p id="why"></p>
+      <div id="size" hidden>
+        <span><span id="asCount"></span> <span data-en="signing ASes">署名AS</span></span>
+        <span><span id="demandCount"></span> <span data-en="route demands">経路要求</span></span>
+      </div>
+      <div class="row links"><a href="#cases" data-en="All seven checks ↓">7判定の比較 ↓</a>
+        <a href="#method" id="explain" data-en="Assumptions and formulas ↓">前提と計算式 ↓</a></div>
+    </section>
+  </div>
+
+  <section class="panel" id="cases" aria-labelledby="caseTitle">
+    <div class="row">
+      <h2 id="caseTitle"></h2>
+      <div class="shortcuts" role="group" aria-label="BGPsec">
+        <strong>BGPsec</strong>
+        <button data-bgp="24" data-en="d = 24">24件</button>
+        <button data-bgp="25" data-en="d = 25">25件</button>
+        <button data-bgp="111111" data-en="1M ASes">100万AS</button>
+      </div>
+    </div>
+    <p class="hint" data-en="Select a row for its assumptions. Each row has its own definition of success. The range applies only when X is shared.">行を選ぶと、その例の条件を表示します。何を成功とするかは行ごとに異なります。成功率の範囲は X を共有した場合に限ります。</p>
+    <table id="scores" role="table" aria-labelledby="caseTitle" aria-describedby="note">
+      <thead role="rowgroup"><tr role="row">
+        <th scope="col" role="columnheader" data-en="Check">判定</th>
+        <th scope="col" role="columnheader" data-en="One check">単独</th>
+        <th scope="col" role="columnheader" data-en="Independent copies">毎回再抽選</th>
+        <th scope="col" role="columnheader" data-en="Independent given X">共有・条件付き独立</th>
+        <th scope="col" role="columnheader" data-en="Shared X range">共有・依存不明の範囲</th>
+      </tr></thead>
+      <tbody id="rows" role="rowgroup"></tbody>
+    </table>
+    <p id="note" class="hint" data-en="≈ marks a rounded value. A positive probability below 0.00000001% has a strict inequality. Only an impossible event is shown as 0%.">≈ は丸めた値です。0より大きく0.00000001%未満の値は不等号で示します。0% は成立しない場合だけです。</p>
+  </section>
+
+  <details id="method" class="panel">
+    <summary data-en="Model, formulas and BGPsec route assumptions">モデルと計算式、BGPsec の経路と停止の仮定</summary>
+    <div class="method">
+      <section>
+        <h3 data-en="What stays fixed">各件で固定する分布</h3>
+        <p data-en="X is binary. In each check, local input Y is independent of X. For BGPsec, Y is a local outage pattern. In the other examples X occurs with probability 80% and binary Y with 75%.">X は2通りです。1件の中では X と局所条件 Y は独立です。BGPsec の Y は各サービスの停止パターンです。ほかの例では X = 1 が80%、Y = 1 が75%です。</p>
+        <p data-en="For QUIC, IKEv2 and SSH, using the same setting across all connections is a scenario assumption.">QUIC、IKEv2、SSH で全接続の設定をそろえるのは、この例で置いた仮定です。</p>
+        <p data-en="Write r for the chance of X = 1 and p₀, p₁ for the chance of passing one check given each value of X.">X = 1 の確率を r、X = 0 と X = 1 のときの1件の成功率をそれぞれ p₀、p₁ とします。</p>
+        <p class="eq">p = (1 − r)p₀ + rp₁</p>
+      </section>
+      <section>
+        <h3 data-en="Draw X separately or once for all checks">個別に抽選する場合と全件で共有する場合</h3>
+        <p class="eq"><span data-en="Independent copies">毎回再抽選</span>　p<sup>d</sup><br>
+          <span data-en="Independent given X">共有・条件付き独立</span>　(1 − r)p₀<sup>d</sup> + rp₁<sup>d</sup></p>
+        <p data-en="Sharing X makes favorable and unfavorable outcomes cluster. For d &gt; 1 with unequal p₀ and p₁, the second formula exceeds the first in these examples. This comparison concerns all checks passing together.">X を共有すると、成功しやすい状況も失敗しやすい状況も全件に重なります。ここでは d が2以上で p₀ と p₁ が異なるとき、全件同時の成功率は2番目の式のほうが高くなります。</p>
+      </section>
+      <section>
+        <h3 data-en="Shared X with arbitrary dependence across local inputs">X を共有して各 Y の間の依存を自由にする場合</h3>
+        <p class="eq">L(q) = max(0, 1 − d(1 − q))<br>
+          <span data-en="Minimum">下限</span>　(1 − r)L(p₀) + rL(p₁)<br>
+          <span data-en="Maximum">上限</span>　p</p>
+        <p data-en="Within each X state, spreading failures apart as much as possible attains the lower bound. Synchronizing them attains the upper bound. The independent-copy model can fall outside this range because X is drawn separately.">X の値ごとに、失敗の重なりをできるだけ減らすと下限、失敗をすべて同期させると上限に達します。毎回再抽選するモデルでは X が別々なので、この範囲を外れることがあります。</p>
+      </section>
+      <section>
+        <h3 data-en="BGPsec · one common upstream, nine private ASes per service">BGPsec・共有の上流1 AS と各サービス固有の9 AS</h3>
+        <p data-en="Each demand needs a surviving path. Label 0 denotes the shared upstream on the first primary path. The other labels are local to each service. These are synthetic IDs.">各要求で1経路以上が残れば成功です。0 は第1要求の主経路だけに入る共通の上流です。ほかの番号はサービスごとに別の AS を表します。番号は例の中で使う識別子です。</p>
+        <p class="eq">{0, 3, 4}　<span data-en="or">または</span>　{1, 600, 2}<br>
+          {5, 6}　<span data-en="or">または</span>　{7, 8}</p>
+        <p data-en="No local outage has weight 49,986 out of 50,000. Each of nine single outages and each of {2, 3}, {1, 4}, {600, 3}, {5, 7} and {6, 8} has weight one. All five pairs fail. If the upstream stops signing, losing 1, 600 or 2 alone also causes failure.">局所停止なしの重みは50,000のうち49,986です。9通りの単独停止と {2, 3}、{1, 4}、{600, 3}、{5, 7}、{6, 8} の同時停止の重みはそれぞれ1です。5組の同時停止はすべて失敗し、上流が署名を停止すると 1、600、2 のいずれかの単独停止でも失敗します。</p>
+      </section>
+    </div>
+  </details>
+  <footer>
+    <p data-en="These synthetic probabilities describe availability and compatibility under fixed assumptions. They do not measure deployed networks, cryptographic strength or attack risk.">固定した仮定のもとで可用性や相互運用性を調べる合成例です。実運用の測定値、暗号強度や攻撃の危険度を示すものではありません。</p>
+    <a href="#controls" data-en="Return to inputs ↑">入力欄に戻る ↑</a>
+  </footer>
+  <p class="sr" id="spoken" role="status" aria-atomic="true"></p>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const translated=[...document.querySelectorAll("[data-en]")].map(el=>[el,el.textContent]);
+const tr=(ja,en)=>document.documentElement.lang==="en"?en:ja;
+const local=pair=>tr(...pair);
+const pack=new Intl.NumberFormat("en-US");
+const count=n=>pack.format(n);
+const presets=[1,2,10,24,25,1000,111111];
+const limit=presets.at(-1);
+const UNIT=100000000n; // One probability unit on the CSV grid.
+const GRID=10000000000n; // Show up to eight decimal places in percent.
+const GOAL=99750000n;
+const TINY="0 < P < 10⁻⁸%";
+
+// The six binary checks each draw Y = 1 with probability 3/4,
+// independent of X within a check. Evaluate both rows of the table.
+function binary(pass){
+  const row=x=>(BigInt(pass(x,false))+3n*BigInt(pass(x,true)))*(UNIT/4n);
+  return {x:4n*UNIT/5n,p0:row(false),p1:row(true)};
+}
+const ssh={
+  states:[["INIT 上限 1,195 B","INIT cap 1,195 B"],["INIT 上限 1,221 B","INIT cap 1,221 B"]],
+  local:["各接続の REPLY 上限は75%で 5,015 B、残りは 4,966 B です。全件で INIT 上限を共有する設定を仮定します。",
+    "Each REPLY cap is 5,015 B with 75% probability and 4,966 B otherwise. Assume the same INIT cap on all connections."]
+};
+const events=[
+  {
+    id:"BGPsec",x:99n*UNIT/100n,p0:49992n*UNIT/50000n,p1:9999n*UNIT/10000n,
+    goal:["2つの要求で経路が残る","Keep a route for each demand"],
+    states:[["上流の署名が停止","Upstream not signing"],["上流が署名中","Upstream signing"]],
+    local:["各サービスで9つの固有 AS の停止パターンを考えます。1つの上流 AS を共有する場合、署名 AS の総数は 9d + 1 です。",
+      "Local outages affect nine private ASes per service. Sharing one upstream gives 9d + 1 signing ASes."],
+    why:["上流の署名が止まると、第1要求は代替経路だけに頼ります。1件の成功率は 9,999/10,000 から 49,992/50,000 に下がります。",
+      "If the upstream stops signing, the first demand relies on its alternate path alone. The pass rate falls from 9,999/10,000 to 49,992/50,000."]
+  },
+  {
+    id:"DNSSEC",...binary((x,y)=>!(x&&y)),
+    goal:["DNSKEY 応答が届く","Deliver the DNSKEY reply"],
+    states:[["ゾーンは移行済み","Rollover complete"],["新旧の鍵を併用中","Old and new keys active"]],
+    local:["各相手の TCP 受信上限は75%で 8,192 B、残りは 12,288 B です。X を共有する場合、全員が同じゾーンに問い合わせます。",
+      "Each peer has an 8,192 B TCP receive cap with 75% probability and a 12,288 B cap otherwise. With shared X, all peers query the same zone."],
+    why:["ML-DSA-44 と 65 の併用中は応答が 10,746 B で、小さい上限を超えます。65 への移行後は 7,595 B で両方に収まります。",
+      "With ML-DSA-44 and 65 active, the 10,746 B reply exceeds the smaller cap. After rollover to 65, the 7,595 B reply fits both."]
+  },
+  {
+    id:"TLS",name:["TLS 1.3","TLS 1.3"],...binary((x,y)=>x===y),
+    goal:["署名方式が一致する","Match the signature scheme"],
+    states:[["サーバーが SHAKE","Server uses SHAKE"],["サーバーが SHA2","Server uses SHA2"]],
+    local:["各クライアントは75%で SLH-DSA-SHA2-128s のみを、残りは SHAKE-128s のみを許可します。X を共有する場合、サーバーは共通です。",
+      "Each client accepts only SLH-DSA-SHA2-128s with 75% probability and only SHAKE-128s otherwise. Shared X uses one server."],
+    why:["どちらも認証の 16,078 B は上限 16,384 B に収まります。サーバーとクライアントの方式が一致すれば成功します。",
+      "Both 16,078 B authentication exchanges fit the 16,384 B limit. The exact signature schemes must agree."]
+  },
+  {
+    id:"QUIC",...binary((x,y)=>x&&y),
+    goal:["初回応答が送信枠に収まる","Fit the first server flight"],
+    states:[["共有値が1つ","One key share"],["共有値が2つ","Two key shares"]],
+    local:["X を共有すると、全件でクライアントの共有値の数がそろいます。各応答の認証は75%で ML-DSA-44、残りは 87 です。",
+      "Shared X fixes the number of client key shares across all checks. Each reply uses ML-DSA-44 with 75% probability and 87 otherwise."],
+    why:["アドレス検証前の送信枠は 7,650 B または 11,700 B です。共有値が2つで応答が 8,476 B のときだけ収まり、87 の 14,426 B は収まりません。",
+      "Before address validation, send credit is 7,650 B or 11,700 B. Only the 8,476 B reply with two shares fits. The 14,426 B reply with 87 exceeds both limits."]
+  },
+  {
+    id:"IKEv2",...binary((x,y)=>x||y),
+    goal:["全メッセージを送信できる","Fit all IKE messages"],
+    states:[["開始側のみが通知","Initiator only"],["双方が通知","Both peers notify"]],
+    local:["X を共有すると、全件で IKE 断片化対応の通知条件がそろいます。各追加鍵交換では75%で ML-KEM-512、残りは 768 を使います。",
+      "Shared X fixes the fragmentation notification policy. Each additional exchange uses ML-KEM-512 with 75% probability and 768 otherwise."],
+    why:["512 は断片化なしで送れます。768 の要求は 1,249 B で上限の 1,232 B を超え、両者の通知が必要です。",
+      "512 fits without fragmentation. The 1,249 B request for 768 exceeds the 1,232 B limit and needs both notifications."]
+  },
+  {
+    id:"SSH",name:["SSH・通常","SSH · Initial"],...ssh,...binary(()=>true),
+    goal:["共通方式を選べる","Choose a common method"],
+    why:["どの組合せでも sntrup761 と X25519 の方式が INIT 1,195 B と REPLY 4,966 B で収まります。",
+      "The sntrup761/X25519 method fits every combination with a 1,195 B INIT and a 4,966 B REPLY."]
+  },
+  {
+    id:"SSH-reserve",name:["SSH・予備","SSH · Reserve"],...ssh,...binary((x,y)=>x&&y),
+    goal:["1系統の撤退に耐える","Survive any one family withdrawal"],
+    why:["sntrup 系の撤退後にも ML-KEM-768 と X25519 を選ぶには両方の大きな上限が必要です。ML-KEM 系の撤退後は sntrup 系が残ります。",
+      "After sntrup withdrawal, ML-KEM-768/X25519 requires both larger budgets. After ML-KEM withdrawal, sntrup remains available."]
+  }
+];
+
+function decimal(ticks){
+  const s=String(ticks).padStart(9,"0");
+  const tail=s.slice(-8).replace(/0+$/,"");
+  return s.slice(0,-8)+(tail?"."+tail:"")+"%";
+}
+const pct=n=>decimal(n*(GRID/UNIT));
+function fixed(n){
+  return {label:pct(n),ticks:Number(n),bar:Number(n)/1e6,hit:n>=GOAL};
+}
+
+// Integer intervals. Round down at the lower endpoint and up at the
+// upper endpoint, including each square in binary exponentiation.
+function power(p,d,scale){
+  let a=p*(scale/UNIT),b=a,lo=scale,hi=scale;
+  while(d>0n){
+    if(d%2n){
+      lo=lo*a/scale;
+      hi=(hi*b+scale-1n)/scale;
+    }
+    d/=2n;
+    if(d>0n){
+      a=a*a/scale;
+      b=(b*b+scale-1n)/scale;
+    }
+  }
+  return [lo,hi];
+}
+
+// Weight the powers before rounding. Refine if either rounding grid,
+// the positive-tiny cutoff or the exact BGPsec goal is unresolved.
+function mixture(terms,d){
+  for(let scale=10n**40n;;scale*=scale){
+    let lo=0n,hi=0n;
+    for(const [w,p] of terms){
+      const [a,b]=power(p,d,scale);
+      lo+=w*a;
+      hi+=w*b;
+    }
+    const unit=scale*UNIT/GRID,target=scale*GOAL;
+    if(lo<target&&hi>=target||lo<unit&&hi>=unit)continue;
+    const round=(v,step)=>(v+step/2n)/step;
+    const ticks=round(lo,scale),value=round(lo,unit);
+    if(ticks!==round(hi,scale)||value!==round(hi,unit))continue;
+    const exact=lo===hi&&lo%unit===0n;
+    // All nonzero inputs are strictly positive after any finite power.
+    const label=hi>0n&&hi<unit?TINY:(exact?"":"≈")+decimal(value);
+    return {label,ticks:Number(ticks),bar:Number(value)/1e8,hit:lo>=target};
+  }
+}
+function evaluate({x,p0,p1},checks){
+  const d=BigInt(checks);
+  // All single and bound probabilities here are exact on the CSV grid.
+  const mean=(a,b)=>((UNIT-x)*a+x*b)/UNIT;
+  const lower=q=>UNIT>d*(UNIT-q)?UNIT-d*(UNIT-q):0n;
+  const p=mean(p0,p1);
+  return {
+    single:fixed(p),
+    separate:mixture([[UNIT,p]],d),
+    shared:mixture([[UNIT-x,p0],[x,p1]],d),
+    lower:fixed(mean(lower(p0),lower(p1))),
+    upper:fixed(p)
+  };
+}
+
+function parseCount(input){
+  const s=input.trim().normalize("NFKC");
+  if(!/^(?:[0-9]{1,6}|[0-9]{1,3},[0-9]{3})$/.test(s))return null;
+  const n=Number(s.replace(",",""));
+  return n>=1&&n<=limit?n:null;
+}
+const nameOf=e=>e.name?local(e.name):e.id;
+const press=(el,value)=>el.setAttribute("aria-pressed",String(value));
+function paint(el,data){
+  el.textContent=data?data.label:"—";
+  el.dataset.ticks=data?String(data.ticks):"";
+}
+function build(){
+  for(const d of presets){
+    const button=document.createElement("button");
+    button.dataset.d=String(d);
+    button.textContent=count(d);
+    button.addEventListener("click",()=>setCount(d));
+    $("presets").append(button);
+  }
+  for(const e of events){
+    $("event").add(new Option(e.id,e.id));
+    const row=$("rows").insertRow();
+    row.dataset.event=e.id;
+    row.setAttribute("role","row");
+    const head=document.createElement("th");
+    head.scope="row";
+    head.setAttribute("role","rowheader");
+    const button=document.createElement("button");
+    button.setAttribute("aria-controls","results condition");
+    button.append(document.createElement("span"),document.createElement("small"));
+    head.append(button);
+    row.append(head);
+    for(const key of ["single","separate","shared","interval"]){
+      const cell=row.insertCell();
+      cell.setAttribute("role","cell");
+      cell.className=key;
+    }
+    row.addEventListener("click",()=>show(e.id));
+  }
+}
+function describe(e,d,result){
+  $("takeaway").dataset.goal="";
+  if(!d)return $("error").textContent;
+  if(e.id==="BGPsec"){
+    const hit=result.shared.hit;
+    $("takeaway").dataset.goal=hit?"pass":"miss";
+    return tr("上流を共有して局所停止が条件付き独立なら、99.75%の目標"+(hit?"を達成します。":"に届きません。")+
+      "24件まで達成し、25件で初めて下回ります。"+(result.lower.hit?"依存が不明でも達成を保証できます。":"局所停止の依存によっては達成する場合もあります。"),
+      "With a shared upstream and conditionally independent outages, the 99.75% goal is "+(hit?"met. ":"missed. ")+
+      "It holds through 24 checks and first falls short at 25. "+(result.lower.hit?"The goal holds under any remaining dependence.":"Some other dependence patterns still meet the goal."));
+  }
+  if(d===1)return tr("1件では、どのモデルでも同じ確率になります。","With a single check, all three models agree.");
+  switch(e.id){
+    case "DNSSEC":return tr("移行済みの20%では全員が応答を受信できます。そのため同じゾーンを共有すると、どの件数でも全件の成功率は20%以上です。",
+      "After rollover, every peer can receive the reply. That state occurs 20% of the time, so sharing the zone guarantees at least 20% for any count.");
+    case "TLS":return tr("同じサーバーを使うと、全件で SHA2 を許すか、全件で SHAKE を許す必要があります。どちらの構成かで全件の成功率が変わります。",
+      "With a single server, every client must accept its scheme. The same server choice applies to all clients together.");
+    case "IKEv2":return tr("双方が通知する80%では、全件を送信できます。通知条件を共有する場合の下限はどの件数でも80%以上です。",
+      "With bilateral notifications, all messages fit. This happens 80% of the time, so sharing this condition gives a floor of at least 80% at any count.");
+    case "SSH":return tr("通常の SSH 判定では全組合せが通ります。予備の判定を選ぶと、1系統が撤退した場合と比べられます。",
+      "Every combination passes initial SSH selection. Choose SSH · Reserve to test loss of a KEM family.");
+    default:return tr("X = 0 なら全件が失敗します。X = 1 のときだけ成功の余地があり、全件で Y = 1 が必要です。",
+      "If X = 0, every check fails. When X = 1, all local inputs must also be 1 for every check to pass.");
+  }
+}
+function detail(e,d,result){
+  const bgp=e.id==="BGPsec";
+  $("conditionTitle").textContent=nameOf(e)+tr(" の条件"," conditions");
+  $("kind").textContent=["QUIC","IKEv2","SSH","SSH-reserve"].includes(e.id)?
+    tr("共通設定を仮定","Assumed shared setting"):tr("1件の内訳","One check");
+  $("goal").textContent=local(e.goal);
+  for(const k of [0,1]){
+    $("state"+k).textContent=local(e.states[k]);
+    paint($("x"+k),fixed(k?e.x:UNIT-e.x));
+    paint($("p"+k),fixed(e["p"+k]));
+  }
+  $("local").textContent=local(e.local);
+  $("why").textContent=local(e.why);
+  $("size").hidden=!bgp||!d;
+  $("asCount").textContent=bgp&&d?count(9*d+1):"";
+  $("demandCount").textContent=bgp&&d?count(2*d):"";
+  $("resultTitle").textContent=!d?tr("全件の成功率","All checks pass"):
+    tr(d===1?"1件の成功率":count(d)+"件すべての成功率",d===1?"Single-check success":"Chance all "+count(d)+" pass");
+  for(const id of ["single","separate","shared","lower","upper"])paint($(id),result?.[id]);
+  for(const key of ["separate","shared"]){
+    $(key+"Bar").hidden=!d;
+    $(key+"Bar").style.width=(result?.[key].bar??0)+"%";
+  }
+  const range=$("rangeBar");
+  range.hidden=!d;
+  const point=result?.lower.ticks===result?.upper.ticks;
+  $("rangeSep").hidden=$("upper").hidden=point;
+  range.dataset.point=String(point);
+  range.style.left=(result?.lower.bar??0)+"%";
+  range.style.width=(result?result.upper.bar-result.lower.bar:0)+"%";
+  $("takeaway").textContent=describe(e,d,result);
+  $("spoken").textContent=!d?"":nameOf(e)+" · "+$("resultTitle").textContent+". "+
+    [...document.querySelectorAll(".outcome")].map(node=>node.querySelector("h3").textContent+
+      " "+node.querySelector("strong").innerText).join(". ");
+}
+function update(){
+  const d=parseCount($("checks").value);
+  $("error").hidden=!!d;
+  $("checks").setAttribute("aria-invalid",String(!d));
+  $("plus").disabled=!d||d>=limit;
+  $("minus").disabled=!d||d<=1;
+  for(const button of $("presets").children)press(button,Number(button.dataset.d)===d);
+  $("caseTitle").textContent=tr("7つの判定の比較","Seven checks")+(d?" · d = "+count(d):"");
+  events.forEach((e,i)=>{
+    const active=$("event").value===e.id;
+    const result=d?evaluate(e,d):null;
+    const row=$("rows").rows[i];
+    row.dataset.current=String(active);
+    press(row.querySelector("button"),active);
+    for(const key of ["single","separate","shared"])paint(row.querySelector("."+key),result?.[key]);
+    row.cells[4].textContent=!d?"—":result.lower.label===result.upper.label?
+      result.upper.label:result.lower.label+" – "+result.upper.label;
+    if(active)detail(e,d,result);
+  });
+}
+function setCount(d){
+  $("checks").value=String(d);
+  update();
+}
+function show(id,d){
+  $("event").value=id;
+  if(d)setCount(d);else update();
+  const target=$("error").hidden?$("results"):$("checks");
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:"start"});
+}
+function move(delta){
+  const d=parseCount($("checks").value);
+  if(d&&d+delta>=1&&d+delta<=limit)setCount(d+delta);
+}
+function language(lang){
+  document.documentElement.lang=lang;
+  for(const [node,ja] of translated)node.textContent=tr(ja,node.dataset.en);
+  document.title=document.querySelector("h1").textContent+" · PQC Network Proofs";
+  for(const code of ["ja","en"])press($(code),lang===code);
+  $("back").href="index.html?lang="+lang+"#try";
+  $("article").href="read-"+lang+".html#sec-shared";
+  const headers=$("scores").tHead.rows[0].cells;
+  events.forEach((e,i)=>{
+    const row=$("rows").rows[i];
+    $("event").options[i].textContent=nameOf(e);
+    row.querySelector("button span").textContent=nameOf(e);
+    row.querySelector("button small").textContent=local(e.goal);
+    for(let j=1;j<=4;j++)row.cells[j].dataset.label=headers[j].textContent;
+  });
+  update();
+}
+
+build();
+for(const lang of ["ja","en"])$(lang).addEventListener("click",()=>{
+  language(lang);
+  const url=new URL(location.href);
+  url.searchParams.set("lang",lang);
+  url.searchParams.set("event",$("event").value);
+  const d=parseCount($("checks").value);
+  if(d)url.searchParams.set("checks",String(d));
+  // Some engines restrict query changes on file URLs.
+  try{history.replaceState({lang},"",url)}catch{history.replaceState({lang},"")}
+});
+$("checks").addEventListener("input",update);
+$("checks").addEventListener("keydown",event=>{
+  if(event.key==="ArrowUp"||event.key==="ArrowDown"){
+    event.preventDefault();
+    move(event.key==="ArrowUp"?1:-1);
+  }
+});
+$("plus").addEventListener("click",()=>move(1));
+$("minus").addEventListener("click",()=>move(-1));
+$("reset").addEventListener("click",()=>{$("event").value="DNSSEC";setCount(10)});
+$("event").addEventListener("change",update);
+$("explain").addEventListener("click",()=>{$("method").open=true});
+for(const b of document.querySelectorAll("[data-bgp]"))b.addEventListener("click",()=>show("BGPsec",Number(b.dataset.bgp)));
+const query=new URLSearchParams(location.search);
+$("event").value=events.find(e=>e.id===query.get("event"))?.id??"DNSSEC";
+$("checks").value=String(parseCount(query.get("checks")??"")??10);
+if(location.hash==="#method")$("method").open=true;
+language((history.state?.lang??query.get("lang"))==="en"?"en":"ja");
+</script>
+</body>
+</html>

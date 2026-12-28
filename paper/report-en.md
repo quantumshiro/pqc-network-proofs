@@ -8,7 +8,7 @@
 
 ## Abstract
 
-A BGPsec advertisement may fit the receiver's message limit before and after migration to post-quantum (PQ) signatures yet exceed it when both signature blocks travel together. We formalize two questions in Lean 4. What provenance follows from admitting a route, and when can independently prepared advertisements remain admissible throughout a rollout? We prove provenance assuming PQ enforcement, trusted authorization data and signing records. Classical verification outcomes may be arbitrary. For each directed feed we model all four combinations of sender and receiver states. Suppose both steady states work, delivery is immediate, switch times are unrestricted and each site changes once. The smallest atomic batch limit equals the largest strongly connected component of the prerequisite graph. In a synthetic example where eight segments put the pair 344 bytes over the limit, accepting PQ early and sending one block reduces this minimum on 2,396 of 4,096 four-site graphs. Old receivers still accept classical evidence. When pairs fit, our combined policy permits sequential migration with bounded delays exactly when each directed cycle contains a sender that supplies both blocks, excluding self feeds. An interval bound certifies optimal schedules without enumerating orders. Its error can grow even at fixed capacity and delay. In a six-AS example, a 99.75% candidate availability target takes one or two more signers under independence, depending on rollout order probabilities. Allowing any dependence between order and outages raises the requirement to three.
+A BGPsec advertisement can fit a receiver's limit before and after migration to post-quantum (PQ) signatures yet exceed it when it carries both signature blocks. In Lean 4 we prove route provenance under PQ enforcement, trusted authorization data and signing records, allowing arbitrary classical verification outcomes. For availability we model all four endpoint states of each directed feed. Assume feasible steady states, immediate delivery, unrestricted timing and one change per site. The minimum atomic batch size equals the largest strongly connected component of the prerequisite graph. In a synthetic case with paired blocks 344 bytes over budget, accepting PQ early reduces this minimum on 2,396 of 4,096 four-site graphs. Old receivers still accept classical evidence. When pairs fit, our combined policy permits sequential migration with bounded delays exactly when each directed cycle contains a sender supplying both blocks, excluding self feeds. In a six-AS example, a 99.75% availability target takes one or two extra signers if rollout and outages are independent, and three for a guarantee over all couplings. For two independently ordered groups, the best allocation reverses when the backup needs both designated signers instead of either.
 
 **Keywords**　BGPsec, post-quantum signatures, partial deployment, network updates, Lean 4
 
@@ -31,8 +31,12 @@ A BGPsec advertisement may fit the receiver's message limit before and after mig
 - [15 Evidence and its scope](#sec-evidence)
 - [16 Two placement problems in reliability and graph theory](#sec-comparisons)
 - [17 How rollout order and outages change availability](#sec-probability)
-- [18 Interpretation and limits](#sec-discussion)
-- [19 Conclusion](#sec-conclusion)
+- [18 Which group should sign first?](#sec-scale)
+- [19 What changes when every service matters?](#sec-services)
+- [20 Which probabilities transfer across protocols?](#sec-response)
+- [21 What if every check shares one input?](#sec-shared)
+- [22 Interpretation and limits](#sec-discussion)
+- [23 Conclusion](#sec-conclusion)
 - [Appendix A What changes across five other protocols](#sec-protocols)
 - [Appendix B Artifact and proof index](#sec-artifact)
 - [References](#references)
@@ -49,7 +53,7 @@ We separate two obligations. **Provenance** constrains every accepted route, inc
 
 Pioppini et al. [[2](#ref-2)] estimated BGPsec UPDATE sizes across 18.16 million AS paths from a Route Views 2 snapshot. We take a different quantity as input to planning. For each required feed we ask which of its four endpoint states can carry a complete advertisement. This makes a transient size violation visible even when either steady state would fit. Our examples use synthetic workloads throughout.
 
-The paper makes three contributions. First, it links acceptance of experimental BGPsec bytes to explicit assumptions on keys, origins and signing records. Second, it relates the choice of signature blocks and admission rules to simultaneous changes, deadlines and the placement of senders offering both blocks. With senders first, zero releases and delay two, an interval bound is tight on every four- to six-site acyclic graph. Repeated eight-site layers yield an unbounded gap. Third, it gives provisioning thresholds for signers and signature families. [Section 17](#sec-probability) bounds availability given the rollout and outage distributions.
+We connect acceptance of experimental BGPsec bytes to assumptions on keys, origins and signing records. We then derive constraints on simultaneous changes, deadlines and senders offering both blocks. With senders first, zero releases and delay two, an interval bound is tight on every four- to six-site acyclic graph. Repeated eight-site layers yield an unbounded gap. Finally, we derive provisioning thresholds for signers and signature families. Sections [17](#sec-probability) to [19](#sec-services) distinguish joint and average coverage on up to 111,111 services. Sections [20](#sec-response) and [21](#sec-shared) cover five other protocols and the effect of a shared input.
 
 <a name="sec-model"></a>
 
@@ -903,7 +907,7 @@ Outside the failure event an unsafe selection exposes a successful verification 
 
 ### 15.3 Proof checking, finite checks and interoperability
 
-We checked the 167 research modules in Lean 4.37.0 [[21](#ref-21)] with kernel replay. The audit covered 9,455 declarations. Of these, 4,681 were theorem declarations, including generated lemmas. Their only axiom dependencies were `propext`, `Classical.choice` and `Quot.sound`. The separate audit of thirteen supplementary modules covered 910 declarations, including 632 theorem declarations, under the same restriction. We replayed these proofs as well. Independently of [Section 8](#sec-study), enumeration checked 25,643 cases, comprising 4,096 prerequisite graphs, 512 graph and checkpoint pairs, 291 boundary cases and 20,744 size cases. All agreed with the implementation.
+We checked the 167 research modules in Lean 4.37.0 [[21](#ref-21)] with kernel replay. The audit covered 9,455 declarations. Of these, 4,681 were theorem declarations, including generated lemmas. Their only axiom dependencies were `propext`, `Classical.choice` and `Quot.sound`. The separate audit of 37 supplementary modules covered 2,430 declarations, including 1,749 theorem declarations, under the same restriction. We replayed these proofs as well. Independently of [Section 8](#sec-study), enumeration checked 25,643 cases, comprising 4,096 prerequisite graphs, 512 graph and checkpoint pairs, 291 boundary cases and 20,744 size cases. All agreed with the implementation.
 
 We tested the VCVio implementations [[22](#ref-22)] against OpenSSL 4.1.0 on macOS arm64. We fixed a single PQ profile per run, bound its name in the context and used documentation identifier `0xFB` [[23](#ref-23)]. For all three ML-DSA profiles, two-segment messages agreed in both directions. The inbound tests also covered a second ECDSA P-256 block.
 
@@ -1059,45 +1063,363 @@ For a target $1-p\lt g\le 1-q$, independent rollout calls for $R_m\ge(g+p-1)/(p-
 
 [`paper/Probability.lean`](Probability.lean) proves [Theorem 16](#thm-law). [Theorem 17](#thm-coupling) combines [`paper/Coupling.lean`](Coupling.lean) with the candidate test in [`paper/Availability.lean`](Availability.lean). All 20 synthetic rows in [`probability.csv`](data/probability.csv) agree with [`paper/ProbabilityExample.lean`](ProbabilityExample.lean). Estimating frequencies would require data linking order to outages.
 
+<a name="sec-scale"></a>
+
+## 18 Which group should sign first?
+
+Suppose an operator can set a quota for each of two groups but cannot choose the signers within a group. For the candidates in [Figure 4](#fig-shares), alternating between groups can help or hurt. The direction depends on whether the backup needs either of two signers or both. We first allow arbitrary candidates, then derive the exact policy comparison for these three cases.
+
+<a name="sec-compact"></a>
+
+### 18.1 An exact calculation from the signers on paths
+
+Partition the eligible additions into disjoint groups $G,H$. Each has a uniform random permutation, drawn once. Take the first $k$ and $\ell$ elements respectively. Each particular subset of size $k$ in a group of size $n$ occurs in $k!(n-k)!$ permutations. With independent orders, the mean of the placement test $\phi$ at fixed counts is the two-type survival signature of Coolen and Coolen-Maturi [[28](#ref-28)] for a nonconstant semicoherent test. We use signer counts in place of surviving component counts. Constant tests also admit the same average. Mixing over splits with their subset multiplicities recovers the one-group average of [Section 16.1](#sec-tail).
+
+<a name="thm-compact"></a>
+
+**Theorem 18. Projection and search**
+
+Only $a$ eligible identities of a group of size $n$ appear on the candidate paths. The probability of a specified pattern with $i$ of these present in a quota of $k$ is
+
+<a name="eq-pattern"></a>
+
+$$
+w(n,k,a,i)=\frac{\binom{n-a}{k-i}}{\binom{n}{k}} =\frac{(k)_i(n-k)_{a-i}}{(n)_a}, \qquad (b)_j=\prod_{h=0}^{j-1}(b-h).\tag{27}
+$$
+
+An infeasible pattern has weight zero. With independent orders multiply the two weights and sum over passing pattern pairs. Along any nested quota schedule the pass rate is nondecreasing.
+
+**Proof sketch**
+
+Choose the remaining $k-i$ identities off the paths. Cancelling factorials gives the second expression. All completions have the same covered candidates and the same verdict against every loss of at most $t$ signers. Removing off-path signers from a loss can only decrease its size. Extending either prefix preserves every passing placement.
+
+With $b$ eligible identities on paths in the other group, at most $2^{a+b}$ patterns enter each evaluation. Each still requires a candidate test. The falling factorials have at most $a$ or $b$ factors. The integer lengths grow with population size. A binary search for a target placement rate takes logarithmically many evaluations in the total group size, with separate answers for zero additions and an unreachable target.
+
+In the second input of [`paper/data/groups.json`](data/groups.json), two demands share a prospective signer. The groups contain one and two million eligible ASes. Only five appear on paths, giving 32 patterns. After half of each group joins the one-loss pass rate is $3499999/7999996$. For a 95% placement target the minimum is 2,552,787 additions with the smaller group first and 2,776,393 with the larger first. [`paper/GroupSurvey.lean`](GroupSurvey.lean) connects the calculation to the full draws and proves minimality. The JSON reader is outside that proof.
+
+<a name="sec-one-law"></a>
+
+### 18.2 One law for an entire rollout
+
+The preceding monotonicity also closes a quantifier gap in [(26)](#eq-sharp). An endpoint for each $m$ might otherwise require changing the outage law between stages. Sort complete rollout outcomes by the first stage at which the backup works, placing those that never pass last. To maximize overlap at every stage, allocate the rescuable outage event of mass $h$ to the earliest outcomes. Split the last mass if necessary. To minimize overlap, start at the other end. Within each outage category restore the original conditional distribution. These two laws attain the two endpoint curves for all stages at once. [`paper/NestedCoupling.lean`](NestedCoupling.lean) proves this for any finite nested event sequence.
+
+<a name="sec-balance"></a>
+
+### 18.3 When the best allocation reverses
+
+Return to the 302 eligible ASes in [Figure 4](#fig-shares). Split them equally, with AS 1 in $G$ and 600 in $H$. Let each group have size $n$, put $m=k+\ell$, $x=k/n$, $y=\ell/n$ and let $u$ be the probability of including both marked ASes. ASes 2 through 8 already sign. The primary needs $\lbrace 3,4\rbrace$. Its alternatives need AS 2 and either marked AS, specifically AS 1, or both. The other demand has disjoint active paths $\lbrace 5,6\rbrace$ and $\lbrace 7,8\rbrace$.
+
+<a name="thm-balance"></a>
+
+**Theorem 19. Optimal split at each total**
+
+The probabilities of tolerating any one loss in these three cases are $x+y-u$, $x$ and $u$. Under independence $u=xy$. Filling one group first maximizes the first probability and minimizes the third. Alternating maximizes the third and minimizes the first. With unrestricted dependence the respective minima over couplings are $\max(x,y)$, $x$ and $\max(0,m/n-1)$. Thus balancing loses its advantage for the third case.
+
+**Proof sketch**
+
+Loss of AS 3 proves necessity. A disjoint alternative suffices. At fixed $m$, moving one slot from $k$ to $\ell$ increases $k\ell$ by $k-\ell-1$ when $k\gt \ell+1$. This covers every feasible integer split. Equal and reversed ranks for the two marked ASes attain $u=\min(x,y)$ and $u=\max(0,x+y-1)$ at all quotas. Fill the remaining ranks uniformly in each group.
+
+<a name="fig-scale"></a>
+
+![With 151 ASes per group and outages independent of rollout, alternation needs 154 additions if either signer suffices, or 229 with unknown group dependence. Requiring both gives 263 and 266.](assets/en/scale.png)
+
+**Figure 15.** Fewest additions for $n=151$. G or H fills that group first. GH alternates from G. The squares require a guarantee under every coupling of group orders. Outages are independent of rollout.
+
+Only ASes 2 and 3 may stop in the sampled window, independently at 1% each. A ready backup helps exactly when only 3 stops. The 99.75% target again requires $R_m\ge25/33$ for independent rollout and outages or $R_m\ge0.9976$ for all their couplings. In the latter case, the alternating counts in [Figure 15](#fig-scale) rise to 288, 301 and 302 for independent group orders, and to 301, 301 and 302 otherwise.
+
+<a name="tab-scale"></a>
+
+**Table 11.** One million ASes, 598,000 fixed signers and $n=151{,}000$. Rollout and outages are independent. Only the last column allows dependent group orders.
+
+| Requirement | G | GH | H | GH, all group laws |
+| --- | ---: | ---: | ---: | ---: |
+| Either | 114,394 | 153,306 | 114,394 | 228,787 |
+| AS 1 | 114,394 | 228,787 | 265,394 | 228,787 |
+| Both | 265,394 | 262,858 | 265,394 | 265,394 |
+
+[Table 11](#tab-scale) scales the sampling frame while keeping the paths fixed. [`paper/JointSchedule.lean`](JointSchedule.lean) certifies all 72 minima in [`scale.csv`](data/scale.csv). For each case, one law on full orders and outages witnesses every earlier failure to reach the target.
+
+<a name="sec-services"></a>
+
+## 19 What changes when every service matters?
+
+Increasing the number of eligible signers need not change the number that can affect a candidate. We now grow both the signer set and the demand list. A service succeeds when each of its demands has a candidate in one observation window. There are three different questions. Do all services succeed together? What fraction succeeds on average? How often does this fraction meet a target?
+
+<a name="sec-conjunction"></a>
+
+### 19.1 All demands at once
+
+Give the $d\ge1$ services separate AS identifiers by prefixing each local identifier with the service index. The route check on the combined demand list then equals the conjunction of the $d$ local checks. The service outcomes may still be dependent. For example, all services may use the same maintenance window.
+
+<a name="thm-services"></a>
+
+**Theorem 20. Simultaneous coverage**
+
+Fix each complete local distribution, with pass probabilities $r_i$. Under independence the probability of simultaneous success is $\prod_i r_i$. Over all joint laws with these marginals its attainable rational values are exactly
+
+<a name="eq-services"></a>
+
+$$
+\max\left(0,1-\sum_{i=1}^d(1-r_i)\right)\le A\le\min_{1\le i\le d}r_i.\tag{28}
+$$
+
+**Proof sketch**
+
+The bounds follow by considering the union of failures and each individual success. To add a service, couple the conjunction so far to the new success event as in [Theorem 17](#thm-coupling). At each end one may choose the corresponding endpoint for the earlier conjunction. For an intermediate value $a$, an earlier rate between $a$ and $a+1-r_d$ suffices. This interval intersects the earlier attainable interval by [(28)](#eq-services). The construction keeps every earlier outcome probability. Under independence distribute the product over the finite sums.
+
+<a name="fig-services"></a>
+
+![Each service has availability 99.99%. With independence, the chance that all work falls from 90.483289% at 1,000 to 36.786105% at 10,000. With unspecified dependence the lower bounds are 90% and zero.](assets/en/services.png)
+
+**Figure 16.** Each service has a 99.99% chance of success. The dotted line is the upper endpoint under unrestricted dependence. The dashed line is the lower endpoint. The table extends to 999,999 signers and 222,222 demands.
+
+For [Figure 16](#fig-services), give each service the two demands of [Section 18.3](#sec-balance) requiring both marked ASes for the backup. All nine signers are active initially. The new outage law gives mass $1/50000$ to each singleton and each of $\lbrace 2,3\rbrace$, $\lbrace 1,4\rbrace$, $\lbrace 600,3\rbrace$, $\lbrace 5,7\rbrace$ and $\lbrace 6,8\rbrace$. The remaining $49986/50000$ goes to no loss. Precisely the five pairs block service. Each of the $9d$ signers changes a passing outcome to a failing one in a supported pair of states.
+
+<a name="sec-service-share"></a>
+
+### 19.2 Average coverage and a target share
+
+At $d=25$, the independent probability of all services working is 99.750300% to six decimal places. At $d=26$ it drops to 99.740325%. For this particular law, the 99.75% target holds exactly through 25 services both under independence and when requiring a guarantee for every coupling. The two curves differ. They happen to cross the target between the same consecutive integers.
+
+At $d=111{,}111$, simultaneous success under independence is about 0.001494%. Yet a service selected uniformly, independently of the outcomes, succeeds with probability 99.99%. A decision about the user experience therefore requires a choice of unit and weights. These services carry equal weight, regardless of traffic.
+
+<a name="thm-service-share"></a>
+
+**Theorem 21. Fraction of services that work**
+
+Let $F$ count failed services and $C=1-F/d$. For any dependence, the expected fraction $\mathbb{E}[C]$ is $\sum _i r_i/d$. If all $r_i=r$, the greatest attainable probability of at least $k$ failures, for $1\le k\le d$, is
+
+<a name="eq-tail-service"></a>
+
+$$
+\max_{\pi}\Pr_{\pi}[F\ge k]=\min\left(1,\frac{d(1-r)}{k}\right).\tag{29}
+$$
+
+**Proof sketch**
+
+Sum the failure indicators to obtain $\mathbb{E}[F]=d(1-r)$ in the equal-rate case. Apply Markov's inequality. When the mean is at most $k$, choose a uniform set of $k$ failures with probability $d(1-r)/k$, and no failures otherwise. When the mean exceeds $k$, mix a uniform set of size $k$ with the full set to give the desired mean. Every service fails with probability $1-r$. Within each status, sample from the original conditional distribution, omitting zero-mass cases. This preserves the entire local laws. The witness may depend on $k$.
+
+The equal-rate bound is the corresponding case of the classical extremal Bernoulli sum bound reviewed by Padmanabhan and Natarajan [[29](#ref-29), Eq. (7)]. Our formalization carries the construction through the local outage laws and the combined route test.
+
+<a name="sec-service-example"></a>
+
+### 19.3 One local rate, three different answers
+
+More generally, let $0\lt q\le1$ and $b=\lfloor d(1-q)\rfloor$. Then $C\ge q$ means at most $b$ failures. Using [(29)](#eq-tail-service) for $b+1$ failures and for $d-b$ successes gives the exact interval
+
+<a name="eq-share-range"></a>
+
+$$
+1-\min\left(1,\frac{d(1-r)}{b+1}\right)\le\Pr[C\ge q]\le \min\left(1,\frac{dr}{d-b}\right).\tag{30}
+$$
+
+A rational mixture of the two endpoint laws preserves every marginal and attains any intermediate rational value. The endpoints for different questions may require different joint laws.
+
+In the largest example, 99.9% coverage allows at most 111 failures. With $k=112$, the sharp guarantee is $1-111111/1120000$, or 90.079375%. Another joint law picks 11 or 12 failures uniformly, with probability 0.1111 of picking 12. The expected failure count is 11.1111. Every service retains its local law. At least 99.9% work in every window, yet there is no window in which all work.
+
+<a name="tab-coverage"></a>
+
+**Table 12.** The same local outage laws on 111,111 services. All three rows allow arbitrary dependence.
+
+| Quantity | Minimum | Maximum |
+| --- | --- | --- |
+| Probability that all services work | 0% | 99.99% |
+| Probability that at least 99.9% work | 90.079375% | 100% |
+| Expected fraction that work | 99.99% | 99.99% |
+
+The two steps in [Table 12](#tab-coverage) use [`paper/ParallelServices.lean`](ParallelServices.lean) for the combined route test and [`paper/ServiceShare.lean`](ServiceShare.lean) for the coverage bounds. The 23 sizes in [`services.csv`](data/services.csv) use integer arithmetic for comparisons before rounding. [Section 21](#sec-shared) adds a common signer to the primary paths.
+
+<a name="sec-response"></a>
+
+## 20 Which probabilities transfer across protocols?
+
+A DNSSEC response may fail when two conditions coincide. A QUIC flight may need both of its conditions to coincide. In TLS, either of two exact matches can work. The same input frequencies can therefore imply opposite responses to dependence. We use the protocol checks of [Section A](#sec-protocols), with a separate sample space for each experiment.
+
+<a name="sec-binary"></a>
+
+### 20.1 One calculation for any two binary inputs
+
+Let $X,Y$ be binary features of two outcomes with known marginal laws. Write $r=\Pr[X=1]$, $s=\Pr[Y=1]$, $u=\Pr[X=Y=1]$ and let $v_{ij}$ be the pass bit for inputs $i,j$. The following calculation applies when these two features determine the verdict.
+
+<a name="thm-response"></a>
+
+**Theorem 22. Pass rate and dependence**
+
+For any of the 16 truth tables the pass probability equals
+
+<a name="eq-response"></a>
+
+$$
+v_{00}+(v_{10}-v_{00})r+(v_{01}-v_{00})s+ (v_{11}-v_{10}-v_{01}+v_{00})u .\tag{31}
+$$
+
+Independence gives $u=rs$. The endpoints of the attainable interval are the smaller and larger values at $u=\max(0,r+s-1)$ and $u=\min(r,s)$. Every intermediate rational value is attainable, preserving both original laws.
+
+**Proof sketch**
+
+Weight the four bits in order $00,01,10,11$ by $1-r-s+u,s-u,r-u,u$. Apply the cell construction of [Theorem 17](#thm-coupling) and take the image of the resulting interval under the affine function [(31)](#eq-response). Its slope can be negative or zero.
+
+<a name="tab-response"></a>
+
+**Table 13.** Inputs set to one. Each verdict tests only the indicated operation. Bits are ordered $00,01,10,11$.
+
+| Check | $X=1$ | $Y=1$ | Bits | Pass rate |
+| --- | --- | --- | ---: | --- |
+| DNSSEC delivery | Key overlap | Low TCP cap | 1110 | $1-u$ |
+| TLS 1.3 agreement | Server SHA2 | Client SHA2 | 1001 | $1-r-s+2u$ |
+| QUIC flight | Two shares | ML-DSA-44 | 0001 | $u$ |
+| IKEv2 layout | Both can fragment | ML-KEM-512 | 0111 | $r+s-u$ |
+| SSH selection | Larger INIT | Larger REPLY | 1111 | $1$ |
+| SSH reserve | Larger INIT | Larger REPLY | 0001 | $u$ |
+
+<a name="fig-response"></a>
+
+![At input rates of 80% and 75%, the six ranges are 25–45% for DNSSEC, 55–95% for TLS, 55–75% for QUIC, 80–100% for IKEv2, 100% for SSH selection and 55–75% for SSH reserve.](assets/en/response.png)
+
+**Figure 17.** Synthetic inputs with $r=0.80$, $s=0.75$. The dot marks independence at $u=0.60$. The lines allow $u$ from 0.55 to 0.75. The rows have different success conditions and cannot rank protocols.
+
+<a name="sec-bits"></a>
+
+### 20.2 How the checks produce the pass bits
+
+**DNSSEC.** The child DNSKEY response occupies 10,746 bytes during ML-DSA-44 to ML-DSA-65 overlap and 7,595 afterwards. Both exceed 1,232 bytes over UDP. A complete retry fits a 12,288-byte TCP payload cap. At 8,192 bytes only the later response fits. This tests delivery of the full reply.
+
+**TLS 1.3.** The server uses SLH-DSA-SHA2-128s or SLH-DSA-SHAKE-128s. The client lists one of them with no separate certificate list. There is no intermediate. In both cases the two authentication messages require $8214+7864=16078$ bytes within a 16,384-byte reservation. A larger reservation cannot repair a scheme mismatch [[30](#ref-30)].
+
+**QUIC.** The server selects X25519MLKEM768. An extra SecP256r1MLKEM768 share increases the ClientHello from 1,506 to 2,759 bytes [[31](#ref-31)]. Crediting all client Initial datagrams gives a pre-validation limit of 7,650 or 11,700 bytes [[32](#ref-32), §8.1]. The response needs 8,476 bytes with ML-DSA-44 or 14,426 with ML-DSA-87. No other client flight intervenes. The test excludes the cost of the extra client traffic.
+
+**IKEv2.** After Curve25519, one additional ML-KEM-512 exchange fits six datagrams across the three exchanges, including 256-byte authentication bodies. With ML-KEM-768 the intermediate request needs 1,249 bytes against 1,232 available. It splits only with bilateral fragmentation, giving seven datagrams [[33](#ref-33), [34](#ref-34)].
+
+**SSH.** INIT and REPLY payload limits are 1,195 or 1,221 and 4,966 or 5,015 bytes respectively. The sntrup hybrid fits even the smaller limits. To retain a method after removal of either KEM family the ML-KEM hybrid must also fit. Both larger limits are necessary.
+
+<a name="sec-compose"></a>
+
+### 20.3 Combining separate probes
+
+Suppose check $i$ has an attainable interval $[L_i,U_i]$. If local laws can be chosen separately and their joint dependence is unrestricted, the exact interval for all checks is
+
+<a name="eq-compose"></a>
+
+$$
+\left[\max\left(0,1-\sum_i(1-L_i)\right), \min_i U_i\right].\tag{32}
+$$
+
+For any proposed $a$ inside it, choose local rates $\max(L_i,a)$. If any rate increases, that check alone has failure probability $1-a$. Otherwise the original lower bound applies. In either case [Theorem 20](#thm-services) yields $a$.
+
+For separate DNSSEC and TLS probes, full independence gives $0.40\times0.65=0.26$. Keeping independence only within each probe gives 5–40%. Dropping both assumptions gives 0–45%. Both probes run even if one fails. A TLS connection attempted only after DNS succeeds would need a different law.
+
+[`paper/ProtocolLaws.lean`](ProtocolLaws.lean) links the verdicts to [`paper/Response.lean`](Response.lean). [`paper/ServiceEvents.lean`](ServiceEvents.lean) proves the composition. [`responses.csv`](data/responses.csv) reports feasibility under the stated profiles. Neither attack probabilities nor end-to-end security follow from these rates.
+
+<a name="sec-shared"></a>
+
+## 21 What if every check shares one input?
+
+A zone publishes one DNSKEY set for many resolvers. A transit AS signs routes for many customers. Sampling the zone or the signer afresh for each check preserves every single-check probability but can change the chance that all checks pass. We compare the two experiments while preserving the full input law of each check.
+
+<a name="sec-conditional"></a>
+
+### 21.1 Conditioning on the shared state
+
+Let $d\ge1$ checks see a common state $X$ with finite law $\rho$. For every $i$ fix the joint law of $(X,Y_i)$, with the same marginal $\rho$ on $X$. Write $p_i(x)$ for the probability that $T_i(x,Y_i)$ passes given $X=x$. Values at zero-mass states do not affect the result. Conditioning on the state of a component is standard in network reliability [[35](#ref-35), Eq. (2)]. We apply that decomposition to fixed path lists and protocol checks.
+
+<a name="thm-shared"></a>
+
+**Theorem 23. All checks with fixed pair laws**
+
+Allow arbitrary dependence among the local states given $X$. The attainable rational probabilities of all checks passing form the interval
+
+<a name="eq-shared"></a>
+
+$$
+\left[ \sum_x\rho(x)\max\left(0,1-\sum_i(1-p_i(x))\right), \ \sum_x\rho(x)\min_i p_i(x) \right].\tag{33}
+$$
+
+If the $Y_i$ are conditionally independent given $X$, the probability is $\sum _x\rho(x)\prod_i p_i(x)$. Drawing all pairs independently would give $\prod_i\sum _x\rho(x)p_i(x)$.
+
+**Proof sketch**
+
+Condition any admissible joint law on each positive-mass state. The pair constraints fix every conditional marginal. Apply [Theorem 20](#thm-services) at that state and average. Conversely, choose conditional endpoint laws and weight them by $\rho(x)$. Every pair retains its full distribution. Interpolating with the same rational weight in every state attains any intermediate rational value.
+
+If $p_i(x)=p(x)$ for all $i$, the same averaging argument applies to both endpoints of [(30)](#eq-share-range). Under conditional independence, convexity gives $\mathbb{E}[p(X)^d]\ge(\mathbb{E}[p(X)])^d$. In Lean we prove this power inequality by induction using the nonnegative covariance of $p$ and $p^k$.
+
+<a name="fig-shared"></a>
+
+![Each DNSKEY reply fits with probability 40%. All ten fit with probability about 0.0105% for separate zone draws or about 20% with a common state and independent TCP caps.](assets/en/shared.png)
+
+**Figure 18.** Three checks with separate or shared inputs. The DNSSEC curves vary the resolver count. Each resolver receives a complete response with probability 40%. The solid curve shares the rollover state and draws the TCP caps independently.
+
+<a name="sec-fanout"></a>
+
+### 21.2 A common zone and a common server
+
+In [Figure 18](#fig-shared) the zone uses both keys with probability 0.80. Each resolver has the smaller TCP cap with probability 0.75, independently of the zone state. After rollover all responses fit. During overlap only one quarter fit. With independent caps, ten resolvers all succeed with probability $0.2+0.8(0.25)^{10}$, about 20%. Independent zone draws would give $0.4^{10}$, about 0.0105%. Even with arbitrary dependence between caps given the zone state, the probability stays between 20% and 40% for every $d\ge2$.
+
+<a name="tab-shared"></a>
+
+**Table 14.** All ten checks passing, in percent. Each row uses the inputs in [Table 13](#tab-response). Within each pair, $X$ and $Y_i$ are independent with rates 80% and 75%. The first column of numbers redraws each pair. The last three share $X$ and use conditional independence or the bounds in [(33)](#eq-shared).
+
+| Check | Separate | Conditional | Minimum | Maximum |
+| --- | --- | --- | ---: | ---: |
+| DNSSEC | 0.010486 | 20.000076 | 20 | 40 |
+| TLS 1.3 | 1.346274 | 4.505100 | 0 | 65 |
+| QUIC | 0.604662 | 4.505081 | 0 | 60 |
+| IKEv2 | 59.873694 | 81.126270 | 80 | 95 |
+| SSH selection | 100 | 100 | 100 | 100 |
+| SSH reserve | 0.604662 | 4.505081 | 0 | 60 |
+
+The equality of conditional rates matters. Give one TLS client only the SHAKE profile and another only the SHA2 profile from [Section 20.2](#sec-bits). Each server draw selects SHA2 with probability 0.80. Independent draws let both clients agree with probability $0.2\times0.8=0.16$. A server fixed to a single shared draw cannot agree with both. Each client's own agreement probability is unchanged.
+
+<a name="sec-transit"></a>
+
+### 21.3 A million ASes with one transit signer in common
+
+Add the same transit signer to the primary path $\lbrace 3,4\rbrace$ in each service of [Section 19](#sec-services). The internal label 0 identifies this signer across path lists. It never enters a BGP message as AS number 0 [[36](#ref-36)]. Keep the other three paths and every local outage law. The shared signer is active with probability 0.99, independently of each individual service's local outages. When it is down, the first demand requires $\lbrace 1,600,2\rbrace$. Loss of any one of these three now prevents service. The local rates are $49992/50000$ when down and $49995/50000$ when up.
+
+With 111,111 services this gives 1,000,000 signers and 222,222 demands. Every signer can change the global verdict. The largest service count meeting 99.75% falls from 25 to 24, both under conditional independence and for a guarantee over all admissible laws. At 25, the respective probabilities are about 99.748804% and exactly 99.7485%. Adding a required signer changes the local test itself. The convexity comparison keeps that test fixed.
+
+At 111,111 services, conditional independence gives an all-service probability of about 0.001479%. For a 99.9% share, the same allowance of 111 failures as before gives a sharp lower bound of $72015881/80000000$, or 90.01985125%. The upper bound is 100%. Both bounds preserve every service's joint distribution with the common signer.
+
+[`paper/Transit.lean`](Transit.lean) identifies the common signer across the path lists. [`paper/SharedLaw.lean`](SharedLaw.lean) and [`paper/SharedBounds.lean`](SharedBounds.lean) prove the decomposition and bounds. [`paper/SharedChecks.lean`](SharedChecks.lean) instantiates them for the checks in [`shared.csv`](data/shared.csv).
+
 <a name="sec-discussion"></a>
 
-## 18 Interpretation and limits
+## 22 Interpretation and limits
 
-<a name="sub-18-1"></a>
+<a name="sub-22-1"></a>
 
-### 18.1 Relation to secure routing and consistent updates
+### 22.1 Relation to secure routing and consistent updates
 
-Lychev et al. [[28](#ref-28)] showed how the ranking of security relative to other route preferences affects partial deployment. Our guarantee concerns a receiver that filters before it ranks. This makes the identity of the enforcing receivers central. A receiver outside the protected set can prefer a classical route even when every sender has installed a PQ implementation. Chen et al. [[29](#ref-29)] used a logic for distributed programs to verify properties of Secure BGP. Our proof obligation starts at an experimental BGPsec byte representation and separates current admission from historical authorization.
+Lychev et al. [[37](#ref-37)] showed how the ranking of security relative to other route preferences affects partial deployment. Our guarantee concerns a receiver that filters before it ranks. This makes the identity of the enforcing receivers central. A receiver outside the protected set can prefer a classical route even when every sender has installed a PQ implementation. Chen et al. [[38](#ref-38)] used a logic for distributed programs to verify properties of Secure BGP. Our proof obligation starts at an experimental BGPsec byte representation and separates current admission from historical authorization.
 
-Reitblatt et al. [[30](#ref-30)] formalized per-packet and per-flow consistency. Chameleon [[31](#ref-31)] addresses transient routing states during BGP reconfiguration. We fix the route menu and allow only one change at each site. This restriction reduces delivery to pairwise inequalities. SCC contraction and minimum hitting sets are standard mathematical tools. The substantive modeling step is to derive the constraints from the admissible messages and to distinguish which choices an operator controls. An extra 344 bytes makes neighboring changes inseparable under one contract. Under another, the same excess imposes a direction and a waiting time.
+Reitblatt et al. [[39](#ref-39)] formalized per-packet and per-flow consistency. Chameleon [[40](#ref-40)] addresses transient routing states during BGP reconfiguration. We fix the route menu and allow only one change at each site. This restriction reduces delivery to pairwise inequalities. SCC contraction and minimum hitting sets are standard mathematical tools. The substantive modeling step is to derive the constraints from the admissible messages and to distinguish which choices an operator controls. An extra 344 bytes makes neighboring changes inseparable under one contract. Under another, the same excess imposes a direction and a waiting time.
 
-<a name="sub-18-2"></a>
+<a name="sub-22-2"></a>
 
-### 18.2 When a short pause is acceptable
+### 22.2 When a short pause is acceptable
 
 A separate variant allows the sender to choose a format or to defer a scheduled send. Let the receiver start using its new rule at some tick $T\in[l,u]$ and the delay range over $[a,b]$, with all integer combinations possible. A send at $s$ can reach the old state if $s+a\lt u$, and the new state if $s+b\ge l$. The ambiguous ticks are therefore
 
 <a name="eq-band"></a>
 
 $$
-J_0=[\max(0,l-b), \max(0,u-a))\cap\mathbb N.\tag{27}
+J_0=[\max(0,l-b), \max(0,u-a))\cap\mathbb N.\tag{34}
 $$
 
 Assume the two single messages each work only on their own side and no dual message fits. For scheduled ticks $S_0$ with one send each, exactly $\lvert S_0\cap J_0\rvert$ deferrals are necessary and sufficient. With $T\in[10,13]$ and delays in $[1,4]$, this means ticks 6 through 11. This quantity counts deferred sends. Service interruption depends on buffering, replay and route selection.
 
-<a name="sub-18-3"></a>
+<a name="sub-22-3"></a>
 
-### 18.3 Threats to validity
+### 22.3 Threats to validity
 
-An authorized export can be stale. Provenance says nothing about the actual forwarding path, policy compliance by other ASes or global convergence. A candidate on each fixed demand need not remain available if choices on one feed change another. Temporary configurations, reversals and adaptive routing require additional states. Synthetic graph counts assign no likelihood to any topology. The two families in [Section 14](#sec-case) and the pair losses are planning assumptions. An unmodeled common dependency can invalidate the result. Byte budgets omit signing throughput, verification cost and queueing. Measurements of mixed PQ authentication chains in TLS illustrate the importance of these effects [[32](#ref-32)].
+An authorized export can be stale. Provenance says nothing about the actual forwarding path, policy compliance by other ASes or global convergence. A candidate on each fixed demand need not remain available if choices on one feed change another. Temporary configurations, reversals and adaptive routing require additional states. Synthetic graph counts assign no likelihood to any topology. The two families in [Section 14](#sec-case) and the pair losses are planning assumptions. Within a rollout group, uniform order is an assumption. Prioritizing particular high-traffic ASes within the group would require different pattern weights. Byte budgets omit signing throughput, verification cost and queueing. Measurements of mixed PQ authentication chains in TLS illustrate the importance of these effects [[41](#ref-41)].
 
 <a name="sec-conclusion"></a>
 
-## 19 Conclusion
+## 23 Conclusion
 
 For the same eight-segment feed, changing the extra overhead from 1,656 to 1,657 bytes removes the option to carry both signature blocks. With immediate delivery and atomic batches, requiring the classical block before cutover then forces the whole line to change together. Accepting PQ early permits a serial plan, with a gap for old messages in flight. In a network with cycles, knowing which senders can supply both blocks can determine whether any serial plan exists.
 
-A rollout assessment therefore needs the identities of enforcing receivers, the signers on each candidate and the two mixed-state outcomes on each required feed. A probability target also needs a model of how signers join and fail. Even with both distributions fixed, their dependence can change the required count. Provenance applies where receivers require PQ and the trust and signing premises hold.
+A rollout assessment therefore needs the identities of enforcing receivers, the signers on each candidate and the two mixed-state outcomes on each required feed. A probability target also needs a model of how signers join and fail. Priority can outperform alternation for substitutes and lose to it for complements. A target on every service can also fail even when the mean coverage stays high. Provenance applies where receivers require PQ and the trust and signing premises hold.
 
 <a name="sec-protocols"></a>
 
@@ -1109,31 +1431,31 @@ The following examples isolate protocol-specific conditions for delivery or agre
 
 ### A.1 DNSSEC key rollover
 
-For an uncached lookup from a trust anchor through two delegations, the example checks two DS and two DNSKEY responses before the final A response [[33](#ref-33), [34](#ref-34)]. During rollover, the child adds a new key-signing key to its existing key set. Both the old and new keys sign that set. Keeping the classical material, the resulting sizes are as follows.
+For an uncached lookup from a trust anchor through two delegations, the example checks two DS and two DNSKEY responses before the final A response [[42](#ref-42), [43](#ref-43)]. During rollover, the child adds a new key-signing key to its existing key set. Both the old and new keys sign that set. Keeping the classical material, the resulting sizes are as follows.
 
 <a name="tab-dns"></a>
 
-**Table 11.** Child DNSKEY response lengths in bytes, before, during and after key rollover.
+**Table 15.** Child DNSKEY response lengths in bytes, before, during and after key rollover.
 
 | Change | Before | Overlap | After | Limit |
 | --- | ---: | ---: | ---: | --- |
 | ML-DSA-44 to ML-DSA-65 | 5,426 | 10,746 | 7,595 | 8,192 (local) |
 | SLH-DSA-192f to a new key | 36,142 | 71,913 | 36,142 | 65,535 (framing) |
 
-Raising the local cap can help the first row. In the second, two signatures alone occupy 71,328 bytes, exceeding the two-byte length field for a DNS message over TCP [[35](#ref-35), §4.2.2]. We assume a single response, excluding extensions such as on-demand splitting [[36](#ref-36)]. The calculation omits DS rollover timing and cache lifetimes.
+Raising the local cap can help the first row. In the second, two signatures alone occupy 71,328 bytes, exceeding the two-byte length field for a DNS message over TCP [[44](#ref-44), §4.2.2]. We assume a single response, excluding extensions such as on-demand splitting [[45](#ref-45)]. The calculation omits DS rollover timing and cache lifetimes.
 
 <a name="sub-a-2"></a>
 
 ### A.2 TLS 1.3 authentication and resumption
 
-Use ML-DSA-44 for the trust anchor, 65 for the intermediate and 87 for the server. With 256 other bytes per signed certificate body and empty per-certificate TLS extensions, `Certificate` and `CertificateVerify` require 10,925 and 4,635 bytes. With no separate certificate algorithm list, allowing only the server scheme excludes both issuer signatures [[37](#ref-37), §4.3.3].
+Use ML-DSA-44 for the trust anchor, 65 for the intermediate and 87 for the server. With 256 other bytes per signed certificate body and empty per-certificate TLS extensions, `Certificate` and `CertificateVerify` require 10,925 and 4,635 bytes. With no separate certificate algorithm list, allowing only the server scheme excludes both issuer signatures [[30](#ref-30), §4.3.3].
 
-For $N$ linked original and resumption attempts including failures, count original hybrid exchanges $m$, original PQ authentication of the chain and server $n$, and fresh hybrid exchanges on resumption $r$ [[37](#ref-37), §2.2]. The number $z$ of pairs meeting all three conditions attains every integer in the interval
+For $N$ linked original and resumption attempts including failures, count original hybrid exchanges $m$, original PQ authentication of the chain and server $n$, and fresh hybrid exchanges on resumption $r$ [[30](#ref-30), §2.2]. The number $z$ of pairs meeting all three conditions attains every integer in the interval
 
 <a name="eq-tls"></a>
 
 $$
-\max(0,m+n+r-2N)\le z\le\min(m,n,r).\tag{28}
+\max(0,m+n+r-2N)\le z\le\min(m,n,r).\tag{35}
 $$
 
 With $(N,m,n,r)=(100,80,75,90)$ the joint count can range from 45 to 75.
@@ -1142,35 +1464,35 @@ With $(N,m,n,r)=(100,80,75,90)$ the joint count can range from 45 to 75.
 
 ### A.3 QUIC before address validation
 
-For a server flight of $Y$ bytes and $R$ bytes received on that path, the triple amplification limit gives a further receive requirement $\Delta_R=\max(0,\lceil Y/3\rceil-R)$ in UDP payload bytes [[38](#ref-38), §8.1]. Take X25519MLKEM768 [[39](#ref-39), [40](#ref-40)], ML-DSA-44 authentication without an intermediate, and $Y=8{,}476$. Fill client datagrams in order, with 64 bytes of overhead each and sizes between 1,200 and 1,350 bytes.
+For a server flight of $Y$ bytes and $R$ bytes received on that path, the triple amplification limit gives a further receive requirement $\Delta_R=\max(0,\lceil Y/3\rceil-R)$ in UDP payload bytes [[32](#ref-32), §8.1]. Take X25519MLKEM768 [[31](#ref-31), [46](#ref-46)], ML-DSA-44 authentication without an intermediate, and $Y=8{,}476$. Fill client datagrams in order, with 64 bytes of overhead each and sizes between 1,200 and 1,350 bytes.
 
 <a name="fig-quic"></a>
 
 ![ClientHello sizes of 1,506, 2,422, 2,572 and 2,573 bytes yield received totals of 2,550, 2,550, 2,700 and 3,900 bytes.](assets/en/quic.png)
 
-**Figure 15.** At 1,506 bytes the deficit is 276 received bytes. Padding absorbs the first 916 additional ClientHello bytes. Only the third datagram, at an increase of 1,067 bytes, reaches the required total.
+**Figure 19.** At 1,506 bytes the deficit is 276 received bytes. Padding absorbs the first 916 additional ClientHello bytes. Only the third datagram, at an increase of 1,067 bytes, reaches the required total.
 
-The gap in [Figure 15](#fig-quic) depends on framing. Two full datagrams carry only 2,700 bytes. The first byte beyond $2(1{,}350-64)$ of TLS data adds a padded third datagram. The test answers whether the server has enough credit to send the specified response. For deployment measurements and latency experiments see Nawrocki et al. [[41](#ref-41)] and the preprint by Tolokoum et al. [[42](#ref-42)].
+The gap in [Figure 19](#fig-quic) depends on framing. Two full datagrams carry only 2,700 bytes. The first byte beyond $2(1{,}350-64)$ of TLS data adds a padded third datagram. The test answers whether the server has enough credit to send the specified response. For deployment measurements and latency experiments see Nawrocki et al. [[47](#ref-47)] and the preprint by Tolokoum et al. [[48](#ref-48)].
 
 <a name="sub-a-4"></a>
 
 ### A.4 IKEv2 intermediate exchange and authentication
 
-After Curve25519 in the initial exchange, add ML-KEM-768 in an encrypted intermediate exchange [[43](#ref-43), [44](#ref-44)]. From an IPv6 budget of 1,280 bytes subtract 40 and 8 bytes for IPv6 and UDP, assuming no other overhead. The request needs 1,249 bytes and the response 1,153. With a 1,232-byte limit, only the request needs fragmentation. Both sides must advertise the capability [[45](#ref-45)]. If only one does and the alternatives are that extra exchange or none, requiring the extra PQ exchange leaves no admissible option. The initial unencrypted exchange cannot use this mechanism.
+After Curve25519 in the initial exchange, add ML-KEM-768 in an encrypted intermediate exchange [[33](#ref-33), [34](#ref-34)]. From an IPv6 budget of 1,280 bytes subtract 40 and 8 bytes for IPv6 and UDP, assuming no other overhead. The request needs 1,249 bytes and the response 1,153. With a 1,232-byte limit, only the request needs fragmentation. Both sides must advertise the capability [[49](#ref-49)]. If only one does and the alternatives are that extra exchange or none, requiring the extra PQ exchange leaves no admissible option. The initial unencrypted exchange cannot use this mechanism.
 
 Let $L$ be the directional IKE budget, $M$ the reassembly bound and $p$ the permitted fragment count, zero without bilateral support. Our encrypted format uses 57 bytes of overhead unfragmented or 61 per fragment. A positive body of length $x$ fits iff, writing $[y]_+=\max(0,y)$,
 
 <a name="eq-ike"></a>
 
 $$
-x\le\min\lbrace M,\max([L-57]_+,p[L-61]_+)\rbrace .\tag{29}
+x\le\min\lbrace M,\max([L-57]_+,p[L-61]_+)\rbrace .\tag{36}
 $$
 
 When fragmentation is necessary and possible, the minimum count is $\lceil x/(L-61)\rceil$. For $L=1{,}232$, $M=32{,}768$ and $p=16$, the largest count per message and the overall total impose separate constraints.
 
 <a name="tab-ike"></a>
 
-**Table 12.** Datagrams across three exchanges with ML-KEM-768 fixed. Both authentication bodies contain 256 base bytes plus the indicated signature. The maximum includes the intermediate exchange.
+**Table 16.** Datagrams across three exchanges with ML-KEM-768 fixed. Both authentication bodies contain 256 base bytes plus the indicated signature. The maximum includes the intermediate exchange.
 
 | Added signature | Body (B) | Each authentication | Maximum | Total |
 | --- | ---: | ---: | ---: | ---: |
@@ -1179,17 +1501,17 @@ When fragmentation is necessary and possible, the minimum count is $\lceil x/(L-
 | ML-DSA-65 | 3,565 | 4 | 4 | 13 |
 | ML-DSA-87 | 4,883 | 5 | 5 | 15 |
 
-With the base body, replacing the extra exchange gives totals of 6, 7 and 8 for ML-KEM-512, 768 and 1024. Draft sizes for HQC-1, 3 and 5 give hypothetical totals of 10, 16 and 24 [[46](#ref-46)].
+With the base body, replacing the extra exchange gives totals of 6, 7 and 8 for ML-KEM-512, 768 and 1024. Draft sizes for HQC-1, 3 and 5 give hypothetical totals of 10, 16 and 24 [[50](#ref-50)].
 
 <a name="sub-a-5"></a>
 
 ### A.5 SSH reserves in two directions
 
-SSH selects from mutually supported algorithms in client preference order [[47](#ref-47), §7.1]. Consider the sntrup761 and ML-KEM-768 hybrids with X25519 [[48](#ref-48), [49](#ref-49)], the draft `ssh-mldsa44-ed25519` host signature [[50](#ref-50)] and no host certificate. Count payloads including field lengths but excluding packet headers, padding and tags.
+SSH selects from mutually supported algorithms in client preference order [[51](#ref-51), §7.1]. Consider the sntrup761 and ML-KEM-768 hybrids with X25519 [[52](#ref-52), [53](#ref-53)], the draft `ssh-mldsa44-ed25519` host signature [[54](#ref-54)] and no host certificate. Count payloads including field lengths but excluding packet headers, padding and tags.
 
 <a name="tab-ssh"></a>
 
-**Table 13.** Minimum directional payload budgets in bytes for the two SSH alternatives.
+**Table 17.** Minimum directional payload budgets in bytes for the two SSH alternatives.
 
 | Requirement | Client INIT | Server REPLY |
 | --- | ---: | ---: |
@@ -1197,7 +1519,7 @@ SSH selects from mutually supported algorithms in client preference order [[47](
 | Retain a choice after either family is withdrawn | 1,221 | 5,015 |
 | Additional reserve | 26 | 49 |
 
-Apply local budgets before advertising the lists. After negotiation, a one-byte excess gives no authority to substitute another exchange. These budgets are distinct from the SSH receive limits [[47](#ref-47), §6.1].
+Apply local budgets before advertising the lists. After negotiation, a one-byte excess gives no authority to substitute another exchange. These budgets are distinct from the SSH receive limits [[51](#ref-51), §6.1].
 
 <a name="sec-artifact"></a>
 
@@ -1207,11 +1529,11 @@ Apply local budgets before advertising the lists. After negotiation, a one-byte 
 
 ### B.1 What to inspect
 
-[Table 14](#tab-proofs) links to research code at revision [`e24878883f8525975f63c243c325f64f5c23b2d4`](https://github.com/quantumshiro/pqc-network-proofs/tree/e24878883f8525975f63c243c325f64f5c23b2d4) of [PQC Network Proofs](https://github.com/quantumshiro/pqc-network-proofs). In [`paper/Checks.lean`](Checks.lean), `atomic` and `partialVisibility` specialize [Corollary 6](#thm-phase), and `coordinated` and `arbitrary` establish [Theorem 15](#thm-mixed). In [`paper/Policy.lean`](Policy.lean), `delivery_eq` gives the alternative feed semantics and `eight_iff` proves [Theorem 7](#thm-deadline). In [`paper/Windows.lean`](Windows.lean), see `order_iff` for [Theorem 8](#thm-windows), `schedule_iff` for feasibility and `optimal_iff` for earliest completion. See [`paper/Bridge.lean`](Bridge.lean) for [Theorem 12](#thm-bridge) and [(14)](#eq-bridge), and [`paper/Provision.lean`](Provision.lean) for [Theorem 13](#thm-provision). In [`paper/Comparisons.lean`](Comparisons.lean), `share_eq_tail` and `flexible_iff_directedFT` establish the two correspondences in [Section 16](#sec-comparisons).
+[Table 18](#tab-proofs) links to research code at revision [`e24878883f8525975f63c243c325f64f5c23b2d4`](https://github.com/quantumshiro/pqc-network-proofs/tree/e24878883f8525975f63c243c325f64f5c23b2d4) of [PQC Network Proofs](https://github.com/quantumshiro/pqc-network-proofs). In [`paper/Checks.lean`](Checks.lean), `atomic` and `partialVisibility` specialize [Corollary 6](#thm-phase), and `coordinated` and `arbitrary` establish [Theorem 15](#thm-mixed). In [`paper/Policy.lean`](Policy.lean), `delivery_eq` gives the alternative feed semantics and `eight_iff` proves [Theorem 7](#thm-deadline). In [`paper/Windows.lean`](Windows.lean), see `order_iff` for [Theorem 8](#thm-windows), `schedule_iff` for feasibility and `optimal_iff` for earliest completion. See [`paper/Bridge.lean`](Bridge.lean) for [Theorem 12](#thm-bridge) and [(14)](#eq-bridge), and [`paper/Provision.lean`](Provision.lean) for [Theorem 13](#thm-provision). In [`paper/Comparisons.lean`](Comparisons.lean), `share_eq_tail` and `flexible_iff_directedFT` establish the two correspondences in [Section 16](#sec-comparisons).
 
 <a name="tab-proofs"></a>
 
-**Table 14.** Selected declarations in Lean. Each link points to the source line. We omit namespace prefixes.
+**Table 18.** Selected declarations in Lean. Each link points to the source line. We omit namespace prefixes.
 
 | Claim or application | Declarations |
 | --- | --- |
@@ -1223,7 +1545,7 @@ Apply local budgets before advertising the lists. After negotiation, a one-byte 
 | Counts in [Figure 3](#fig-known) | [`countPassing_eq`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Threshold/Completions.lean#L181), [`full_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Threshold/Completions.lean#L216), [`figure_counts`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Threshold/Completions.lean#L239) |
 | [Theorem 4](#thm-shares) and target shares | [`share_mono`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Threshold/Completions.lean#L278), [`minimumForShare_spec`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Threshold/Completions.lean#L337), [`whole_share_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Threshold/Completions.lean#L378) |
 | [Theorem 5](#thm-scc) | [`atomic_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Migration/Schedule.lean#L156), [`interleaved_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Migration/Schedule.lean#L167) |
-| Delay [(7)](#eq-delay) and deferrals [(27)](#eq-band) | [`inFlight_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Migration/Transit.lean#L158), [`mem_band`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Migration/Guard.lean#L60), [`hold_budget_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/BGP/Guard.lean#L124) |
+| Delay [(7)](#eq-delay) and deferrals [(34)](#eq-band) | [`inFlight_minimum`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Migration/Transit.lean#L158), [`mem_band`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/Migration/Guard.lean#L60), [`hold_budget_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/BGP/Guard.lean#L124) |
 | Ready feeds | [`reaches_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/BGP/Waves.lean#L70), [`classical_entry`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/BGP/Algorithms/Verifier.lean#L98) |
 | Lengths [(8)](#eq-wire) and the line | [`paired_bytes`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/BGP/Algorithms/Cost.lean#L59), [`work_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/BGP/Algorithms/Line.lean#L113), [`partial_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/BGP/Algorithms/Line.lean#L106) |
 | [Theorem 14](#thm-common) | [`realize`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/PQC/Common.lean#L74), [`attainable_iff`](https://github.com/quantumshiro/pqc-network-proofs/blob/e24878883f8525975f63c243c325f64f5c23b2d4/NetworkPQC/PQC/Common.lean#L113) |
@@ -1374,94 +1696,110 @@ OpenAI Codex assisted with drafting, figures, proofs and reproducibility checks.
 
 <a name="ref-28"></a>
 
-**[28]** Robert Lychev, Sharon Goldberg and Michael Schapira. [BGP Security in Partial Deployment: Is the Juice Worth the Squeeze?](https://doi.org/10.1145/2486001.2486010). ACM SIGCOMM, 2013, 171–182. [DOI 10.1145/2486001.2486010](https://doi.org/10.1145/2486001.2486010)
+**[28]** Frank P. A. Coolen and Tahani Coolen-Maturi. [Generalizing the Signature to Systems with Multiple Types of Components](https://doi.org/10.1007/978-3-642-30662-4_8). Complex Systems and Dependability, 2013, 115–130. [DOI 10.1007/978-3-642-30662-4_8](https://doi.org/10.1007/978-3-642-30662-4_8)
 
 <a name="ref-29"></a>
 
-**[29]** Chen Chen, Limin Jia, Hao Xu, Cheng Luo, Wenchao Zhou and Boon Thau Loo. [A Program Logic for Verifying Secure Routing Protocols](https://doi.org/10.2168/LMCS-11%284:19%292015). Logical Methods in Computer Science 11(4), article 19, 2015. [DOI 10.2168/LMCS-11(4:19)2015](https://doi.org/10.2168/LMCS-11%284:19%292015)
+**[29]** Divya Padmanabhan and Karthik Natarajan. [Tree Bounds for Sums of Bernoulli Random Variables: A Linear Optimization Approach](https://arxiv.org/abs/1910.06321). arXiv:1910.06321, 2019.
 
 <a name="ref-30"></a>
 
-**[30]** Mark Reitblatt, Nate Foster, Jennifer Rexford, Cole Schlesinger and David Walker. [Abstractions for Network Update](https://doi.org/10.1145/2342356.2342427). ACM SIGCOMM, 2012, 323–334. [DOI 10.1145/2342356.2342427](https://doi.org/10.1145/2342356.2342427)
+**[30]** E. Rescorla. [The Transport Layer Security (TLS) Protocol Version 1.3](https://doi.org/10.17487/RFC9846). RFC 9846, 2026. [DOI 10.17487/RFC9846](https://doi.org/10.17487/RFC9846)
 
 <a name="ref-31"></a>
 
-**[31]** Tibor Schneider, Roland Schmid, Stefano Vissicchio and Laurent Vanbever. [Taming the Transient While Reconfiguring BGP](https://doi.org/10.1145/3603269.3604855). ACM SIGCOMM, 2023, 77–93. [DOI 10.1145/3603269.3604855](https://doi.org/10.1145/3603269.3604855)
+**[31]** K. Kwiatkowski, P. Kampanakis, B. E. Westerbaan and D. Stebila. [Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3](https://doi.org/10.17487/RFC10024). RFC 10024, 2026. [DOI 10.17487/RFC10024](https://doi.org/10.17487/RFC10024)
 
 <a name="ref-32"></a>
 
-**[32]** Dimitrios Sikeridis, Panos Kampanakis and Michael Devetsikiotis. [Post-Quantum Authentication in TLS 1.3: A Performance Study](https://doi.org/10.14722/ndss.2020.24203). Network and Distributed System Security Symposium (NDSS), 2020. [DOI 10.14722/ndss.2020.24203](https://doi.org/10.14722/ndss.2020.24203)
+**[32]** J. Iyengar and M. Thomson (eds.). [QUIC: A UDP-Based Multiplexed and Secure Transport](https://doi.org/10.17487/RFC9000). RFC 9000, 2021. [DOI 10.17487/RFC9000](https://doi.org/10.17487/RFC9000)
 
 <a name="ref-33"></a>
 
-**[33]** R. Arends, R. Austein, M. Larson, D. Massey and S. Rose. [Resource Records for the DNS Security Extensions](https://doi.org/10.17487/RFC4034). RFC 4034, 2005. [DOI 10.17487/RFC4034](https://doi.org/10.17487/RFC4034)
+**[33]** CJ. Tjhai, M. Tomlinson, G. Bartlett, S. Fluhrer, D. Van Geest, O. Garcia-Morchon and V. Smyslov. [Multiple Key Exchanges in the Internet Key Exchange Protocol Version 2 (IKEv2)](https://doi.org/10.17487/RFC9370). RFC 9370, 2023. [DOI 10.17487/RFC9370](https://doi.org/10.17487/RFC9370)
 
 <a name="ref-34"></a>
 
-**[34]** R. Arends, R. Austein, M. Larson, D. Massey and S. Rose. [Protocol Modifications for the DNS Security Extensions](https://doi.org/10.17487/RFC4035). RFC 4035, 2005. [DOI 10.17487/RFC4035](https://doi.org/10.17487/RFC4035)
+**[34]** P. Kampanakis. [Post-quantum Key Exchange with ML-KEM in the Internet Key Exchange Protocol Version 2 (IKEv2)](https://datatracker.ietf.org/doc/html/draft-ietf-ipsecme-ikev2-mlkem-09). Internet-Draft, draft-ietf-ipsecme-ikev2-mlkem-09, 2026-07-05.
 
 <a name="ref-35"></a>
 
-**[35]** P. Mockapetris. [Domain names - implementation and specification](https://doi.org/10.17487/RFC1035). RFC 1035, 1987. [DOI 10.17487/RFC1035](https://doi.org/10.17487/RFC1035)
+**[35]** R. Kevin Wood. [Factoring Algorithms for Computing K-Terminal Network Reliability](https://doi.org/10.1109/TR.1986.4335431). IEEE Transactions on Reliability 35(3), 1986, 269–278. [DOI 10.1109/TR.1986.4335431](https://doi.org/10.1109/TR.1986.4335431)
 
 <a name="ref-36"></a>
 
-**[36]** Jason Goertzen and Douglas Stebila. [Post-Quantum Signatures in DNSSEC via Request-Based Fragmentation](https://doi.org/10.1007/978-3-031-40003-2_20). Post-Quantum Cryptography (PQCrypto), 2023, 535–564. [DOI 10.1007/978-3-031-40003-2_20](https://doi.org/10.1007/978-3-031-40003-2_20)
+**[36]** W. Kumari, R. Bush, H. Schiller and K. Patel. [Codification of AS 0 Processing](https://doi.org/10.17487/RFC7607). RFC 7607, 2015. [DOI 10.17487/RFC7607](https://doi.org/10.17487/RFC7607)
 
 <a name="ref-37"></a>
 
-**[37]** E. Rescorla. [The Transport Layer Security (TLS) Protocol Version 1.3](https://doi.org/10.17487/RFC9846). RFC 9846, 2026. [DOI 10.17487/RFC9846](https://doi.org/10.17487/RFC9846)
+**[37]** Robert Lychev, Sharon Goldberg and Michael Schapira. [BGP Security in Partial Deployment: Is the Juice Worth the Squeeze?](https://doi.org/10.1145/2486001.2486010). ACM SIGCOMM, 2013, 171–182. [DOI 10.1145/2486001.2486010](https://doi.org/10.1145/2486001.2486010)
 
 <a name="ref-38"></a>
 
-**[38]** J. Iyengar and M. Thomson (eds.). [QUIC: A UDP-Based Multiplexed and Secure Transport](https://doi.org/10.17487/RFC9000). RFC 9000, 2021. [DOI 10.17487/RFC9000](https://doi.org/10.17487/RFC9000)
+**[38]** Chen Chen, Limin Jia, Hao Xu, Cheng Luo, Wenchao Zhou and Boon Thau Loo. [A Program Logic for Verifying Secure Routing Protocols](https://doi.org/10.2168/LMCS-11%284:19%292015). Logical Methods in Computer Science 11(4), article 19, 2015. [DOI 10.2168/LMCS-11(4:19)2015](https://doi.org/10.2168/LMCS-11%284:19%292015)
 
 <a name="ref-39"></a>
 
-**[39]** NIST. [Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://doi.org/10.6028/NIST.FIPS.203). FIPS 203, 2024. [DOI 10.6028/NIST.FIPS.203](https://doi.org/10.6028/NIST.FIPS.203)
+**[39]** Mark Reitblatt, Nate Foster, Jennifer Rexford, Cole Schlesinger and David Walker. [Abstractions for Network Update](https://doi.org/10.1145/2342356.2342427). ACM SIGCOMM, 2012, 323–334. [DOI 10.1145/2342356.2342427](https://doi.org/10.1145/2342356.2342427)
 
 <a name="ref-40"></a>
 
-**[40]** K. Kwiatkowski, P. Kampanakis, B. E. Westerbaan and D. Stebila. [Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3](https://doi.org/10.17487/RFC10024). RFC 10024, 2026. [DOI 10.17487/RFC10024](https://doi.org/10.17487/RFC10024)
+**[40]** Tibor Schneider, Roland Schmid, Stefano Vissicchio and Laurent Vanbever. [Taming the Transient While Reconfiguring BGP](https://doi.org/10.1145/3603269.3604855). ACM SIGCOMM, 2023, 77–93. [DOI 10.1145/3603269.3604855](https://doi.org/10.1145/3603269.3604855)
 
 <a name="ref-41"></a>
 
-**[41]** Marcin Nawrocki, Pouyan Fotouhi Tehrani, Raphael Hiesgen, Jonas Mücke, Thomas C. Schmidt and Matthias Wählisch. [On the Interplay between TLS Certificates and QUIC Performance](https://doi.org/10.1145/3555050.3569123). ACM CoNEXT, 2022, 204–213. [DOI 10.1145/3555050.3569123](https://doi.org/10.1145/3555050.3569123)
+**[41]** Dimitrios Sikeridis, Panos Kampanakis and Michael Devetsikiotis. [Post-Quantum Authentication in TLS 1.3: A Performance Study](https://doi.org/10.14722/ndss.2020.24203). Network and Distributed System Security Symposium (NDSS), 2020. [DOI 10.14722/ndss.2020.24203](https://doi.org/10.14722/ndss.2020.24203)
 
 <a name="ref-42"></a>
 
-**[42]** David Rive Tolokoum, Yve Bruno Mbezoa and Herve Tale Kalachi. [Predicting transport-induced latency thresholds in post-quantum TLS 1.3 and QUIC handshakes](https://arxiv.org/abs/2612.12600v1). arXiv preprint 2612.12600v1, 2026-12-08. [DOI 10.48550/arXiv.2612.12600](https://doi.org/10.48550/arXiv.2612.12600)
+**[42]** R. Arends, R. Austein, M. Larson, D. Massey and S. Rose. [Resource Records for the DNS Security Extensions](https://doi.org/10.17487/RFC4034). RFC 4034, 2005. [DOI 10.17487/RFC4034](https://doi.org/10.17487/RFC4034)
 
 <a name="ref-43"></a>
 
-**[43]** CJ. Tjhai, M. Tomlinson, G. Bartlett, S. Fluhrer, D. Van Geest, O. Garcia-Morchon and V. Smyslov. [Multiple Key Exchanges in the Internet Key Exchange Protocol Version 2 (IKEv2)](https://doi.org/10.17487/RFC9370). RFC 9370, 2023. [DOI 10.17487/RFC9370](https://doi.org/10.17487/RFC9370)
+**[43]** R. Arends, R. Austein, M. Larson, D. Massey and S. Rose. [Protocol Modifications for the DNS Security Extensions](https://doi.org/10.17487/RFC4035). RFC 4035, 2005. [DOI 10.17487/RFC4035](https://doi.org/10.17487/RFC4035)
 
 <a name="ref-44"></a>
 
-**[44]** P. Kampanakis. [Post-quantum Key Exchange with ML-KEM in the Internet Key Exchange Protocol Version 2 (IKEv2)](https://datatracker.ietf.org/doc/html/draft-ietf-ipsecme-ikev2-mlkem-09). Internet-Draft, draft-ietf-ipsecme-ikev2-mlkem-09, 2026-07-05.
+**[44]** P. Mockapetris. [Domain names - implementation and specification](https://doi.org/10.17487/RFC1035). RFC 1035, 1987. [DOI 10.17487/RFC1035](https://doi.org/10.17487/RFC1035)
 
 <a name="ref-45"></a>
 
-**[45]** V. Smyslov. [Internet Key Exchange Protocol Version 2 (IKEv2) Message Fragmentation](https://doi.org/10.17487/RFC7383). RFC 7383, 2014. [DOI 10.17487/RFC7383](https://doi.org/10.17487/RFC7383)
+**[45]** Jason Goertzen and Douglas Stebila. [Post-Quantum Signatures in DNSSEC via Request-Based Fragmentation](https://doi.org/10.1007/978-3-031-40003-2_20). Post-Quantum Cryptography (PQCrypto), 2023, 535–564. [DOI 10.1007/978-3-031-40003-2_20](https://doi.org/10.1007/978-3-031-40003-2_20)
 
 <a name="ref-46"></a>
 
-**[46]** T. Reddy, H. Tschofenig and S. Fluhrer. [Post-Quantum Key Exchange with HQC in the Internet Key Exchange Protocol Version 2 (IKEv2)](https://datatracker.ietf.org/doc/html/draft-reddy-ipsecme-ikev2-hqc-00). Internet-Draft, draft-reddy-ipsecme-ikev2-hqc-00, 2026-10-24.
+**[46]** NIST. [Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://doi.org/10.6028/NIST.FIPS.203). FIPS 203, 2024. [DOI 10.6028/NIST.FIPS.203](https://doi.org/10.6028/NIST.FIPS.203)
 
 <a name="ref-47"></a>
 
-**[47]** T. Ylonen, C. Lonvick (ed.). [The Secure Shell (SSH) Transport Layer Protocol](https://doi.org/10.17487/RFC4253). RFC 4253, 2006. [DOI 10.17487/RFC4253](https://doi.org/10.17487/RFC4253)
+**[47]** Marcin Nawrocki, Pouyan Fotouhi Tehrani, Raphael Hiesgen, Jonas Mücke, Thomas C. Schmidt and Matthias Wählisch. [On the Interplay between TLS Certificates and QUIC Performance](https://doi.org/10.1145/3555050.3569123). ACM CoNEXT, 2022, 204–213. [DOI 10.1145/3555050.3569123](https://doi.org/10.1145/3555050.3569123)
 
 <a name="ref-48"></a>
 
-**[48]** M. Friedl, J. Mojzis and S. Josefsson. [Secure Shell (SSH) Key Exchange Method Using Hybrid Streamlined NTRU Prime sntrup761 and X25519 with SHA-512: sntrup761x25519-sha512](https://doi.org/10.17487/RFC9941). RFC 9941, 2026. [DOI 10.17487/RFC9941](https://doi.org/10.17487/RFC9941)
+**[48]** David Rive Tolokoum, Yve Bruno Mbezoa and Herve Tale Kalachi. [Predicting transport-induced latency thresholds in post-quantum TLS 1.3 and QUIC handshakes](https://arxiv.org/abs/2612.12600v1). arXiv preprint 2612.12600v1, 2026-12-08. [DOI 10.48550/arXiv.2612.12600](https://doi.org/10.48550/arXiv.2612.12600)
 
 <a name="ref-49"></a>
 
-**[49]** P. Kampanakis, D. Stebila and T. Hansen. [Post-Quantum/Traditional Hybrid Key Exchange with the Module-Lattice-Based Key-Encapsulation Mechanism for Use in SSH](https://doi.org/10.17487/RFC10042). RFC 10042, 2026. [DOI 10.17487/RFC10042](https://doi.org/10.17487/RFC10042)
+**[49]** V. Smyslov. [Internet Key Exchange Protocol Version 2 (IKEv2) Message Fragmentation](https://doi.org/10.17487/RFC7383). RFC 7383, 2014. [DOI 10.17487/RFC7383](https://doi.org/10.17487/RFC7383)
 
 <a name="ref-50"></a>
 
-**[50]** D. Miller. [Post-Quantum Composite Signatures in SSH](https://datatracker.ietf.org/doc/html/draft-ietf-sshm-composite-sigs-04). Internet-Draft, draft-ietf-sshm-composite-sigs-04, 2026-12-23.
+**[50]** T. Reddy, H. Tschofenig and S. Fluhrer. [Post-Quantum Key Exchange with HQC in the Internet Key Exchange Protocol Version 2 (IKEv2)](https://datatracker.ietf.org/doc/html/draft-reddy-ipsecme-ikev2-hqc-00). Internet-Draft, draft-reddy-ipsecme-ikev2-hqc-00, 2026-10-24.
+
+<a name="ref-51"></a>
+
+**[51]** T. Ylonen, C. Lonvick (ed.). [The Secure Shell (SSH) Transport Layer Protocol](https://doi.org/10.17487/RFC4253). RFC 4253, 2006. [DOI 10.17487/RFC4253](https://doi.org/10.17487/RFC4253)
+
+<a name="ref-52"></a>
+
+**[52]** M. Friedl, J. Mojzis and S. Josefsson. [Secure Shell (SSH) Key Exchange Method Using Hybrid Streamlined NTRU Prime sntrup761 and X25519 with SHA-512: sntrup761x25519-sha512](https://doi.org/10.17487/RFC9941). RFC 9941, 2026. [DOI 10.17487/RFC9941](https://doi.org/10.17487/RFC9941)
+
+<a name="ref-53"></a>
+
+**[53]** P. Kampanakis, D. Stebila and T. Hansen. [Post-Quantum/Traditional Hybrid Key Exchange with the Module-Lattice-Based Key-Encapsulation Mechanism for Use in SSH](https://doi.org/10.17487/RFC10042). RFC 10042, 2026. [DOI 10.17487/RFC10042](https://doi.org/10.17487/RFC10042)
+
+<a name="ref-54"></a>
+
+**[54]** D. Miller. [Post-Quantum Composite Signatures in SSH](https://datatracker.ietf.org/doc/html/draft-ietf-sshm-composite-sigs-04). Internet-Draft, draft-ietf-sshm-composite-sigs-04, 2026-12-23.
 
 [Back to top](#top)

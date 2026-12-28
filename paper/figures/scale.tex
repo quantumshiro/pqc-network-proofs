@@ -1,0 +1,34 @@
+% The x-axis shows the number of ASes. Squares and dots coincide on ties.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[anchor=west,font=\figfont\bfseries] at (0,5.75) {必要なAS};
+  \node[font=\figfont\bfseries] at (2.83,5.75) {順序};
+  \node[font=\figfont\bfseries] at (7.63,5.75) {99.75\%に必要な追加署名者数};
+  \fill[Deep] (11.94,5.75) circle (2pt);
+  \node[anchor=west,font=\ffsmall\bfseries,text=Deep] at (12.04,5.75) {群間独立};
+  \draw[Accent,fill=white,line width=.96pt] (13.60,5.75) ++(-3pt,-3pt) rectangle ++(6pt,6pt);
+  \node[anchor=west,font=\ffsmall\bfseries,text=Accent] at (13.71,5.75) {全結合};
+  \fill[Pale] (.03,1.97) rectangle (15.03,3.64);
+  \foreach \tick in {0,75,151,225,302}{
+    \pgfmathsetmacro{\xpos}{3.83+7.61*\tick/302}
+    \draw[Rule!77,line width=.42pt] (\xpos,.18)--(\xpos,5.43);
+    \node[labeltext] at (\xpos,-.10) {\tick};
+  }
+  \foreach \yc/\what in {4.58/{一方},2.8/{AS 1},1.02/{両方}}{
+    \node[anchor=west,font=\figfont\bfseries] at (.04,\yc) {\what};
+  }
+  \foreach \idx/\order/\ind/\worst in {
+    0/G/115/115,1/GH/154/229,2/H/115/115,
+    3/G/115/115,4/GH/229/229,5/H/266/266,
+    6/G/266/266,7/GH/263/266,8/H/266/266}{
+    \pgfmathsetmacro{\ypos}{5.12-.54*\idx-.16*int(\idx/3)}
+    \pgfmathsetmacro{\xa}{3.83+7.61*\ind/302}
+    \pgfmathsetmacro{\xb}{3.83+7.61*\worst/302}
+    \node at (2.83,\ypos) {\order};
+    \draw[Rule!62,line width=.4pt] (3.83,\ypos)--(11.44,\ypos);
+    \draw[Grey,line width=1.12pt] (\xa,\ypos)--(\xb,\ypos);
+    \draw[Accent,fill=white,line width=.9pt] (\xb,\ypos) ++(-3.24pt,-3.24pt) rectangle ++(6.48pt,6.48pt);
+    \fill[Deep] (\xa,\ypos) circle (1.84pt);
+    \node[text=Deep,font=\figfont\bfseries] at (12.61,\ypos) {\ind};
+    \node[text=Accent,font=\figfont\bfseries] at (14.25,\ypos) {\worst};
+  }
+\end{tikzpicture}

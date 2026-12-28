@@ -69,6 +69,22 @@ footer nav{display:flex;flex-wrap:wrap;gap:.5rem 1.3rem}
    <div><p data-en="Choose who signs first and how often two signers fail together. See why a 99.75% availability target can take one, two or three additions, or be out of reach.">最初の署名者の選び方と同時停止の確率を変えます。候補が残る確率99.75%に必要な追加数が1、2、3、達成不可に分かれる条件を比較できます。</p></div>
   </div>
   <div class="item">
+   <div><a href="scale.html?case=scale" data-lab data-en="Rollout in two groups">2群で進める大規模導入</a></div>
+   <div><p data-en="Compare three orders for 1,000 or one million ASes. Vary dependence between groups and between rollout and outages separately.">1,000 ASと100万ASで、片方の群を優先する場合と交互に進める場合を比べます。両群の順序の関係と、追加順と停止の関係を別々に変えられます。</p></div>
+  </div>
+  <div class="item">
+   <div><a href="services.html?case=services" data-lab data-en="Simultaneous service coverage">全サービスが同時に成立する確率</a></div>
+   <div><p data-en="Each service succeeds 99.99% of the time in this example. Compare the chances of covering every service at 25, 26 and 111,111 services.">個々の成立率は99.99%です。25件、26件、111,111件で、全件が同時に成立する確率を比べます。</p></div>
+  </div>
+  <div class="item">
+   <div><a href="dependence.html?case=dependence" data-lab data-en="Six checks across five protocols">5プロトコルの6種類の判定</a></div>
+   <div><p data-en="Keep two input frequencies fixed. Change how often they coincide and compare delivery, negotiation and reserve checks for DNSSEC, TLS, QUIC, IKEv2 and SSH.">2条件が同時に起きる割合だけを変えます。DNSSEC、TLS、QUIC、IKEv2、SSHで、配送、方式の合意、予備方式の確保にどう影響するかを確認できます。</p></div>
+  </div>
+  <div class="item">
+   <div><a href="shared.html?case=shared" data-lab data-en="One shared input across many checks">同じ設定や上流ASを共有する場合</a></div>
+   <div><p data-en="Keep the rate for a single check fixed. Compare ten resolvers using one DNSKEY set, or try up to 111,111 services sharing a transit signer.">1件の成立率を保ったまま、10件のDNSSEC検査で同じゾーンの状態を共有する場合や、最大111,111サービスで同じ上流ASを使う場合を比べます。</p></div>
+  </div>
+  <div class="item">
    <div><a href="explorer.html" data-lab data-en="Plan a BGPsec change">BGPsecの切替計画</a></div>
    <div><p data-en="Edit the feeds, delay bounds and site windows. Compare the earliest feasible indices or export a schedule for Lean.">接続・遅延・作業時間帯を変えて最短計画を比較できます。結果をJSONに保存してLeanで検査できます。</p>
     <div class="examples"><a href="explorer.html?case=star" data-lab data-en="Three senders">3送信者が集中</a><a href="explorer.html?case=provision" data-lab data-en="Two cycles">2つの閉路</a><a href="explorer.html?case=overlap" data-lab data-en="Paired blocks">併記の境界</a></div>

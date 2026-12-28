@@ -6,7 +6,7 @@
   "scripts": {
     "readers": "node scripts/readers.cjs --write",
     "check": "node scripts/readers.cjs",
-    "test": "node scripts/check_reader.cjs && node scripts/check_explorer.cjs && node scripts/check_inspect.cjs && node scripts/check_survey.cjs && node scripts/check_probability.cjs"
+    "test": "node scripts/check_reader.cjs && node scripts/check_explorer.cjs && node scripts/check_inspect.cjs && node scripts/check_survey.cjs && node scripts/check_probability.cjs && node scripts/check_scale.cjs && node scripts/check_services.cjs && node scripts/check_dependence.cjs && node scripts/check_shared.cjs"
   },
   "dependencies": {
     "katex": "0.16.47",

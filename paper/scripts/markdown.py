@@ -11,8 +11,13 @@ import re
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
+LEAN_SOURCES = tuple('paper/' + p.name for p in sorted(ROOT.glob('*.lean')))
 ALT = {
     "ja": {
+        "shared": "DNSSECで1件の配送率は40%。10件すべてに届く確率はゾーンの状態を毎回選ぶと約0.0105%、共有してTCP上限だけを独立に選ぶと約20%。",
+        "scale": "各群151 AS、追加順と停止が独立。交互導入で99.75%に必要な追加数は、一方でよい場合は群間独立で154、依存が不明なら229。両方が必要なら順に263、266。",
+        "services": "各サービスの成立率を99.99%に保つ。独立なら全件が同時に成立する確率は1,000件で90.483289%、10,000件で36.786105%。依存が不明な場合の下限は順に90%、0%。",
+        "response": "2条件の割合を80%と75%に固定したときの成立率の範囲。DNSSECは25〜45%、TLSは55〜95%、QUICとSSHの予備は55〜75%、IKEv2は80〜100%、SSHの通常時は100%。",
         "probability": "追加順と停止が独立でAS間の停止も独立なら、99.75%に必要なのは重み付きで1 AS、一様で2 AS。追加順と停止の関係が不明なら保証には3 ASが必要。AS 1と4が必ず同時に止まると未達。",
         "transition": "旧・旧から新・新へ。片側を先に替えると併記を要する二つの混在状態のどちらかを通る。",
         "provenance": "起点から中継、受信者への広告と、各署名が対象とする宛先ASおよび経路の対応。",
@@ -33,6 +38,10 @@ ALT = {
         "quic": "ClientHelloが1,506、2,422、2,572、2,573 Bのとき、受信量は順に2,550、2,550、2,700、3,900 B。",
     },
     "en": {
+        "shared": "Each DNSKEY reply fits with probability 40%. All ten fit with probability about 0.0105% for separate zone draws or about 20% with a common state and independent TCP caps.",
+        "scale": "With 151 ASes per group and outages independent of rollout, alternation needs 154 additions if either signer suffices, or 229 with unknown group dependence. Requiring both gives 263 and 266.",
+        "services": "Each service has availability 99.99%. With independence, the chance that all work falls from 90.483289% at 1,000 to 36.786105% at 10,000. With unspecified dependence the lower bounds are 90% and zero.",
+        "response": "At input rates of 80% and 75%, the six ranges are 25–45% for DNSSEC, 55–95% for TLS, 55–75% for QUIC, 80–100% for IKEv2, 100% for SSH selection and 55–75% for SSH reserve.",
         "probability": "With independent AS losses and order independent of losses, 99.75% takes one weighted or two uniform additions. Guaranteeing that target under any coupling takes three. With simultaneous losses the target is infeasible.",
         "provenance": "The origin signs for the transit AS. The transit AS signs the extended path for the receiver.",
         "barriers": "Three distinct pairs of A, B and C feed U, V and W. D feeds X. The upper row violates the gap from C to V. The lower row finishes optimally at four.",
@@ -221,15 +230,13 @@ class Edition:
                    r"[\1 \2](#\3-", t)
         t = re.sub(r"(定理|系)\[(\d+)\]\(#thm-", r"[\1\2](#thm-", t)
         t = re.sub(r"第\[([0-9.]+)\]\((#sec-[^)]+)\)(節|項)", r"[第\1\3](\2)", t)
-        for name in ("paper/Policy.lean", "paper/Checks.lean", "paper/Windows.lean",
-                     "paper/Bridge.lean", "paper/Provision.lean", "paper/Bounds.lean", "paper/Intervals.lean",
-                     "paper/Barriers.lean", "paper/Comparisons.lean", "paper/Probability.lean",
-                     "paper/ProbabilityExample.lean", "paper/Coupling.lean", "paper/Availability.lean",
-                     "paper/data/provisioning.csv",
-                     "paper/data/rollouts.csv", "paper/data/deadlines.csv"):
+        for name in LEAN_SOURCES:
+            t = t.replace(f"`{name}`", f"[`{name}`]({name.removeprefix('paper/')})")
+        for name in ("paper/data/provisioning.csv", "paper/data/rollouts.csv",
+                     "paper/data/deadlines.csv", "paper/data/groups.json"):
             t = t.replace(f"`{name}`", f"[`{name}`]({name.removeprefix('paper/')})")
         for item in ("rollouts.csv", "deadlines.csv", "provisioning.csv", "lower-bounds.csv", "mixed-delays.csv", "shares.csv",
-                     "probability.csv"):
+                     "probability.csv", "scale.csv", "responses.csv", "services.csv", "shared.csv"):
             t = t.replace(f"`{item}`", f"[`{item}`](data/{item})")
         fail_if("\\" in t or "$" in t or "{" in t or "}" in t, f"Untranslated TeX in {t[:300]}")
         # GitHub may leave inline math as literal text in a hyphenated word.

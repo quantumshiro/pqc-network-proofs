@@ -2,8 +2,12 @@ import Lean
 import Checks
 import Availability
 import Barriers
+import JointSchedule
+import GroupSurvey
+import ServiceEvents
+import SharedChecks
 
-/-! Check every declaration owned by the thirteen proof supplements, including
+/-! Check every declaration owned by the proof supplements, including
 private definitions and generated lemmas. Only the standard Lean foundations
 are permitted. The CLI, test drivers and this inspection code are separate. -/
 
@@ -12,7 +16,12 @@ run_elab do
   let env ← getEnv
   let allowed := [`propext, `Classical.choice, `Quot.sound]
   let modules := [`Checks, `Policy, `Windows, `Bridge, `Provision, `Comparisons,
-    `Probability, `ProbabilityExample, `Coupling, `Availability, `Bounds, `Intervals, `Barriers]
+    `Probability, `ProbabilityExample, `Coupling, `Availability, `Bounds, `Intervals, `Barriers,
+    `Response, `NestedCoupling, `Strata, `Prefixes, `RankCoupling,
+    `Scale, `ScaleAvailability, `StrataBounds, `ScaleTargets, `OrderGuarantee,
+    `JointSchedule, `CompactSampling, `QuotaSearch, `GroupSurvey, `ProtocolEvents,
+    `ReserveEvents, `ProtocolLaws, `ParallelServices, `ServiceShare, `ServiceEvents,
+    `SharedLaw, `SharedBounds, `Transit, `SharedChecks]
   let mut total := 0
   let mut thms := 0
   let mut found : NameSet := {}

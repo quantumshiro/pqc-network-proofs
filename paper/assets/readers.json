@@ -1,9 +1,9 @@
 {
-  "report-en.md": "4ac5bbce92053eebafd7b2042c18be41c17e2f136435cb80b4df0d7baa1d472b",
-  "report-ja.md": "4a023945624a5cf18b3b44249a34c342d4bd8abf6e38619f6aff653c5460f066",
-  "read-en.html": "f54f2561312e16b9015bbbae50c07836277a8f7a2381553238e9550a0fa11d3b",
-  "read-ja.html": "06a0a639b036c30ad699615f723daa49384b340dbec7f4cc9d08896c31b1af68",
-  "scripts/readers.cjs": "b269b27b778884d03a6e7f69095e319b9b02cab6d749a968b1f7b00b8c0e161f",
+  "report-en.md": "591ea5a9b833c232eeb01d84e4a6d56babe1989a5bdd098a3f2449e9893a24fb",
+  "report-ja.md": "fc11240c29908e509c4b973d433f1ffe2a62c14210040fecb092c020f9a1a07b",
+  "read-en.html": "99ffa897a89bfa89a3dbe877218aaaa07b98617e664e75edf935292457c83d15",
+  "read-ja.html": "967cf8173f2bf0dfda9066f0fea7fb3b6c13bfa359feac9e60e6effe492df4ce",
+  "scripts/readers.cjs": "8fca21d389c49bb586fc432045dbfd66f5282a085685dda8590383f5d8e4acb9",
   "scripts/reader.css": "16ac8b1f16235d27f772d76356293292d6bcbadfd9925988668dad3941933ad2",
   "package-lock.json": "2e9b4da0e7758951dfbb07b86e4634f2ba8d51b5a7a659cf4e4d8cadec705f25"
 }

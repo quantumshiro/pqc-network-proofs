@@ -22,6 +22,10 @@ These are two presentations of the same research. The English manuscript leads w
 | How many more signers would suffice? | [Partly known identities](report-en.md#sec-known) · [Six-AS example](data/README.md#known) | [確認済みのASを固定したとき](report-ja.md#sec-known)・[配置数の計算](data/README.md#known) |
 | How many additions meet a target share? | [Monotonicity](report-en.md#thm-shares) · [1,000 ASes](data/README.md#shares) | [配置割合からの逆算](report-ja.md#thm-shares)・[3条件の比較](data/README.md#shares) |
 | How does a probability target change the signer count? | [Two events](report-en.md#sec-probability) · [Sharp bounds](report-en.md#thm-coupling) · [Data](data/README.md#probability) | [追加順と停止確率](report-ja.md#sec-probability)・[独立性が分からない場合](report-ja.md#thm-coupling) |
+| Which group should sign first? | [Group quotas](report-en.md#sec-scale) · [Your paths](data/README.md#groups) | [追加順と群間の依存](report-ja.md#sec-scale)・[入力例](data/README.md#groups) |
+| What if almost a million ASes affect the result? | [Simultaneous and partial coverage](report-en.md#sec-services) · [Data](data/README.md#services) | [平均と同時成立の違い](report-ja.md#sec-services) |
+| How does dependence affect five other protocols? | [Six checks](report-en.md#sec-response) · [Joint probes](report-en.md#sec-compose) | [5プロトコルの6判定](report-ja.md#sec-response)・[複数の検査](report-ja.md#sec-compose) |
+| Does one shared input change the result? | [Fixed pair laws](report-en.md#sec-shared) · [One transit signer](report-en.md#sec-transit) | [DNSSECとTLSの比較](report-ja.md#sec-fanout)・[上流を共有する100万AS](report-ja.md#sec-transit) |
 | Which changes must be simultaneous? | [Components](report-en.md#sec-order) · [Byte budgets](report-en.md#sec-wire) | [最小同時切替数](report-ja.md#sec-schedule)・[署名長](report-ja.md#sec-capacity) |
 | Is a schedule possible by the deadline? | [Certificate](report-en.md#sec-windows) · [Four sites](report-en.md#sec-timed) | [時間帯と遅延](report-ja.md#sec-windows)・[4拠点の計算](report-ja.md#sec-timed) |
 | How can I verify thousands of sites? | [Lower bound](report-en.md#sec-bound) · [Interval test](report-en.md#sec-intervals) · [A growing gap](report-en.md#sec-barriers) | [最短性の判定](report-ja.md#sec-bound)・[作業枠の競合](report-ja.md#sec-intervals)・[判定の限界](report-ja.md#sec-barriers) |
@@ -34,9 +38,9 @@ These are two presentations of the same research. The English manuscript leads w
 
 ## Try the examples · 例を試す
 
-**No installation needed.** [Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it, and open `paper/index.html` locally. Use the English button for the portal, adoption comparison, probability model, planner and schedule inspector. The offline articles use browser-native MathML. Keep the `assets/` directory beside the articles. Click any figure to enlarge it. Ten figures in each HTML edition also link to their experiment. Use the Back button to return to the text. GitHub shows HTML source when opened from the file list.
+**No installation needed.** [Download the repository](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip), extract it, and open `paper/index.html` locally. Each experiment and the portal have an English button. The offline articles use browser-native MathML. Keep the `assets/` directory beside the articles. Click any figure to enlarge it. Fourteen figures in each HTML edition also link to their experiment. Use the Back button to return to the text. GitHub shows HTML source when opened from the file list.
 
-**インストール不要です。** [リポジトリ一式](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip)を展開して `paper/index.html` をブラウザーで開きます。Markdownの数式が読みにくければ [日本語HTML](read-ja.html) または [英語HTML](read-en.html) を手元で開けます。図を表示するため `assets/` も同じ場所に残してください。図を押すと拡大できます。日英ともに10点の図の下から計算例を開けます。ブラウザーの「戻る」で本文に戻れます。
+**インストール不要です。** [リポジトリ一式](https://github.com/quantumshiro/pqc-network-proofs/archive/refs/heads/main.zip)を展開して `paper/index.html` をブラウザーで開きます。Markdownの数式が読みにくければ [日本語HTML](read-ja.html) または [英語HTML](read-en.html) を手元で開けます。図を表示するため `assets/` も同じ場所に残してください。図を押すと拡大できます。日英ともに14点の図の下から計算例を開けます。ブラウザーの「戻る」で本文に戻れます。
 
 **To compare adoption rates** open the [standalone survey](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/survey.html) · [Source](survey.html). Choose **Identical rates** and select the second row. Add signer 64496 to restore the path. In the third row, require PQC on every session of receiver 64498. The path already has its signers. The receiver needs a policy change. Try **1,000 ASes** to compare targeted enforcement with a count-only guarantee. [Input, results and limits](data/README.md#survey)
 
@@ -53,6 +57,17 @@ These are two presentations of the same research. The English manuscript leads w
 **To vary rollout and outage probabilities** save the [standalone page](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/probability.html) · [Source](probability.html). Select English. Start with one addition. Of four choices, two tolerate any one loss. The weighted order chooses one of them with probability 80%. Under independent order and losses the probability of a surviving candidate is 99.792%. Select **Always together** to see why the 99.75% target is then out of reach. [Reproduce the 20 cases and 40 extremal couplings](data/README.md#probability).
 
 **追加順と署名停止の関係を試す**　[確率モデルを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/probability.html)して開きます。初期設定の目標99.75%に届くのは、追加順と停止が独立なら重み付きで1 AS、均等なら2 ASです。追加順と停止の関係にかかわらず保証するには3 AS必要です。次に「常に同時」を押すと、両方のASが同時に止まるため、全員が加わっても99%にとどまります。[前提と再現方法](data/README.md#probability)
+
+**To try larger networks and other protocols** download any of these self-contained pages. Each uses a synthetic model. The counts and probabilities refer to the stated checks only.
+
+**大規模な例とほかのプロトコルを試す**　次の4画面はそれぞれ単独で保存して使えます。数値はすべて合成例です。
+
+| Save and open · ダウンロード | Try this · 操作例 | Details · 詳細 |
+|---|---|---|
+| [Group quotas · 2群の追加順](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/scale.html) | With 151 per group, change the backup from either signer to both. Alternation now helps if group orders are independent. 群間独立で一方だけなら一群を先に埋める方が有利です。両方必要なら交互が有利です。 | [Source](scale.html) · [72 cases](data/README.md#scale) |
+| [Service coverage · 同時成立](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/services.html) | Compare 25 and 26 services, then try 111,111 with a 99.9% coverage target. 全件成立、99.9%以上の成立、成立割合の平均を比べます。 | [Source](services.html) · [23 sizes](data/README.md#services) |
+| [Protocol checks · 5プロトコル](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/dependence.html) | Raise the overlap with both input rates fixed. The DNSSEC delivery rate falls while the TLS agreement rate rises. 二つの条件が重なる確率だけを変え、各判定の動きを見比べます。 | [Source](dependence.html) · [Inputs](data/README.md#response) |
+| [Shared inputs · 共通の設定](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/shared.html) | Compare ten DNSKEY deliveries, then choose BGPsec at 24, 25 and 111,111 services. ゾーンの状態や上流の署名者を共有した場合と、各回で選び直す場合を比べます。 | [Source](shared.html) · [49 cases](data/README.md#shared) |
 
 **For a proposed schedule** use the [standalone inspector](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/inspect.html) · [Source](inspect.html). Choose **Late delivery**, then **Issues only**. Move site 4 from index 2 to 3 to satisfy the delay constraint. For the 5,000-site chain, find site 5000 and move it one tick earlier to see why a larger batch would not help. [Input format, limits and exports](data/README.md#inspect)
 
@@ -121,13 +136,14 @@ Use the **current full checkout** for the supplementary proofs, survey interface
 | Command from the repository root | Scope · 対象 |
 |---|---|
 | `make -C paper` | Build both PDFs. `en` or `ja` builds one edition. PDFのみならLean不要。 |
-| `make -C paper check` | Recompute the seven study CSVs in Python. Check the figures, Markdown, labels, citations, fonts, links and tables against the PDFs and data. Validate MathML structure and compare each TeX annotation with the Markdown. |
-| `make -C paper proof` | Build the research core, audit all thirteen supplementary modules and replay them with `leanchecker`. |
-| `make -C paper reproduce` | Run `proof` and cross-check the exhaustive studies and JSON checker against independent cases. |
+| `make -C paper check` | Recompute the eleven study CSVs and both compact group examples in Python. Check the figures, Markdown, labels, citations, fonts, links and tables against the PDFs and data. Validate MathML structure and compare each TeX annotation with the Markdown. |
+| `make -s -C paper groups` | Compute exact two-group placement probabilities and minimum signer counts. Supply `FILE=...` for [your own input](data/README.md#groups). |
+| `make -C paper proof` | Build the research core, audit all 37 supplementary modules and replay them with `leanchecker`. |
+| `make -C paper reproduce` | Run `proof` and cross-check the studies and both JSON readers against independent cases. |
 | `python3 scripts/check.py --interop` | Audit and replay the 167 research modules. Run the core tests and OpenSSL interoperability tests. |
 | `python3 scripts/emit_slh.py --native --all` | Produce SLH-DSA test signatures in Lean and verify them with OpenSSL. |
 | `python3 paper/scripts/check_github.py` | Optional after publication. Use GitHub CLI to compare the two local Markdown files with the published sources and check the rendered formulas, anchors, figures and tables. Reads only. |
-| `make -C paper browser` | Check both readers and the example screens offline. Compare the survey, planner and inspector with Lean. Check the probability model by direct enumeration. Requires the web dependencies below. |
+| `make -C paper browser` | Check both readers and the example screens offline. Compare the survey, planner and inspector with Lean. Check rollout, service and protocol probabilities against independent computations. Requires the web dependencies below. |
 | `make -C paper archive` | Check the manuscript and produce reading and source ZIPs under `output/`. |
 
 The two ZIPs open at `index.html` in the extracted directory. The reading edition includes the data, figures, examples and selected proofs. The source edition contains the full checkout without the Git history or dependency caches. To test either unpacked copy, run `node paper/scripts/check_reader.cjs "/path/to/extracted-folder"` from the checkout with the web dependencies installed.
@@ -181,6 +197,14 @@ PAPER_BROWSER=webkit make -C paper browser
 | [ProbabilityExample.lean](ProbabilityExample.lean) | `oneLoss_iff`, `actual_iff`, `availability_formula` and `target_iff`. Enumerate the orders and four loss states. |
 | [Coupling.lean](Coupling.lean) | `joint_range`. Realize each rational value between the Fréchet bounds while preserving both complete distributions. |
 | [Availability.lean](Availability.lean) | `availability_range`, `required_readiness`, `common_extrema` and `robust_target_iff`. Invert a target and attain an entire lower or upper curve with one coupling. |
-| [Audit.lean](Audit.lean) | Declaration-level axiom audit. The [JSON reader](CheckPlan.lean) and test harnesses remain outside this proof count. |
+| [Strata.lean](Strata.lean) · [Prefixes.lean](Prefixes.lean) · [RankCoupling.lean](RankCoupling.lean) | `draw_prob`, `prefix_fiber`, `simultaneous`. Realize group quotas as prefixes and attain both dependence bounds for all quota pairs. |
+| [CompactSampling.lean](CompactSampling.lean) · [QuotaSearch.lean](QuotaSearch.lean) · [GroupSurvey.lean](GroupSurvey.lean) | `pattern_prob`, `evaluate_works`, `minimum_some_iff`, `Inventory.exact` and `first_iff`. Remove identities outside the candidate paths, then find the first count meeting a placement target. |
+| [Scale.lean](Scale.lean) · [ScaleAvailability.lean](ScaleAvailability.lean) · [StrataBounds.lean](StrataBounds.lean) | `optimal`, `threshold`, `group_range` and `worst_extrema` compare all feasible splits for three backup rules. |
+| [ScaleTargets.lean](ScaleTargets.lean) · [OrderGuarantee.lean](OrderGuarantee.lean) · [NestedCoupling.lean](NestedCoupling.lean) · [JointSchedule.lean](JointSchedule.lean) | `minimum_iff`, `minimum_orders`, `nested_lower`, `one_experiment`. For each of 72 cases one joint law witnesses all earlier misses. |
+| [ParallelServices.lean](ParallelServices.lean) · [ServiceShare.lean](ServiceShare.lean) | `joint_range`, `independent_threshold`, `attains_range` and `large_target_range`. Separate all-service success from reaching a given share and from the average. |
+| [Response.lean](Response.lean) · [ProtocolEvents.lean](ProtocolEvents.lean) · [ReserveEvents.lean](ReserveEvents.lean) · [ProtocolLaws.lean](ProtocolLaws.lean) · [ServiceEvents.lean](ServiceEvents.lean) | `binary`, `Affine.range`, `example_report` and `compose` map concrete protocol verdicts to attainable probability intervals for single and joint tests. |
+| [SharedLaw.lean](SharedLaw.lean) · [SharedBounds.lean](SharedBounds.lean) | `disintegrate`, `all_range`, `share_range` and `copies_le`. Keep the full law of every shared and local pair. Attain both endpoints and all intermediate rational values. |
+| [Transit.lean](Transit.lean) · [SharedChecks.lean](SharedChecks.lean) | `event_eq`, `every_node_matters`, `transit_guarantee`, `transit_share`, `protocol_range`, `dns_range` and `tls_conflict`. Relate one physical signer or setting to many checks. |
+| [Audit.lean](Audit.lean) | Declaration-level axiom audit. The [schedule reader](CheckPlan.lean), [group reader](CheckGroups.lean) and test harnesses remain outside this proof count. |
 
 [Source-line links for the core results](report-en.md#tab-proofs) · [本体の定理と本文の対応](report-ja.md#tab-proofs)

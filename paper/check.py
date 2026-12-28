@@ -235,6 +235,108 @@ def check_evidence(tex, lang):
     print("Verified 17 profiles, BGPsec budgets, withdrawal scenarios, DNSSEC, QUIC, IKEv2 and SSH.")
 
 
+def check_expansion(base, tex):
+    def table(name):
+        return list(csv.DictReader(read(HERE / "data" / (name + ".csv")).splitlines()))
+
+    # Every displayed quota uses the certified threshold, including the
+    # 1000-fold scale-up. The earlier stage must miss the exact target.
+    records = table("scale")
+    counts = {}
+    for row in records:
+        top, bottom = (25, 33) if row["outage_coupling"] == "product" else (1247, 1250)
+        n = int(row["group_size"])
+        key = (n, row["group_law"], row["outage_coupling"], row["requirement"], row["plan"])
+        before, at, den = (int(row[k]) for k in ("before_num", "at_num", "den"))
+        require(before*bottom < top*den <= at*bottom, "Uncertified threshold " + str(key))
+        counts[key] = int(row["minimum"])
+    require(len(records) == len(counts) == 72, "Two-group table size")
+    menus = ["either", "first", "both"]
+    plans = ["G", "GH", "H"]
+    expected = [(i, p, counts[151, "product", "product", c, p], counts[151, "all", "product", c, p])
+                for i, (c, p) in enumerate((c, p) for c in menus for p in plans)]
+    chart = read(base / "figures/scale.tex")
+    points = [(int(i), p, int(low), int(high)) for i, p, low, high in
+              re.findall(r"(\d+)/(GH|G|H)/(\d+)/(\d+)", chart)]
+    require(points == expected, "Scale chart")
+    wide = [[counts[151000, "product", "product", c, p] for p in plans]
+            + [counts[151000, "all", "product", c, "GH"]] for c in menus]
+    require([numbers(row[1:]) for row in data_rows(tex, "scale")] == wide, "Million-AS table")
+    compact = json.loads(read(HERE / "data/groups-results.json"))[1]
+    require((compact["numerator"] + "/" + compact["denominator"]) in tex and
+            all(f"{int(m):,}" in tex for m in compact["minimum"].values()), "Compact AS counts")
+
+    services = {int(r["services"]): r for r in table("services")}
+    plot = read(base / "figures/services.tex")
+    def percentage(d, field):
+        return Fraction(int(services[d][field + "_pct_1e6"]), 1000000)
+
+    points = [(int(Fraction(x)*1000), Fraction(y)) for x, y in
+              re.findall(r"\(([\d.]+),([\d.]+)\)", plot.split(" coordinates {", 1)[1].split("};", 1)[0])]
+    require(points == [(d, percentage(d, "product")) for d in [1] + list(range(1000, 10001, 1000))],
+            "Simultaneous coverage curve")
+    examples = [(int(d.replace(",", "")), Fraction(ind), Fraction(lo))
+                for d, ind, lo in re.findall(r"\d+/\{([\d,]+)\}/([\d.]+)/([\d.]+)", plot)]
+    require(examples == [(d, percentage(d, "product"), percentage(d, "lower"))
+                         for d in (25, 26, 1000, 10000, 111111)], "Service examples")
+    last = 111111
+    require(int(services[last]["allowed_failures_999"]) == 111, "Failure allowance")
+    endpoints = [[Fraction(x.replace(r"\%", "")) for x in row[1:]]
+                 for row in data_rows(tex, "coverage")]
+    require(endpoints == [[percentage(last, a), percentage(last, b)] for a, b in
+                          [("lower", "upper"), ("coverage_min", "coverage_max"), ("upper", "upper")]],
+            "Coverage target intervals")
+
+    bits, intervals = [], []
+    for row in table("responses"):
+        bits.append("".join(row["v"+a+b] for a in "01" for b in "01"))
+        intervals.append(tuple(int(row[key + "_pct"]) for key in ("minimum", "product", "maximum")))
+    require(bits == [row[3] for row in data_rows(tex, "response")], "Protocol truth tables")
+    bars = re.findall(r"\d+/\{[^}]+\}/(\d+)/(\d+)/(\d+)", read(base / "figures/response.tex"))
+    require(intervals == [tuple(map(int, r)) for r in bars], "Protocol interval figure")
+
+    shared = {(r["event"], int(r["checks"])): r for r in table("shared")}
+    names = ["DNSSEC", "TLS", "QUIC", "IKEv2", "SSH", "SSH-reserve"]
+    require(len(shared) == 49, "Shared-input row count")
+    seen = [[Fraction(value) for value in row[1:]] for row in data_rows(tex, "shared")]
+    fields = ("separate", "shared", "lower", "upper")
+    expected = [[Fraction(int(shared[name, 10][f + "_pct_1e6"]), 10**6) for f in fields]
+                for name in names]
+    require(seen == expected, "Shared-input table")
+    # Check even the intermediate points that are not printed in the CSV.
+    curves = re.findall(r"coordinates\s*\{([^}]+)\}", read(base / "figures/shared.tex"))
+    require(len(curves) == 2, "Expected two DNSSEC curves")
+    for series, fn in zip(curves, [lambda d: Fraction(2, 5)**d,
+                                   lambda d: (1 + Fraction(4, 4**d))/5]):
+        plotted = [(int(i), Fraction(v)) for i, v in re.findall(r"\((\d+),([\d.]+)\)", series)]
+        require(plotted == [(d, Fraction(int(fn(d)*10**8 + Fraction(1, 2)), 10**6))
+                            for d in range(1, 11)], "Shared-input figure")
+    top = shared["BGPsec", 111111]
+    p = Fraction(int(top["single_pct_1e6"]), 10**8)
+    lower = 1 - 111111*(1-p)/112
+    require(str(lower) in tex and f"{float(100*lower):.8f}" in tex,
+            "One-million-signer share guarantee")
+    for d, col in [(25, "shared"), (25, "lower"), (111111, "shared")]:
+        pct = int(shared["BGPsec", d][col + "_pct_1e6"]) / 10**6
+        require((f"{pct:.6f}".rstrip("0") + r"\%") in tex, f"Shared transit {d} {col}")
+    print("Verified 72 boundaries, grouped paths, coverage, six protocol checks and shared inputs.")
+
+
+def check_supplements():
+    ignored = {"Audit", "CheckPlan", "CheckGroups"}
+    proofs = {p.stem for p in HERE.glob("*.lean") if p.stem not in ignored and not p.stem.endswith("Replay")}
+    inventory = read(HERE / "Makefile").split("SUPPLEMENTS := ", 1)[1].split("\nPROOF_OBJECTS", 1)[0]
+    modules = inventory.replace("\\", " ").split()
+    audit = read(HERE / "Audit.lean").split("let modules := [", 1)[1].split("]", 1)[0]
+    require(modules == re.findall(r"`(\w+)", audit) and set(modules) == proofs
+            and len(modules) == len(proofs), "Proof and audit inventories differ")
+    for mod in modules:
+        source = read(HERE / (mod + ".lean"))
+        require(not re.search(r"\b(?:sorry|sorryAx|axiom|native_decide)\b|^\s*(?:by\s+)?admit\s*$",
+                              source, re.M), f"Check the proof supplement {mod}")
+    print(f"Checked inventory and proof placeholders in all {len(proofs)} supplements.")
+
+
 def check_edition(lang):
     base = HERE / ("en" if lang == "en" else "")
     stem = HERE / f"build/pqc-network-proofs-{lang}"
@@ -277,18 +379,11 @@ def check_edition(lang):
     for target in re.findall(r"\]\((?!https?://|#)([^)]+)\)", md):
         path = target.split("#", 1)[0]
         require((HERE / path).exists(), f"Missing Markdown target {target}")
-    for p in (HERE / "Checks.lean", HERE / "Policy.lean", HERE / "Windows.lean",
-              HERE / "Bridge.lean", HERE / "Provision.lean", HERE / "Bounds.lean",
-              HERE / "Intervals.lean", HERE / "Barriers.lean", HERE / "Comparisons.lean",
-              HERE / "Probability.lean", HERE / "ProbabilityExample.lean",
-              HERE / "Coupling.lean", HERE / "Availability.lean"):
-        source = read(p)
-        require(not re.search(r"\b(?:sorry|sorryAx|axiom|native_decide)\b|^\s*(?:by\s+)?admit\s*$",
-                              source, re.M), f"Check the proof supplement {p}")
     print(f"{lang}: {body.count(chr(12))} pages, {len(figures)} TikZ figures, "
           f"{tex.count(chr(92)+'begin{table}')} tables, {len(keys)} references, {len(links)} proof links.")
     check_known_signers(base)
     check_probability(base, tex)
+    check_expansion(base, tex)
     check_evidence(tex, lang)
     check_graphs(tex, lang)
 
@@ -377,5 +472,6 @@ def check_graphs(tex, lang):
 
 
 if __name__ == "__main__":
+    check_supplements()
     for language in ("ja", "en"):
         check_edition(language)

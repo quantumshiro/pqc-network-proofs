@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Two alternatives in a million-node survey",
+    "numerator": "16240",
+    "denominator": "22801",
+    "patterns": "4",
+    "goalBasisPoints": 9500,
+    "reached": false,
+    "minimum": {
+      "G": "143450",
+      "GH": "234471",
+      "H": "143450"
+    }
+  },
+  {
+    "name": "Unequal groups with shared path dependencies",
+    "numerator": "3499999",
+    "denominator": "7999996",
+    "patterns": "32",
+    "goalBasisPoints": 9500,
+    "reached": false,
+    "minimum": {
+      "G": "2552787",
+      "GH": "2552787",
+      "H": "2776393"
+    }
+  }
+]
