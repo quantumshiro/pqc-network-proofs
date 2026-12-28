@@ -215,7 +215,7 @@ class Edition:
         t = re.sub(r"第\[([0-9.]+)\]\((#sec-[^)]+)\)(節|項)", r"[第\1\3](\2)", t)
         for name in ("paper/Policy.lean", "paper/Checks.lean", "paper/Windows.lean",
                      "paper/Bridge.lean", "paper/Provision.lean", "paper/Bounds.lean", "paper/Intervals.lean",
-                     "paper/Barriers.lean", "paper/data/provisioning.csv",
+                     "paper/Barriers.lean", "paper/Comparisons.lean", "paper/data/provisioning.csv",
                      "paper/data/rollouts.csv", "paper/data/deadlines.csv"):
             t = t.replace(f"`{name}`", f"[`{name}`]({name.removeprefix('paper/')})")
         for item in ("rollouts.csv", "deadlines.csv", "provisioning.csv", "lower-bounds.csv", "mixed-delays.csv", "shares.csv"):

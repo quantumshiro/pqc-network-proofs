@@ -33,8 +33,9 @@ A BGPsec advertisement can fit a message limit in either steady state yet exceed
 - [11 3拠点で一系統の停止に備える](#sec-case)
 - [12 他の五つのプロトコルで何を数えるか](#sec-protocols)
 - [13 検証方法と結果](#sec-validation)
-- [14 考察](#sec-discussion)
-- [15 結論](#sec-conclusion)
+- [14 信頼性工学とグラフ理論から見た二つの配置問題](#sec-comparisons)
+- [15 考察](#sec-discussion)
+- [16 結論](#sec-conclusion)
 - [付録A 再現手順と定理の対応](#sec-artifact)
 - [参考文献](#references)
 
@@ -326,7 +327,7 @@ $$
 
 となり、代入すれば結論を得ます。単調性により上限での判定後に探索区間を半分ずつに絞れます。
 
-[図4](#fig-known)の上段で追加数を2から3に増やすと、成立件数は5から4に減りますが、割合は $5/6$ から $4/4$ に上がります。75%に届く最小追加数は上段が2、下段が3です。単調性は同じ行の中で使えます。
+[図4](#fig-known)の上段で追加数を2から3に増やすと、成立件数は5から4に減りますが、割合は $5/6$ から $4/4$ に上がります。75%に届く最小追加数は上段が2、下段が3です。単調性は同じ行の中で使えます。[第14.1項](#sec-tail)で信頼性工学との対応を示します。
 
 <a name="sec-thousand"></a>
 
@@ -876,7 +877,7 @@ $$
 
 **図14**　AとB、AとCにはそれぞれ両向きの広告があり、Dは孤立しています。塗りつぶした拠点が併記できます。右ではどの1拠点が併記機能を失っても、その後なら日程を決められます。
 
-[図14](#fig-provision)では、配置を選べる場合はAの1拠点、台数だけなら3拠点が必要です。併記機能を1拠点が失う場合に備えると、それぞれ3拠点と4拠点です。 $z=0$ の配置の最適化は、有向グラフの最小フィードバック頂点集合問題[[25](#ref-25)]に当たります。Leanでは、各要素が集合内に送り先を持つ空でない集合を列挙します。有限性から各集合は閉路を含み、どの閉路の頂点集合もこの条件を満たすためです。
+[図14](#fig-provision)では、配置を選べる場合はAの1拠点、台数だけなら3拠点が必要です。併記機能を1拠点が失う場合に備えると、それぞれ3拠点と4拠点です。 $z=0$ の配置の最適化は、有向グラフの最小フィードバック頂点集合問題[[25](#ref-25)]に当たります。Leanでは、各要素が集合内に送り先を持つ空でない集合を列挙します。有限性から各集合は閉路を含み、どの閉路の頂点集合もこの条件を満たすためです。耐障害フィードバック頂点集合との対応は[第14.2項](#sec-ftfvs)で示します。
 
 <a name="tab-provision"></a>
 
@@ -1173,7 +1174,7 @@ SSHの候補はクライアントの優先順で照合します[[40](#ref-40), �
 
 証明はLean 4.37.0で検査しました。対象とした研究コードは[付録A](#sec-artifact)に示す版です。暗号処理の参照実装にはVCVio[[44](#ref-44)]を用いました。署名長の計算を検証関数の入力と結び付け、受理に成功したブロックの長さと区間数を制約しています。計算に使える署名長の一覧は、検証関数がその署名方式を扱えることと区別しています。
 
-研究コードの167モジュールをビルドし、`leanchecker` による再検査と、公理への依存の監査を行いました。対象の9,455宣言には、生成された補題を含む4,681件の定理宣言があります。許容した公理は `propext`、`Classical.choice`、`Quot.sound` です。この範囲外への依存は検出されませんでした。補足証明8本の630宣言（うち定理435件）も同じ条件で別に監査し、再検査しました。信頼情報や署名記録など、個々の定理が引数として要求する仮定は、公理監査を通っても残ります。
+研究コードの167モジュールをビルドし、`leanchecker` による再検査と、公理への依存の監査を行いました。対象の9,455宣言には、生成された補題を含む4,681件の定理宣言があります。許容した公理は `propext`、`Classical.choice`、`Quot.sound` です。この範囲外への依存は検出されませんでした。補足証明9本の645宣言（うち定理446件）も同じ条件で別に監査し、再検査しました。信頼情報や署名記録など、個々の定理が引数として要求する仮定は、公理監査を通っても残ります。
 
 <a name="sub-13-2"></a>
 
@@ -1204,13 +1205,59 @@ ML-DSAの3方式では2区間の広告を両方向で照合しました。OpenSS
 
 逆方向では、Leanで作ったSLH-DSAの1区間の署名をOpenSSLが12方式すべてで受理しました。ハッシュ関数の識別子、コンテキスト、宛先AS、署名の1ビットを一つずつ変更した計48件はすべて拒否されました。これらは指定した入力に関する試験であり、署名の偽造困難性を示す証拠には用いていません。
 
+<a name="sec-comparisons"></a>
+
+## 14 信頼性工学とグラフ理論から見た二つの配置問題
+
+あるASが署名を停止すると、その署名を必要とする経路は候補から外れます。新旧の署名を併記する機能だけを失うと、広告は続けられますが、隣接拠点との切替順序に制約が生じます。
+
+<a name="sec-tail"></a>
+
+### 14.1 署名者の配置とシステムシグネチャ
+
+[定理4](#thm-shares)の確認済み署名者 $S$、追加候補 $R=U\setminus S$、候補経路、停止上限 $t$ を固定し、 $r=\lvert R\rvert$ とします。 $X\subseteq R$ に対し、 $S\cup X$ の任意の $t$ 個以下のASが署名を停止しても各需要に候補が残れば $\phi(X)=1$、それ以外は0です。構成要素は $R$ の各ASで、 $S$ の停止も $\phi$ の中で判定します。
+
+$\phi$ は単調です。 $\phi(\varnothing)=0$ かつ $\phi(R)=1$ なら、MarichalとMathonet[[46](#ref-46), arXiv版の式(5)]の semicoherent system です。システムシグネチャの末尾和 $\overline{S}_i=\sum_{j=i+1}^r s_j$ の添字 $i$ は利用できない要素数なので、追加数 $m$（ $0\le m\le r$）とは逆順です。
+
+<a name="eq-tail"></a>
+
+$$
+p_m=\frac{c_m}{\binom{r}{m}} =\frac{1}{\binom{r}{m}}\sum_{X\subseteq R, \lvert X\rvert=m}\phi(X) =\overline{S}_{r-m}.\tag{27}
+$$
+
+[図4](#fig-known)の上段では、AS 2かAS 3の少なくとも一方を加えるときに限り成立します。追加数0から4の成立割合 $(0,1/2,5/6,1,1)$ を逆順にすると、末尾和は $(1,1,5/6,1/2,0)$ です。差 $s_i=\overline{S}_{i-1}-\overline{S}_i$ を取ると $s=(0,1/6,1/3,1/2)$ です。実際に4 ASを一つずつ外す順序は24通りあります。何番目で初めて $\phi=0$ になるかを数えると、1番目から順に $(0,4,8,12)$ 通りです。確認済みの署名者だけで足りれば成立割合は常に1、全員を加えても足りなければ常に0となり、端点条件から外れます。
+
+各要素の寿命が独立に同じ連続分布に従うとき、 $s_i$ は $i$ 番目の故障で系が停止する確率です[[46](#ref-46)]。本稿は寿命を仮定せず、集合を数えて目標割合を満たす最小追加数を求めます。大きさ $m$ の部分集合を一様に選ぶ場合には、 $p_m$ はその選び方での成立確率です。
+
+<a name="sec-ftfvs"></a>
+
+### 14.2 併記拠点と耐障害フィードバック頂点集合
+
+Misra[[47](#ref-47), 定義2・観察2.1]の耐障害フィードバック頂点集合（FT-FVS）では、無向グラフから選択済みの頂点のうち故障を免れたものを除くと森が残ります。最大 $z$ 頂点の故障に耐えるには、各閉路に少なくとも $z+1$ 個の選択頂点が必要十分です。原論文の解法は1故障を対象とします。
+
+[定理13](#thm-provision)で広告の有向グラフを $G$、併記拠点の集合を $B$、障害拠点の集合を $F$ とします。併記機能を失うのは $B\cap F$ です。 $B\setminus F$ には受信時の制約が残っても、外向きの先行制約がなく、閉路に入りません。 $\operatorname{Acyclic}$ を有向閉路がないこととすると、障害後に日程を選べる条件は次の通りです。
+
+<a name="eq-ftfvs"></a>
+
+$$
+\forall F\subseteq V(G),\quad \lvert F\rvert\le z \quad\Longrightarrow\quad \operatorname{Acyclic}\bigl(G-(B\setminus F)\bigr).\tag{28}
+$$
+
+頂点を除くのは閉路の検査だけで、全拠点が切替対象です。 $u\to v$、 $v\to w$、 $u\to w$ は向きを無視すると三角形ですが、併記なしで $u,v,w$ の順に切り替えられます。無向グラフの解法をそのまま使うことはできません。
+
+障害 $F$ の下で日程 $\tau$ が成立することを $P(F,\tau)$ と書くと、上式は $\forall F \exists\tau P(F,\tau)$ を判定します。事前に日程を固定する条件は $\exists\tau \forall F P(F,\tau)$ です。両端が併記できる $u\leftrightarrow v$ で $z=1$ とすると、 $u$ だけが併記機能を失えば $u$ が先、 $v$ だけなら $v$ が先です。 $z\ge1$ では、元の $G$ に有向閉路がないときに限り日程を固定できます。
+
+4拠点の全65,536通り（4,096グラフ、16配置）を $z=1$ で調べると、8,688通りは日程を固定でき、10,051通りは障害後に日程を選ぶ必要がありました。閉路検査と全24順序の列挙は全件で一致しました。
+
+[`paper/Comparisons.lean`](Comparisons.lean) で、[式(27)](#eq-tail)、日程を選べる条件と[式(28)](#eq-ftfvs)の同値性、2拠点の例を証明しました。
+
 <a name="sec-discussion"></a>
 
-## 14 考察
+## 15 考察
 
-<a name="sub-14-1"></a>
+<a name="sub-15-1"></a>
 
-### 14.1 移行判断に必要な記録
+### 15.1 移行判断に必要な記録
 
 ある地域で実装率が上昇したとします。実装が増えた場所が対象経路の外なら、[式(5)](#eq-service)で使える候補は変わりません。対象の受信者だけが先にPQCを必須にすれば、従来署名だけで届いていた候補を失います。逆に、全署名者が準備を済ませても、受信者が従来署名だけで別の広告を受理できるなら、そこで選択される経路すべてに由来の保証を適用できません。
 
@@ -1218,9 +1265,9 @@ ML-DSAの3方式では2区間の広告を両方向で照合しました。OpenSS
 
 この作業を経て初めて、各接続で必要になる変更の順序を計算できます。片側ずつの切替に失敗する接続を抽出し、その依存関係を調べます。強連結成分を構成する拠点を同じ時刻に設定しても、変更の一部が先に反映される装置や配送中の広告があれば、計画を再評価する必要があります。変更時刻をそろえられない環境では、併記できる長さまで広告を小さくする、移行先の方式を替える、送信を保留する、という選択肢に異なる費用が生じます。
 
-<a name="sub-14-2"></a>
+<a name="sub-15-2"></a>
 
-### 14.2 適用範囲と残る課題
+### 15.2 適用範囲と残る課題
 
 <strong>何を信頼するか。</strong>受理した経路の由来は、起点許可、鍵の対応、誠実なASの送信規律、署名記録を前提とします。署名した時点の広告意思が、現在も撤回されていないことは別の性質です。正規の鍵を持つASの経路輸出方針、データ転送先、経路の最適性も[式(2)](#eq-safe)には含みません。
 
@@ -1228,11 +1275,11 @@ ML-DSAの3方式では2区間の広告を両方向で照合しました。OpenSS
 
 <strong>どの方式が共に止まるか。</strong>本稿の系統は運用者が停止単位として指定した分類です。方式名が違っても、共通の暗号ライブラリ、鍵保管装置、認証基盤の障害で同時に停止することがあります。[定理16](#thm-mixed)でそうした停止の重なりを扱えますが、想定から漏れた停止に保証は及びません。
 
-<strong>処理時間との関係。</strong>Sikeridisら[[46](#ref-46)]は、TLSの証明書列で異なる耐量子署名を組み合わせ、接続時間と処理件数への影響を測定しました。実装によって、短い署名でも生成に時間を要する場合があります。本稿で比較できるのは、指定した受理条件と送受信の上限を満たすかどうかです。
+<strong>処理時間との関係。</strong>Sikeridisら[[48](#ref-48)]は、TLSの証明書列で異なる耐量子署名を組み合わせ、接続時間と処理件数への影響を測定しました。実装によって、短い署名でも生成に時間を要する場合があります。本稿で比較できるのは、指定した受理条件と送受信の上限を満たすかどうかです。
 
 <a name="sec-conclusion"></a>
 
-## 15 結論
+## 16 結論
 
 BGPsecの8区間の合成例では、SLH-DSA-128sへの移行で追加分が1,657〜2,411バイトの場合、両端の設定が異なる間に併記を要求すると直線上の全拠点を一括で変える必要があります。旧受信側が新署名だけでも受理すれば、配送中の広告を待って順番に変更できます。併記が収まる場合は、各閉路でどの拠点が併記するかが切替の可否を決めます。
 
@@ -1246,7 +1293,7 @@ BGPsecの8区間の合成例では、SLH-DSA-128sへの移行で追加分が1,65
 
 ### A.1 研究コードと補足証明
 
-[PQC Network Proofs](https://github.com/quantumshiro/pqc-network-proofs) の研究コードは[`e24878883f8525975f63c243c325f64f5c23b2d4`](https://github.com/quantumshiro/pqc-network-proofs/tree/e24878883f8525975f63c243c325f64f5c23b2d4) を使用しました。補足証明は原稿に同梱しています。[系6](#thm-phase)と[定理16](#thm-mixed)は [`paper/Checks.lean`](Checks.lean)、[定理7](#thm-deadline)は [`paper/Policy.lean`](Policy.lean) の `eight_iff`、[定理8](#thm-windows)は [`paper/Windows.lean`](Windows.lean) の `order_iff` で確認できます。[定理12](#thm-bridge)と[式(17)](#eq-bridge)は [`paper/Bridge.lean`](Bridge.lean)、[定理13](#thm-provision)は [`paper/Provision.lean`](Provision.lean) に収録しました。
+[PQC Network Proofs](https://github.com/quantumshiro/pqc-network-proofs) の研究コードは[`e24878883f8525975f63c243c325f64f5c23b2d4`](https://github.com/quantumshiro/pqc-network-proofs/tree/e24878883f8525975f63c243c325f64f5c23b2d4) を使用しました。補足証明は原稿に同梱しています。[系6](#thm-phase)と[定理16](#thm-mixed)は [`paper/Checks.lean`](Checks.lean)、[定理7](#thm-deadline)は [`paper/Policy.lean`](Policy.lean) の `eight_iff`、[定理8](#thm-windows)は [`paper/Windows.lean`](Windows.lean) の `order_iff` で確認できます。[定理12](#thm-bridge)と[式(17)](#eq-bridge)は [`paper/Bridge.lean`](Bridge.lean)、[定理13](#thm-provision)は [`paper/Provision.lean`](Provision.lean) に収録しました。[第14節](#sec-comparisons)の対応は [`paper/Comparisons.lean`](Comparisons.lean) の `share_eq_tail` と `flexible_iff_directedFT` で確認できます。
 
 <a name="tab-proofs"></a>
 
@@ -1484,6 +1531,14 @@ make -C paper check
 
 <a name="ref-46"></a>
 
-**[46]** Dimitrios Sikeridis, Panos Kampanakis and Michael Devetsikiotis. [Post-Quantum Authentication in TLS 1.3: A Performance Study](https://doi.org/10.14722/ndss.2020.24203). Network and Distributed System Security Symposium (NDSS), 2020. [DOI 10.14722/ndss.2020.24203](https://doi.org/10.14722/ndss.2020.24203)
+**[46]** Jean-Luc Marichal and Pierre Mathonet. [Computing system signatures through reliability functions](https://arxiv.org/abs/1209.3163). Statistics and Probability Letters 83(3), 2013, 710–717. [DOI 10.1016/j.spl.2012.11.018](https://doi.org/10.1016/j.spl.2012.11.018)
+
+<a name="ref-47"></a>
+
+**[47]** Pranabendu Misra. [On Fault Tolerant Feedback Vertex Set](https://arxiv.org/abs/2009.06063). arXiv:2009.06063, 2020.
+
+<a name="ref-48"></a>
+
+**[48]** Dimitrios Sikeridis, Panos Kampanakis and Michael Devetsikiotis. [Post-Quantum Authentication in TLS 1.3: A Performance Study](https://doi.org/10.14722/ndss.2020.24203). Network and Distributed System Security Symposium (NDSS), 2020. [DOI 10.14722/ndss.2020.24203](https://doi.org/10.14722/ndss.2020.24203)
 
 [先頭へ戻る](#top)

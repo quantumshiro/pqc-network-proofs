@@ -53,6 +53,47 @@ def outcomes(mask):
     return [mask, bin(mask).count("1"), *values, *counts(ok), *counts(one)]
 
 
+def acyclic(edges, keep):
+    """Remove sinks from the induced digraph. A nonempty remainder has a cycle."""
+    while keep:
+        tails = 0
+        for x, y in edges:
+            if keep & (1 << y):
+                tails |= 1 << x
+        if keep & tails == keep:
+            return False
+        keep &= tails
+    return True
+
+
+def compare_orders(rows):
+    """Check the directed deletion test and the two choices of quantifier order."""
+    all_sites = (1 << len(V)) - 1
+    groups = range(all_sites + 1)
+    single_faults = [1 << x for x in V]
+    fixed = adaptive = 0
+    for mask, _, ok_0, ok_1, *_ in rows:
+        edges = [e for j, e in enumerate(EDGES) if mask & (1 << j)]
+        dag = [acyclic(edges, keep) for keep in groups]
+        # Each row holds the order fixed and varies the surviving senders.
+        orders = [[mask & ~allowed[b] == 0 for b in groups] for allowed in ORDERS]
+        for b in groups:
+            # Keep V minus (B minus F). F ranges over all vertices, even outside B.
+            keep = all_sites ^ b
+            after = dag[keep] and all(dag[keep | f] for f in single_faults)
+            if dag[keep] != bool(ok_0 & (1 << b)) or after != bool(ok_1 & (1 << b)):
+                raise ValueError(f"Deletion and adaptive order disagree at {mask=}, {b=}")
+            common = any(valid_after_loss(order, b) for order in orders)
+            if common != dag[all_sites] or (common and not after):
+                raise ValueError(f"Fixed order and full graph disagree at {mask=}, {b=}")
+            fixed += common
+            adaptive += after
+    total = len(rows) * len(groups)
+    print(f"Directed deletion agrees on {2*total:,} cases across both fault budgets.")
+    print(f"One fault, {total:,} placements: {fixed:,} fixed, "
+          f"{adaptive-fixed:,} adaptive only, {total-adaptive:,} infeasible.")
+
+
 def replay(rows):
     env = os.environ.copy()
     env["LEAN_PATH"] = os.pathsep.join(filter(None, [str(PAPER / "build"), env.get("LEAN_PATH")]))
@@ -81,6 +122,7 @@ def main():
         path.write_text(stream.getvalue(), encoding="utf-8")
     if path.read_text(encoding="utf-8") != stream.getvalue():
         raise ValueError(f"Stale file {path}")
+    compare_orders(rows)
     print(f"{len(rows)} graphs, {len(ORDERS)} serial orders, 16 possible sets of paired senders.")
     for i in (4, 5, 6, 7):
         dist = Counter(row[i] for row in rows)

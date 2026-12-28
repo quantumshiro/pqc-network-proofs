@@ -30,6 +30,10 @@ All files here use synthetic inputs. The three per-graph CSVs enumerate the same
 
 A subset `i` uses bits 0 through 3 for A through D. For example `i=5` selects A and C. The bit at position `i` in `ok_z` is 1 exactly when this subset works after **every** allowed loss. The lowest set bit is for the empty subset. `targeted_z` is the smallest number of senders in any working subset. `arbitrary_z` is the smallest number that guarantees success for all subsets of that size. The number of usable senders is monotone under adding permissions with fixed delays.
 
+**One possible pairing loss.** For the [directed deletion test](../report-en.md#sec-ftfvs), combine every graph with each of the 16 sender sets. In 8,688 of 65,536 cases, an order can be chosen before the loss. A further 10,051 admit a schedule for each loss only when the order may change. The remaining 46,797 fail even then. These are the same cases recorded in `ok_1`. Counting set bits gives 18,739 adaptive successes, including the fixed ones. The [reproduction script](../scripts/provision_study.py) checks each decision by deleting vertices and enumerating orders. [Lean equivalences](../Comparisons.lean)
+
+[併記機能を最大1拠点が失う場合](../report-ja.md#sec-ftfvs)、4,096グラフと16配置の全65,536通りで、事前に日程を固定できるのが8,688通り、障害後に日程を選べる場合に限り成立するのが10,051通り、どちらでも成立しないのが46,797通りです。`ok_1` で値が1のビットを全行で数えると、前の二つの合計18,739通りになります。
+
 `ok_0` と `ok_1` は16通りの集合の可否をビットでまとめた整数です。`targeted_0` などは事前に配置を選べる場合の最低台数、`arbitrary_0` などは配置が分からない場合に保証できる最低台数です。0台でも単独の耐量子署名は全拠点で扱えると仮定します。
 
 ```python
@@ -212,7 +216,11 @@ Open **Partly known signers** or load [known-signers.json](../../examples/known-
 
 Each cell counts successful choices over all choices of the given size. In the first row, either 2 or 3 can help. In the second, 1 is indispensable. Pick **Compare a case with these signers** to add one minimum set without changing the receiver rules. The [theorem and diagram](../report-en.md#sec-known) distinguish choosing the extra signers from knowing only how many exist.
 
+**Read each row from right to left** to get the [tail signature](../report-en.md#sec-tail). Subtract each entry from its predecessor. The first row gives `(0,1/6,1/3,1/2)`. The second gives `(1/4,1/4,1/4,1/4)` because AS 1 is equally often first, second, third or last in the 24 orders. Enumerating when the placement first fails the outage test gives `(0,4,8,12)` and `(6,6,6,6)` orders respectively.
+
 各セルは「成立数 / 全配置数」です。1行目は2か3のどちらか、2行目は1の追加が必要です。「この署名者を加えたケースを比較」を押すと、受信方針を変えずに最小の追加例を試せます。追加場所を選べるか不明かで[必要な追加数](../report-ja.md#sec-known)は変わります。全配置に一様な確率を仮定した場合に限って、この比をその配置モデルでの成立確率と解釈できます。量子攻撃の成功確率や運用中の障害頻度は推定しません。
+
+各行を右から読むと[システムシグネチャの末尾和](../report-ja.md#sec-tail)になります。隣り合う項の差は、上段が `(0,1/6,1/3,1/2)`、下段が `(1/4,1/4,1/4,1/4)` です。下段ではAS 1を外した時点で初めて停止への耐性を失います。全24通りの順序で、AS 1を外す位置は1番目から4番目まで各6通りです。
 
 ```sh
 lake env lean --run Tools/Adoption.lean json examples/known-signers.json

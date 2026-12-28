@@ -25,6 +25,7 @@ These are two presentations of the same research. The English manuscript leads w
 | Is a schedule possible by the deadline? | [Certificate](report-en.md#sec-windows) · [Four sites](report-en.md#sec-timed) | [時間帯と遅延](report-ja.md#sec-windows)・[4拠点の計算](report-ja.md#sec-timed) |
 | How can I verify thousands of sites? | [Lower bound](report-en.md#sec-bound) · [Interval test](report-en.md#sec-intervals) · [A growing gap](report-en.md#sec-barriers) | [最短性の判定](report-ja.md#sec-bound)・[作業枠の競合](report-ja.md#sec-intervals)・[判定の限界](report-ja.md#sec-barriers) |
 | What changes at 65,535 bytes? | [Boundary](report-en.md#sec-bridge) · [Which senders need both blocks](report-en.md#sec-provision) | [1バイトの差](report-ja.md#sec-bridge)・[併記拠点の配置](report-ja.md#sec-provision) |
+| How do these placement tests relate to prior work? | [System signatures](report-en.md#sec-tail) · [Fault-tolerant feedback vertex sets](report-en.md#sec-ftfvs) | [システムシグネチャ](report-ja.md#sec-tail)・[耐障害フィードバック頂点集合](report-ja.md#sec-ftfvs) |
 | What if a family is unavailable? | [Profile selection](report-en.md#sec-case) | [方式の組合せ](report-ja.md#sec-case)・[系統をまたぐ停止](report-ja.md#sec-overlap) |
 | What transfers to other protocols? | [DNSSEC, TLS, QUIC, IKEv2 and SSH](report-en.md#sec-protocols) | [他の5プロトコルとの比較](report-ja.md#sec-protocols) |
 
@@ -116,7 +117,7 @@ Use the **current full checkout** for the supplementary proofs, survey interface
 |---|---|
 | `make -C paper` | Build both PDFs. `en` or `ja` builds one edition. PDFのみならLean不要。 |
 | `make -C paper check` | Recompute the six study CSVs in Python. Check the figures, Markdown, labels, citations, fonts, links and tables against the PDFs and data. Validate MathML structure and compare each TeX annotation with the Markdown. |
-| `make -C paper proof` | Build the research core, audit all eight supplementary modules and replay them with `leanchecker`. |
+| `make -C paper proof` | Build the research core, audit all nine supplementary modules and replay them with `leanchecker`. |
 | `make -C paper reproduce` | Run `proof` and cross-check the exhaustive studies and JSON checker against independent cases. |
 | `python3 scripts/check.py --interop` | Audit and replay the 167 research modules. Run the core tests and OpenSSL interoperability tests. |
 | `python3 scripts/emit_slh.py --native --all` | Produce SLH-DSA test signatures in Lean and verify them with OpenSSL. |
@@ -170,6 +171,7 @@ PAPER_BROWSER=webkit make -C paper browser
 | [Barriers.lean](Barriers.lean) | `finish_iff`, `any_thresholds`, `shortfall`. The gap grows even at fixed capacity and delay. |
 | [Bridge.lean](Bridge.lean) | `bridge_eq`, `preserves`, `bridge_iff`. Combining two cutover rules and the piecewise deadline. |
 | [Provision.lean](Provision.lean) | `placement_iff`, `outage_iff`, `arbitrary_iff`, `fixed_iff` and `check_iff`. Targeted, arbitrary and fixed-order guarantees. |
+| [Comparisons.lean](Comparisons.lean) | `share_eq_tail`, `tail_antitone`, `differences_sum` and `example_tail` relate the placement count to the structural signature. `flexible_iff_directedFT`, `fixed_iff_acyclic` and `two_sites` distinguish scheduling after faults from fixing times in advance. |
 | [Audit.lean](Audit.lean) | Declaration-level axiom audit. The [JSON reader](CheckPlan.lean) and test harnesses remain outside this proof count. |
 
 [Source-line links for the core results](report-en.md#tab-proofs) · [本体の定理と本文の対応](report-ja.md#tab-proofs)

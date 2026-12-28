@@ -1,0 +1,32 @@
+\clearpage
+\section{Two placement problems in reliability and graph theory}\label{sec:comparisons}
+If an AS stops signing, paths that require its signature become unavailable. If a sender can still sign but loses the ability to send both blocks, its receivers may have to switch later. These two kinds of loss lead to different placement problems.
+
+\subsection{Signer placements and the system signature}\label{sec:tail}
+Fix the confirmed signers $S$, the pool $R=U\setminus S$ of $r$ possible additions, the candidates and the outage budget $t$ of Theorem~\ref{thm:shares}. For $X\subseteq R$, set $\phi(X)=1$ if every demand retains a candidate after any loss of at most $t$ signers from $S\cup X$, and zero otherwise. Each component represents one possible addition. The outages, which may also affect $S$, are already part of the test.
+
+Adding a signer preserves success. When $\phi(\varnothing)=0$ and $\phi(R)=1$, this makes $\phi$ a semicoherent structure function. Marichal and Mathonet \cite[arXiv Eq. (5)]{marichal} index its tail signature $\overline{S}_i=\sum_{j=i+1}^r s_j$ by the number $i$ of unavailable components. We count additions, so the indices run in opposite directions. For $0\le m\le r$,
+\begin{equation}\label{eq:tail}
+ p_m=\frac{c_m}{\binom{r}{m}}
+     =\frac{1}{\binom{r}{m}}\sum_{X\subseteq R,\,\card X=m}\phi(X)
+     =\overline{S}_{r-m}.
+\end{equation}
+The signature has entries $s_i=\overline{S}_{i-1}-\overline{S}_i$ for $1\le i\le r$. In the upper row of \figref{fig:known}, a placement passes exactly when it includes AS 2 or AS 3. The shares for zero through four additions are $(0,1/2,5/6,1,1)$. Reversing them gives the tail $(1,1,5/6,1/2,0)$ and taking differences gives $s=(0,1/6,1/3,1/2)$. To check this, withdraw the four additions one at a time in all 24 orders. Counting the orders by the step at which $\phi$ first falls to zero gives $(0,4,8,12)$. If the confirmed signers alone suffice, every share is one. If the full pool fails, every share is zero. Both constant cases fall outside the endpoint assumptions.
+
+With independent, identically distributed continuous lifetimes, $s_i$ is the probability that the system fails on component failure number $i$ \cite{marichal}. Here we count sets to find the first $m$ meeting a target share. We use no lifetime data. Under uniform sampling of $m$ additions, $p_m$ is the probability of selecting a passing placement.
+
+\subsection{Paired senders and fault-tolerant feedback vertex sets}\label{sec:ftfvs}
+Misra \cite[Definition 2 and Observation 2.1]{misra} defines a fault-tolerant feedback vertex set (FT-FVS) on an undirected graph. After any $z$ or fewer faults, deleting the selected vertices that escaped the faults must leave a forest. Equivalently, each cycle must contain at least $z+1$ selected vertices. The algorithmic results concern one fault.
+
+In Theorem~\ref{thm:provision}, let $G$ be the directed graph of feeds, $B$ the senders provisioned for both blocks and $F$ the fault set. Only members of $B\cap F$ lose pairing. A sender in $B\setminus F$ still receives advertisements, but none of its outgoing feeds imposes precedence. No directed cycle of precedence can pass through it. Writing $\operatorname{Acyclic}$ for absence of directed cycles, the condition for scheduling after each loss is
+\begin{equation}\label{eq:ftfvs}
+ \forall F\subseteq V(G),\quad \card F\le z
+ \quad\Longrightarrow\quad \operatorname{Acyclic}\bigl(G-(B\setminus F)\bigr).
+\end{equation}
+Deletion applies only to the cycle test. All sites still switch. For example, $u\to v$, $v\to w$ and $u\to w$ form a triangle if directions are ignored. The order $u,v,w$ works without any pairs. The undirected algorithms therefore do not apply directly.
+
+Let $P(F,\tau)$ mean that schedule $\tau$ works after the allowed fault set $F$. The test decides $\forall F\,\exists\tau\,P(F,\tau)$. A fixed plan requires $\exists\tau\,\forall F\,P(F,\tau)$. Consider $u\leftrightarrow v$ with both senders provisioned and $z=1$. If $u$ alone loses pairing, it must switch first. A loss at $v$ reverses the order. Each loss permits a schedule, yet no single schedule covers both. For $z\ge1$, a fixed plan exists exactly when $G$ itself is acyclic.
+
+For $z=1$, we tested all 65,536 combinations of 4,096 four-site graphs and 16 placements. A fixed order works in 8,688 cases. Another 10,051 require choosing the order after the loss. Testing for cycles after deletion and enumerating all 24 orders gave the same decisions.
+
+\code{paper/Comparisons.lean} proves the finite identity \eqref{eq:tail}, the equivalence of adaptive scheduling and \eqref{eq:ftfvs}, and the two-site example.

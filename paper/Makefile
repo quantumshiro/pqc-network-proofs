@@ -59,15 +59,16 @@ dependencies:
 
 build/Bridge.olean: build/Policy.olean build/Windows.olean
 build/Provision.olean build/Bounds.olean: build/Bridge.olean
+build/Comparisons.olean: build/Provision.olean
 build/Intervals.olean: build/Bounds.olean
 build/Barriers.olean: build/Intervals.olean
 
 build/%.olean: %.lean $(CORE_INPUTS) | dependencies
 	cd .. && $(PROOFENV) $(LEAN) --root=paper -o paper/$@ paper/$< >&2
 
-proof: build/Checks.olean build/Provision.olean build/Barriers.olean
+proof: build/Checks.olean build/Comparisons.olean build/Barriers.olean
 	cd .. && $(PROOFENV) $(LEAN) paper/Audit.lean
-	cd .. && $(PROOFENV) lake env leanchecker --verbose Checks Policy Windows Bridge Provision Bounds Intervals Barriers
+	cd .. && $(PROOFENV) lake env leanchecker --verbose Checks Policy Windows Bridge Provision Comparisons Bounds Intervals Barriers
 
 # FILE may be -, absolute or relative to the paper directory. Use -s for JSON output.
 verify: build/Intervals.olean
@@ -96,4 +97,4 @@ archive: check
 clean:
 	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-ja main.tex
 	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-en english.tex
-	rm -f build/Checks.olean build/Windows.olean build/Policy.olean build/Bridge.olean build/Provision.olean build/Bounds.olean build/Intervals.olean build/Barriers.olean build/figures-en.* build/figures-ja.*
+	rm -f build/Checks.olean build/Windows.olean build/Policy.olean build/Bridge.olean build/Provision.olean build/Comparisons.olean build/Bounds.olean build/Intervals.olean build/Barriers.olean build/figures-en.* build/figures-ja.*

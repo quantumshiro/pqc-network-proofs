@@ -83,7 +83,7 @@ Count pairs $X\subseteq Y$ of passing additions with sizes $m$ and $k$. Every ex
 Substitution gives the inequality. The search checks the upper endpoint first, then uses monotonicity to discard half the remaining interval at each step.
 \end{argument}
 \par
-In the first row of \figref{fig:known}, the passing count falls from five to four as $m$ increases from two to three, yet the share rises from $5/6$ to $4/4$. A target of 75\% first holds at two additions in that row and at three in the second. The theorem compares placements within a row.
+In the first row of \figref{fig:known}, the passing count falls from five to four as $m$ increases from two to three, yet the share rises from $5/6$ to $4/4$. A target of 75\% first holds at two additions in that row and at three in the second. Monotonicity holds within each row. Section~\ref{sec:tail} relates the shares to system signatures.
 
 \subsection{How candidate paths change the threshold in 1,000 ASes}\label{sec:thousand}
 Of 1,000 ASes, 900 have installed PQ support and can sign. Of these, 598 have signed and two others have verified a signature. Only those two receivers enforce PQ. The three rates are 90\%, 60\% and 0.2\%. One receiver has two disjoint active candidates. The other has only $\{3,4\}$. To tolerate one loss it needs a disjoint alternative. Each alternative requires AS 2, a confirmed signer. In addition, the three cases require at least one of AS 1 and AS 600, AS 1 specifically, or both.

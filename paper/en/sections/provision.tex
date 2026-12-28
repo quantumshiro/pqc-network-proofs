@@ -21,7 +21,7 @@ Each unpaired sender must precede its receivers. A residual cycle makes this imp
 
 In \figref{fig:provision}, choosing A suffices with no loss. A count alone must reach three. After one possible loss, the two thresholds rise to three and four. If A loses pairing, A must precede B. If B loses pairing, the order reverses.
 
-At $z=0$ the minimum is the directed feedback vertex set number \cite{dfvs}. Lean uses nonempty sets in which every member has a feed to another member. Each such set contains a cycle by finiteness, and the vertices of every cycle form such a set. The proof repeatedly removes a site with no remaining outgoing precedence and schedules it last.
+At $z=0$ the minimum is the directed feedback vertex set number \cite{dfvs}. Lean uses nonempty sets in which every member has a feed to another member. Each such set contains a cycle by finiteness, and the vertices of every cycle form such a set. The proof schedules a site with no outgoing precedence last and recurses. Section~\ref{sec:ftfvs} relates the test to fault-tolerant feedback vertex sets.
 
 \begin{table}[htbp]
 \caption{Number of four-site graphs by minimum number of paired senders, with all pairs fitting. Targeted placement chooses the identities. Arbitrary placement guarantees the result from the count alone.}\label{tab:provision}

@@ -3,7 +3,8 @@
 import csv
 import json
 from collections import Counter
-from itertools import combinations
+from fractions import Fraction
+from itertools import combinations, permutations
 from pathlib import Path
 import re
 import subprocess
@@ -43,6 +44,31 @@ def numbers(cells):
             for n in re.findall(r"[0-9][0-9,]*", cell)]
 
 
+def check_signature(base, pool, survives, cells, first_row):
+    """Recover the structural signature independently by removing additions in every order."""
+    shares = [Fraction(passing, total) for total, passing in cells]
+    tail = shares[::-1]
+    signature = [x - y for x, y in zip(tail, tail[1:])]
+    first_loss = [0] * len(pool)
+    for order in permutations(sorted(pool)):
+        # At each step the retained set still has to tolerate any single
+        # signing outage, including one among the confirmed signers.
+        step = next(i for i in range(1, len(order) + 1) if not survives(order[i:]))
+        first_loss[step - 1] += 1
+    require(tail[0] == 1 and tail[-1] == 0 and
+            signature == [Fraction(n, sum(first_loss)) for n in first_loss],
+            "The withdrawal orders disagree with the signature from placement counts")
+    def check_vectors(path, *vectors):
+        source = read(path)
+        for vector in vectors:
+            literal = "(" + ",".join(map(str, vector)) + ")"
+            require(literal in source, f"Check {literal} in {path}")
+    if first_row:
+        check_vectors(base / "sections/comparisons.tex", shares, tail, signature, first_loss)
+    check_vectors(HERE / "data/README.md", signature, first_loss)
+    print(f"Verified signature from {sum(first_loss)} withdrawal orders, first losses {first_loss}.")
+
+
 def check_known_signers(base):
     """Count placements directly, without a cut or a probability model."""
     surveys = json.loads(read(ROOT / "examples" / "known-signers.json"))
@@ -64,6 +90,7 @@ def check_known_signers(base):
         for m in range(len(pool) + 1):
             results = [survives(extra) for extra in combinations(sorted(pool), m)]
             cells.append((len(results), sum(results)))
+        check_signature(base, pool, survives, cells, first_row=not counts)
         counts.append(cells)
     computed = []
     for m, ((n, a), (k, b)) in enumerate(zip(*counts)):
@@ -210,7 +237,7 @@ def check_edition(lang):
         require((HERE / path).exists(), f"Missing Markdown target {target}")
     for p in (HERE / "Checks.lean", HERE / "Policy.lean", HERE / "Windows.lean",
               HERE / "Bridge.lean", HERE / "Provision.lean", HERE / "Bounds.lean",
-              HERE / "Intervals.lean", HERE / "Barriers.lean"):
+              HERE / "Intervals.lean", HERE / "Barriers.lean", HERE / "Comparisons.lean"):
         source = read(p)
         require(not re.search(r"\b(?:sorry|sorryAx|axiom|native_decide)\b|^\s*(?:by\s+)?admit\s*$",
                               source, re.M), f"Check the proof supplement {p}")
@@ -287,6 +314,12 @@ def check_graphs(tex, lang):
     require([numbers(r[1:]) for r in data_rows(tex, "provision")] == hist, "Placement table")
     require([sum(r[i] < r[i+1] for r in placement) for i in (4, 6)] == [3546, 2718],
             "Incorrect number of graphs benefiting from targeting")
+    # At z=1 a fixed order exists for all 16 placements on each acyclic graph.
+    fixed = 16 * sum(r[5] for r in rows)
+    adaptive = sum(bin(p[3]).count("1") for p in placement)
+    comparison = tex.split(r"\label{sec:ftfvs}", 1)[1].split(r"\clearpage", 1)[0]
+    require(all(f"{n:,}" in comparison for n in (16*len(rows), fixed, adaptive-fixed)),
+            "Check counts for a fixed order versus an order chosen after a loss")
     for line, e in zip(data_rows(tex, "bridge"), (1656, 1657)):
         require(numbers(line[:1]) == [e], "Wrong paired-message boundary")
         fit = 55 + e + 8*(122+7856) <= 65535

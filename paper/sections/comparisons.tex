@@ -1,0 +1,32 @@
+\clearpage
+\section{信頼性工学とグラフ理論から見た二つの配置問題}\label{sec:comparisons}
+あるASが署名を停止すると、その署名を必要とする経路は候補から外れます。新旧の署名を併記する機能だけを失うと、広告は続けられますが、隣接拠点との切替順序に制約が生じます。
+
+\subsection{署名者の配置とシステムシグネチャ}\label{sec:tail}
+定理\ref{thm:shares}の確認済み署名者 $S$、追加候補 $R=U\setminus S$、候補経路、停止上限 $t$ を固定し、$r=\card R$ とします。$X\subseteq R$ に対し、$S\cup X$ の任意の $t$ 個以下のASが署名を停止しても各需要に候補が残れば $\phi(X)=1$、それ以外は0です。構成要素は $R$ の各ASで、$S$ の停止も $\phi$ の中で判定します。
+
+$\phi$ は単調です。$\phi(\varnothing)=0$ かつ $\phi(R)=1$ なら、MarichalとMathonet\cite[arXiv版の式(5)]{marichal}の semicoherent system です。システムシグネチャの末尾和 $\overline{S}_i=\sum_{j=i+1}^r s_j$ の添字 $i$ は利用できない要素数なので、追加数 $m$（$0\le m\le r$）とは逆順です。
+\begin{equation}\label{eq:tail}
+ p_m=\frac{c_m}{\binom{r}{m}}
+     =\frac{1}{\binom{r}{m}}\sum_{X\subseteq R,\,\card X=m}\phi(X)
+     =\overline{S}_{r-m}.
+\end{equation}
+\figref{fig:known}の上段では、AS 2かAS 3の少なくとも一方を加えるときに限り成立します。追加数0から4の成立割合 $(0,1/2,5/6,1,1)$ を逆順にすると、末尾和は $(1,1,5/6,1/2,0)$ です。差 $s_i=\overline{S}_{i-1}-\overline{S}_i$ を取ると $s=(0,1/6,1/3,1/2)$ です。実際に4 ASを一つずつ外す順序は24通りあります。何番目で初めて $\phi=0$ になるかを数えると、1番目から順に $(0,4,8,12)$ 通りです。確認済みの署名者だけで足りれば成立割合は常に1、全員を加えても足りなければ常に0となり、端点条件から外れます。
+
+各要素の寿命が独立に同じ連続分布に従うとき、$s_i$ は $i$ 番目の故障で系が停止する確率です\cite{marichal}。本稿は寿命を仮定せず、集合を数えて目標割合を満たす最小追加数を求めます。大きさ $m$ の部分集合を一様に選ぶ場合には、$p_m$ はその選び方での成立確率です。
+
+\subsection{併記拠点と耐障害フィードバック頂点集合}\label{sec:ftfvs}
+Misra\cite[定義2・観察2.1]{misra}の耐障害フィードバック頂点集合（FT-FVS）では、無向グラフから選択済みの頂点のうち故障を免れたものを除くと森が残ります。最大 $z$ 頂点の故障に耐えるには、各閉路に少なくとも $z+1$ 個の選択頂点が必要十分です。原論文の解法は1故障を対象とします。
+
+定理\ref{thm:provision}で広告の有向グラフを $G$、併記拠点の集合を $B$、障害拠点の集合を $F$ とします。併記機能を失うのは $B\cap F$ です。$B\setminus F$ には受信時の制約が残っても、外向きの先行制約がなく、閉路に入りません。$\operatorname{Acyclic}$ を有向閉路がないこととすると、障害後に日程を選べる条件は次の通りです。
+\begin{equation}\label{eq:ftfvs}
+ \forall F\subseteq V(G),\quad \card F\le z
+ \quad\Longrightarrow\quad \operatorname{Acyclic}\bigl(G-(B\setminus F)\bigr).
+\end{equation}
+頂点を除くのは閉路の検査だけで、全拠点が切替対象です。$u\to v$、$v\to w$、$u\to w$ は向きを無視すると三角形ですが、併記なしで $u,v,w$ の順に切り替えられます。無向グラフの解法をそのまま使うことはできません。
+
+障害 $F$ の下で日程 $\tau$ が成立することを $P(F,\tau)$ と書くと、上式は $\forall F\,\exists\tau\,P(F,\tau)$ を判定します。事前に日程を固定する条件は $\exists\tau\,\forall F\,P(F,\tau)$ です。両端が併記できる $u\leftrightarrow v$ で $z=1$ とすると、$u$ だけが併記機能を失えば $u$ が先、$v$ だけなら $v$ が先です。$z\ge1$ では、元の $G$ に有向閉路がないときに限り日程を固定できます。
+
+4拠点の全65,536通り（4,096グラフ、16配置）を $z=1$ で調べると、8,688通りは日程を固定でき、10,051通りは障害後に日程を選ぶ必要がありました。閉路検査と全24順序の列挙は全件で一致しました。
+
+\code{paper/Comparisons.lean} で、\eqjp{eq:tail}、日程を選べる条件と\eqjp{eq:ftfvs}の同値性、2拠点の例を証明しました。
