@@ -25,4 +25,4 @@ Reitblattら\cite{reitblatt}はネットワークの更新におけるパケッ�
 \subsection{検証の単位}
 証明にはLean 4\cite{lean}を用いました。第\ref{sec:safety}節と第\ref{sec:adoption}節では、経路の由来に関する条件付きの保証と、それを必要な受信者へ適用できる配置を調べます。第\ref{sec:schedule}節から第\ref{sec:case}節では、接続ごとの可否から変更の順序を求め、切替可能な方式の集合と全拠点の対応方式の共通部分を取ります。順序を逆にして、先に各拠点の対応方式数だけを数えると、共通の移行先を失う配置を見落とします。
 
-第\ref{sec:protocols}節では、名前解決、接続の認証、鍵交換を担う五つのプロトコルと比較します。第\ref{sec:validation}節では、一般定理、固定入力の計算、異なる実装を使った実行試験を区別して報告します。数式と証明ファイルの対応は\ref{sec:artifact}にまとめました。
+第\ref{sec:protocols}節では、名前解決、接続の認証、鍵交換を担う五つのプロトコルと比較します。第\ref{sec:validation}節で検査結果を示し、第\ref{sec:probability}節で署名者の追加順と停止が可用性に及ぼす影響を調べます。証明ファイルとの対応は\ref{sec:artifact}にまとめました。

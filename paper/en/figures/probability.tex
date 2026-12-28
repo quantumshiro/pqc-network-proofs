@@ -1,0 +1,46 @@
+% Model probabilities in percent. Each point is an integer rollout prefix.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[font=\figfont\bfseries] at (4.30,5.15) {Probability of a surviving candidate $A_m$};
+  \node[font=\figfont\bfseries] at (11.73,5.15) {Fewest additions for 99.75\%};
+  \foreach \k/\label in {0/99.00,1/99.25,2/99.50,3/99.75,4/100.00}{
+    \pgfmathsetmacro{\yy}{.82+.91*\k}
+    \draw[Rule!72,line width=.4pt] (1.45,\yy)--(7.62,\yy);
+    \node[anchor=east,labeltext] at (1.40,\yy) {\label\%};
+  }
+  \draw[Grey,line width=.54pt] (1.45,4.46)--(1.45,.82)--(7.65,.82);
+  \draw[Grey,dashed,line width=.82pt] (1.45,3.55)--(7.62,3.55);
+  \foreach \m in {0,...,4}{
+    \pgfmathsetmacro{\xx}{1.55+1.48*\m}
+    \draw[Grey] (\xx,.82)--(\xx,.72);
+    \node[labeltext] at (\xx,.47) {\m};
+  }
+  \node[labeltext] at (4.51,.01) {Additional signers $m$};
+  \begin{scope}[shift={(1.55,.82)},x=1.48cm,y=3.64cm]
+    \draw[Deep,line width=1.24pt] (0,0)--(1,.792)--(2,.924)--(3,.99)--(4,.99);
+    \draw[Accent,line width=1.0pt,dash pattern=on 4pt off 2.1pt] (0,0)--(1,.495)--(2,.825)--(3,.99)--(4,.99);
+    \foreach \x/\y in {0/0,1/.495,2/.825,3/.99,4/.99}{
+      \draw[Accent,fill=white,line width=1.04pt] (\x,\y) ++(-2.65pt,-2.65pt) rectangle ++(5.3pt,5.3pt);
+    }
+    \foreach \x/\y in {0/0,1/.792,2/.924,3/.99,4/.99}{
+      \fill[Deep] (\x,\y) circle (1.87pt);
+    }
+  \end{scope}
+  \draw[Rule] (8.05,-.07)--(8.05,4.6);
+  \node[anchor=west,labeltext] at (8.32,4.48) {Independent losses at ASes 1 and 4};
+  \draw[Deep,line width=1.24pt] (8.46,3.89)--(9.22,3.89);
+  \fill[Deep] (8.84,3.89) circle (2.05pt);
+  \node[anchor=west,text=Deep] at (9.37,3.89) {Weighted order};
+  \node[font=\figfont\bfseries,text=Deep] at (14.65,3.89) {1};
+  \draw[Accent,dash pattern=on 4pt off 2.1pt,line width=1.02pt] (8.46,3.28)--(9.22,3.28);
+  \draw[Accent,fill=white,line width=1.04pt] (8.84,3.28) ++(-2.65pt,-2.65pt) rectangle ++(5.3pt,5.3pt);
+  \node[anchor=west,text=Accent] at (9.37,3.28) {Uniform order};
+  \node[font=\figfont\bfseries,text=Accent] at (14.65,3.28) {2};
+  \draw[Rule] (8.46,2.91)--(15.10,2.91);
+  \node[anchor=west,labeltext] at (8.32,2.49) {Unknown dependence of order on losses};
+  \node[anchor=west] at (8.32,1.91) {Guarantee for either order law};
+  \node[font=\figfont\bfseries] at (14.65,1.91) {3};
+  \draw[Rule] (8.46,1.51)--(15.10,1.51);
+  \node[anchor=west,labeltext] at (8.32,1.10) {ASes 1 and 4 always fail together};
+  \node[anchor=west] at (8.32,.49) {Even all four yield 99\%};
+  \node[font=\figfont\bfseries] at (14.65,.49) {None};
+\end{tikzpicture}

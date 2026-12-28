@@ -48,11 +48,12 @@ check: all
 	python3 scripts/bounds_study.py
 	python3 scripts/mixed_study.py
 	python3 scripts/provision_study.py
+	python3 scripts/probability_study.py
 	python3 check.py
 	python3 scripts/check_links.py
 
 # Ordinary verification only needs the modules imported by the saved-plan
-# checker. The full audit and both replays run separately under reproduce.
+# checker. The full audit and the replays run separately under reproduce.
 dependencies:
 	@mkdir -p build
 	cd .. && lake build NetworkPQC >&2
@@ -60,15 +61,18 @@ dependencies:
 build/Bridge.olean: build/Policy.olean build/Windows.olean
 build/Provision.olean build/Bounds.olean: build/Bridge.olean
 build/Comparisons.olean: build/Provision.olean
+build/Probability.olean build/ProbabilityExample.olean: build/Comparisons.olean
+build/Coupling.olean: build/Probability.olean
+build/Availability.olean: build/Coupling.olean build/ProbabilityExample.olean
 build/Intervals.olean: build/Bounds.olean
 build/Barriers.olean: build/Intervals.olean
 
 build/%.olean: %.lean $(CORE_INPUTS) | dependencies
 	cd .. && $(PROOFENV) $(LEAN) --root=paper -o paper/$@ paper/$< >&2
 
-proof: build/Checks.olean build/Comparisons.olean build/Barriers.olean
+proof: build/Checks.olean build/Availability.olean build/Barriers.olean
 	cd .. && $(PROOFENV) $(LEAN) paper/Audit.lean
-	cd .. && $(PROOFENV) lake env leanchecker --verbose Checks Policy Windows Bridge Provision Comparisons Bounds Intervals Barriers
+	cd .. && $(PROOFENV) lake env leanchecker --verbose Checks Policy Windows Bridge Provision Comparisons Probability ProbabilityExample Coupling Availability Bounds Intervals Barriers
 
 # FILE may be -, absolute or relative to the paper directory. Use -s for JSON output.
 verify: build/Intervals.olean
@@ -81,6 +85,7 @@ browser: build/Intervals.olean
 	node scripts/check_explorer.cjs
 	node scripts/check_inspect.cjs
 	node scripts/check_survey.cjs
+	node scripts/check_probability.cjs
 
 reproduce: proof
 	python3 scripts/share_study.py --lean
@@ -89,6 +94,7 @@ reproduce: proof
 	python3 scripts/bounds_study.py --lean
 	python3 scripts/mixed_study.py --lean
 	python3 scripts/provision_study.py --lean
+	python3 scripts/probability_study.py --lean
 	python3 scripts/check_plans.py
 
 archive: check
@@ -97,4 +103,4 @@ archive: check
 clean:
 	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-ja main.tex
 	$(LATEXMK) -C -outdir=build -jobname=$(NAME)-en english.tex
-	rm -f build/Checks.olean build/Windows.olean build/Policy.olean build/Bridge.olean build/Provision.olean build/Comparisons.olean build/Bounds.olean build/Intervals.olean build/Barriers.olean build/figures-en.* build/figures-ja.*
+	rm -f build/Checks.olean build/Windows.olean build/Policy.olean build/Bridge.olean build/Provision.olean build/Comparisons.olean build/Probability.olean build/ProbabilityExample.olean build/Coupling.olean build/Availability.olean build/Bounds.olean build/Intervals.olean build/Barriers.olean build/figures-en.* build/figures-ja.*

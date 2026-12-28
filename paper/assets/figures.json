@@ -62,6 +62,12 @@
         "source": "cd380867f997f1904dc610299eb37942fe0d7d54d4a83624ae64c61d892d8ce4",
         "width": 1271
       },
+      "probability": {
+        "height": 523,
+        "png": "acfcc9f4624ae9c1a26b72c0a3e7cb54f5aa062d1c30560f51dfc5b5e9fd42c1",
+        "source": "67fa7a4bf1f2e2f4b2fef1e4817b8c158a8ffe6fb4e6ab0a52611b1255f1e87e",
+        "width": 1327
+      },
       "provenance": {
         "height": 280,
         "png": "d44ca1f805b1f5ed084a844b1743c8a3a8f9fd58447cf0ad0a6c0e14669e5012",
@@ -87,7 +93,7 @@
         "width": 1333
       }
     },
-    "preamble": "fb5a0aac786326452a65ea2ab1bd505a8adb0f90d7123c886afb1d81828bb9e6"
+    "preamble": "f7a502840c123c1ef8e9637c87486175fd20f8ab67bbb50b28c9f186bb67572e"
   },
   "ja": {
     "figures": {
@@ -157,6 +163,12 @@
         "source": "a5e2c06b8f4288d3ad58843fba0994d5d345ceba45ca73642cb1e30dd893ee01",
         "width": 1274
       },
+      "probability": {
+        "height": 522,
+        "png": "04cd2747fa6d24883119e0ce34a509d810033e8fe09b066ea319e5234c07b43e",
+        "source": "5e16fb643330b4a2a0a978ddd69ea4d314dc8cc159320720e32715a5496c5526",
+        "width": 1321
+      },
       "provenance": {
         "height": 280,
         "png": "ded9c94c243b6a871cc9836574bc0038436bb9ed8844c84f58476bcd45e347cf",
@@ -194,7 +206,7 @@
         "width": 1331
       }
     },
-    "preamble": "a04b3530e9ac2be024bca002221c56a3036c30133cbdd3976a3251916756ff37"
+    "preamble": "d6b5f64f828e332221e07b3eb15a79f55e957cfe0080084aa429ac9787639b25"
   },
   "style": "5b8e6cf70d592100525d745adf7a9b342bd4bb496354095b29115cd89c0f00c3"
 }

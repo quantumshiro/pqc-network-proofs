@@ -8,13 +8,13 @@
 
 ## 要旨
 
-BGPsecで耐量子署名へ移行するとき、新旧の署名を併記する期間だけ広告が受信上限を超えることがあります。受理した経路の由来を保証する条件と、移行中も広告を受理できる条件を分けて形式化しました。移行前後の広告が通り、遅延や時間帯の制約がなく、各拠点の切替は1回で同時変更が一括反映されるとき、最小同時切替数は依存グラフの最大強連結成分の大きさです。併記で上限を344バイト超える合成例では、送信側の先行を許すと4拠点の全4,096グラフ中2,396通りで必要な同時切替数が減りました。併記が収まる場合には、閉路ごとに必要な併記拠点数を導きました。日程の最短性を判定する下限を導き、同時切替上限と遅延を固定しても最短時刻との差が際限なく広がる例を示しました。3拠点、各広告8区間の合成例では、15方式のうち事前に選んだ2方式を各拠点にそろえれば一系統の停止に備えられます。異なる系統の任意の2方式の同時停止にも備えると、最低3方式になります。対応数だけから保証するには、いずれも15方式すべてが必要です。定理証明支援系Lean 4で証明を検査し、実験用の経路広告について15方式の署名をOpenSSLと双方向で照合しました。
+BGPsecで耐量子署名へ移行するとき、新旧の署名を併記する期間だけ広告が受信上限を超えることがあります。受理した経路の由来を保証する条件と、移行中も広告を受理できる条件を分けて形式化しました。移行前後の広告が通り、遅延や時間帯の制約がなく、各拠点の切替は1回で同時変更が一括反映されるとき、最小同時切替数は依存グラフの最大強連結成分の大きさです。併記で上限を344バイト超える合成例では、送信側の先行を許すと4拠点の全4,096グラフ中2,396通りで必要な同時切替数が減りました。併記が収まる場合には、閉路ごとに必要な併記拠点数を導きました。日程の最短性を判定する下限と、最短時刻との差が際限なく広がる例を示しました。6 ASの合成例では、候補が残る確率99.75%に必要な署名者の追加数は、独立性を仮定すれば追加順の分布に応じて1または2です。追加順と停止の関係が分からない場合の保証には3 AS必要です。定理証明支援系Lean 4で証明を検査し、実験用の経路広告について15方式の署名をOpenSSLと双方向で照合しました。
 
 **キーワード**　耐量子暗号、経路認証、部分導入、方式移行、形式検証
 
 ## Abstract
 
-A BGPsec advertisement can fit a message limit in either steady state yet exceed it during post-quantum (PQ) migration. We separate route provenance from availability. Assume feasible endpoints, one change per site, atomic batches, immediate delivery and unrestricted timing. The smallest batch limit equals the largest strongly connected component of a prerequisite graph. In a synthetic case, accepting PQ early reduces this minimum on 2,396 of 4,096 four-site graphs. A timing bound can miss the optimum by an unbounded amount at fixed capacity and delay. In a three-site example, two coordinated profiles tolerate either family withdrawal. Covering cross-family pair losses separately requires three. Guarantees based on counts alone require all fifteen. We check proofs in Lean 4 and test all fifteen profiles with OpenSSL using an experimental encoding.
+A BGPsec advertisement can fit a message limit in either steady state yet exceed it during post-quantum (PQ) migration. We separate route provenance from availability. Assume feasible endpoints, one change per site, atomic batches, immediate delivery and unrestricted timing. The smallest batch limit equals the largest strongly connected component of a prerequisite graph. In a synthetic case, accepting PQ early reduces this minimum on 2,396 of 4,096 four-site graphs. A timing bound can miss the optimum by an unbounded amount at fixed capacity and delay. In a six-AS example, 99.75% candidate availability takes one or two extra signers under independence. Guaranteeing the target for any dependence between rollout order and outages takes three. We check proofs in Lean 4 and test fifteen signature profiles with OpenSSL using an experimental encoding.
 
 **Keywords**　Post-quantum signatures, BGPsec, partial deployment, algorithm agility, verification
 
@@ -34,8 +34,9 @@ A BGPsec advertisement can fit a message limit in either steady state yet exceed
 - [12 他の五つのプロトコルで何を数えるか](#sec-protocols)
 - [13 検証方法と結果](#sec-validation)
 - [14 信頼性工学とグラフ理論から見た二つの配置問題](#sec-comparisons)
-- [15 考察](#sec-discussion)
-- [16 結論](#sec-conclusion)
+- [15 署名者の追加順と停止のしかたで可用性はどう変わるか](#sec-probability)
+- [16 考察](#sec-discussion)
+- [17 結論](#sec-conclusion)
 - [付録A 再現手順と定理の対応](#sec-artifact)
 - [参考文献](#references)
 
@@ -73,7 +74,7 @@ Reitblattら[[6](#ref-6)]はネットワークの更新におけるパケット�
 
 証明にはLean 4[[8](#ref-8)]を用いました。[第2節](#sec-safety)と[第3節](#sec-adoption)では、経路の由来に関する条件付きの保証と、それを必要な受信者へ適用できる配置を調べます。[第4節](#sec-schedule)から[第11節](#sec-case)では、接続ごとの可否から変更の順序を求め、切替可能な方式の集合と全拠点の対応方式の共通部分を取ります。順序を逆にして、先に各拠点の対応方式数だけを数えると、共通の移行先を失う配置を見落とします。
 
-[第12節](#sec-protocols)では、名前解決、接続の認証、鍵交換を担う五つのプロトコルと比較します。[第13節](#sec-validation)では、一般定理、固定入力の計算、異なる実装を使った実行試験を区別して報告します。数式と証明ファイルの対応は[付録A](#sec-artifact)にまとめました。
+[第12節](#sec-protocols)では、名前解決、接続の認証、鍵交換を担う五つのプロトコルと比較します。[第13節](#sec-validation)で検査結果を示し、[第15節](#sec-probability)で署名者の追加順と停止が可用性に及ぼす影響を調べます。証明ファイルとの対応は[付録A](#sec-artifact)にまとめました。
 
 <a name="sec-safety"></a>
 
@@ -341,7 +342,7 @@ $$
 
 **図5**　未確認で署名可能な302 ASからの追加数と、1 ASの署名停止に耐える配置の割合。点は151 ASを追加した場合です。右側は各目標を初めて満たす追加数です。
 
-$r=302$ のとき、[図5](#fig-shares)の割合は順に $1-(r-m)(r-m-1)/(r(r-1))$、 $m/r$、 $m(m-1)/(r(r-1))$ です。最初は指定の2 ASをどちらも含まない配置を除き、最後は両方を含む配置だけを数えます。AS 1が必要な場合、95%に届くのは287 ASです。301 ASでも失敗する配置が1通りあり、追加先を選べればAS 1だけで足ります。[`shares.csv`](data/shares.csv) に全件数を収録しました。配置を一様に選ぶ場合に限ってこの割合を確率と解釈できます。
+$r=302$ のとき、[図5](#fig-shares)の割合は順に $1-(r-m)(r-m-1)/(r(r-1))$、 $m/r$、 $m(m-1)/(r(r-1))$ です。最初は指定の2 ASをどちらも含まない配置を除き、最後は両方を含む配置だけを数えます。AS 1が必要な場合、95%に届くのは287 ASです。301 ASでも失敗する配置が1通りあり、追加先を選べればAS 1だけで足ります。[`shares.csv`](data/shares.csv) に全件数を収録しました。一様に選べば割合は成立確率に一致します。[第15節](#sec-probability)で追加順と停止の確率を変えます。
 
 <a name="sec-schedule"></a>
 
@@ -1174,7 +1175,7 @@ SSHの候補はクライアントの優先順で照合します[[40](#ref-40), �
 
 証明はLean 4.37.0で検査しました。対象とした研究コードは[付録A](#sec-artifact)に示す版です。暗号処理の参照実装にはVCVio[[44](#ref-44)]を用いました。署名長の計算を検証関数の入力と結び付け、受理に成功したブロックの長さと区間数を制約しています。計算に使える署名長の一覧は、検証関数がその署名方式を扱えることと区別しています。
 
-研究コードの167モジュールをビルドし、`leanchecker` による再検査と、公理への依存の監査を行いました。対象の9,455宣言には、生成された補題を含む4,681件の定理宣言があります。許容した公理は `propext`、`Classical.choice`、`Quot.sound` です。この範囲外への依存は検出されませんでした。補足証明9本の645宣言（うち定理446件）も同じ条件で別に監査し、再検査しました。信頼情報や署名記録など、個々の定理が引数として要求する仮定は、公理監査を通っても残ります。
+研究コードの167モジュールをビルドし、`leanchecker` による再検査と、公理への依存の監査を行いました。対象の9,455宣言には、生成された補題を含む4,681件の定理宣言があります。許容した公理は `propext`、`Classical.choice`、`Quot.sound` です。この範囲外への依存は検出されませんでした。補足証明13本の910宣言（うち定理632件）も同じ条件で別に監査し、再検査しました。信頼情報や署名記録など、個々の定理が引数として要求する仮定は、公理監査を通っても残ります。
 
 <a name="sub-13-2"></a>
 
@@ -1251,13 +1252,117 @@ $$
 
 [`paper/Comparisons.lean`](Comparisons.lean) で、[式(27)](#eq-tail)、日程を選べる条件と[式(28)](#eq-ftfvs)の同値性、2拠点の例を証明しました。
 
+<a name="sec-probability"></a>
+
+## 15 署名者の追加順と停止のしかたで可用性はどう変わるか
+
+[図4](#fig-known)の上段に戻ります。AS 1と4が署名し、受信側のAS 6が耐量子署名の検証を必須とします。候補経路に必要な署名者は $\lbrace 1,2\rbrace ,\lbrace 1,3\rbrace ,\lbrace 4\rbrace$ です。次に署名を始める確率をAS 2、3、5、6の順に45%、35%、10%、10%とします。どの1 ASが停止しても候補が残るのは4通りのうち2通りです。成立する配置の割合は50%ですが、その配置を選ぶ確率は80%です。では、実際に候補が残る確率はどれくらいでしょうか。
+
+<a name="sec-law"></a>
+
+### 15.1 配置を選ぶ確率と、観測時に候補が残る確率
+
+[第14.1項](#sec-tail)の需要、署名できるAS、候補経路の条件、受信側の必須化の範囲、停止上限 $t$ を固定します。有限個の結果に、合計が1になるよう非負の有理数で確率を与えます。一つの結果から、追加する $m$ 個のASの集合 $X_m\subseteq R$ と、ある観測期間に署名できないASの集合 $Z$ が決まります。 $D_m=S\cup X_m$ とし、どの需要にも $D$ の署名だけで足りる候補があれば $L(D)=1$、それ以外は0とします。 $\mu_m(X)=\Pr[X_m=X]$ とおきます。
+
+<a name="eq-prob"></a>
+
+$$
+R_m=\Pr[\phi(X_m)=1]=\sum_{X\subseteq R, \lvert X\rvert=m}\mu_m(X)\phi(X), \qquad A_m=\Pr[L(D_m\setminus Z)=1].\tag{29}
+$$
+
+$R_m$ は上限内のあらゆる署名停止に耐えられる配置を選ぶ確率です。 $A_m$ は実際に起きた停止を一度だけ反映し、候補が残る確率を表します。不正な経路を受理するリスクは、別の仮定を置く[式(3)](#eq-risk)で扱います。
+
+<a name="thm-law"></a>
+
+**定理17　配置の判定から得られる可用性の下限**
+
+追加先を一様に選べば $R_m=p_m$ です。追加数 $m$ の各配置を選ぶ確率が正なら、 $R_m=1$ と全配置での成立は同値です。追加先と停止の関係によらず、
+
+<a name="eq-lowerprob"></a>
+
+$$
+A_m\ge\max\lbrace 0,R_m-\Pr[\lvert D_m\cap Z\rvert\gt t]\rbrace\tag{30}
+$$
+
+が成り立ちます。どの結果でも追加先が前の段階の集合を含み、同じ $Z$ を各段階に適用するとき、 $R_m$ と $A_m$ はともに単調非減少です。
+
+**証明の概略**
+
+一様なら各配置の重みは $1/\binom{r}{m}$ です。不成立の配置に正の確率があれば $R_m$ は1に届きません。成立する配置では、署名者のうち停止するASが $t$ 個以下なら必ず候補が残ります。上限を超える停止の確率をすべて引けば[式(30)](#eq-lowerprob)を得ます。追加集合が広がっても $\phi$ の成立は保たれます。同じ $Z$ を除いても残る署名者の包含関係は変わりません。各結果についてこの二つの性質を用いて平均を取ります。
+
+必ずAS 2を選ぶと $R_1=1$ ですが、AS 5だけでは成立しません。また、追加数2の実験を別に行い、必ず $\lbrace 5,6\rbrace$ を選べば $R_2=0$ です。一つの順序の先頭から順に追加すれば包含関係が保たれます。MarichalとMathonet[[48](#ref-48), arXiv版の定理2]は、互いに依存する構成要素の寿命の順位から重みを導きました。本稿ではASが署名を始める順序に直接確率を与えます。
+
+<a name="sec-outages"></a>
+
+### 15.2 追加した署名者が役立つ条件
+
+初めの1 ASを冒頭の重みで選んだ後、残りの3 ASを一様に並べます。比較のため4 ASすべてを一様に並べる場合も考えます。どちらも、先頭 $m$ 個にAS 2か3が含まれる事象 $B_m$ が起きるとき、かつそのときに限り任意の1 ASの停止に耐えられます。観測期間中に署名を停止し得るのはAS 1と4だけとし、それぞれの停止確率を $p=0.01$、両方が止まる確率を $q$ とします。AS 4だけが止まる事象 $H$ の確率は $h=p-q$ です。
+
+AS 4が稼働中なら単独の候補が残ります。AS 4が止まった場合には、AS 1が稼働し、かつ $B_m$ が起きている必要があります。したがって、
+
+<a name="eq-live"></a>
+
+$$
+A_m=1-p+\Pr[B_m\cap H]\tag{31}
+$$
+
+です。追加順と停止が独立なら $A_m=1-p+R_m h$ です。さらにAS 1と4の停止が互いに独立なら $q=p^2$ です。両方の独立性を仮定して重み付きで1 ASを追加すると、 $A_1=0.99+0.8\times0.0099=0.99792$ となります。
+
+<a name="sec-dependence"></a>
+
+### 15.3 独立性が分からないとき、どこまで保証できるか
+
+追加順24通りと停止状態4通りの確率をそれぞれ保つ同時分布を結合と呼びます。
+
+<a name="thm-coupling"></a>
+
+**定理18　6 ASの例で可用性が取り得る範囲**
+
+両分布と $m$ を固定します。実現できる $A_m$ は、
+
+<a name="eq-sharp"></a>
+
+$$
+1-p+\max\lbrace 0,R_m+h-1\rbrace \le A_m\le 1-p+\min\lbrace R_m,h\rbrace .\tag{32}
+$$
+
+を満たす有理数全体です。全結合で目標を達成できるのは目標値が左辺以下のときに限ります。
+
+**証明の概略**
+
+$u=\Pr[B_m\cap H]$ とおきます。 $B_m$ と $H$ の成否で分けた4区画の確率は $u,R_m-u,h-u,1-R_m-h+u$ です。いずれも非負であることからFréchet–Hoeffdingの上下限[[49](#ref-49), 式(2.2.5)]を得ます。逆に、各正の区画の確率を、行内の各順序の比率と列内の各停止状態の比率の積に応じて配ります。行と列の分布が保たれるので、[式(31)](#eq-live)から結論を得ます。
+
+<a name="tab-probability"></a>
+
+**表17**　AS間の停止は独立。追加順と停止も独立とした $A_m$ と、この仮定を外したときの範囲。
+
+| $m$ | 一様 $R_m$ | 重み付き $R_m$ | 一様 $A_m$ | 重み付き $A_m$ | $A_m$ の範囲 |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 0 | 0 | 99.000% | 99.000% | 99.00% |
+| 1 | $1/2$ | $4/5$ | 99.495% | 99.792% | 99.00–99.99% |
+| 2 | $5/6$ | $14/15$ | 99.825% | 99.924% | 99.00–99.99% |
+| 3 | 1 | 1 | 99.990% | 99.990% | 99.99% |
+| 4 | 1 | 1 | 99.990% | 99.990% | 99.99% |
+
+<a name="fig-probability"></a>
+
+![追加順と停止が独立でAS間の停止も独立なら、99.75%に必要なのは重み付きで1 AS、一様で2 AS。追加順と停止の関係が不明なら保証には3 ASが必要。AS 1と4が必ず同時に止まると未達。](assets/ja/probability.png)
+
+**図18**　左は追加順と停止、AS間の停止がともに独立な場合。破線は仮の目標99.75%です。
+
+重み付きで1 ASを追加するとき、AS 4だけが止まる0.99%を、代替のない20%に含めれば下限、残りに含めれば上限です。[表17](#tab-probability)では単調性から、 $m=2$ で下限を取る結合は $m=1$ でも下限を、 $m=1$ で上限を取る結合は $m=2$ でも上限を取ります。ほかの段階では上下限が一致します。
+
+目標 $1-p\lt g\le 1-q$ の達成に必要十分な条件は、追加順と停止が独立なら $R_m\ge(g+p-1)/(p-q)$、全結合で保証するなら $R_m\ge g+q$ です。 $g=0.9975$、 $q=0.0001$ では順に $25/33$ と99.76%が境界です。[図18](#fig-probability)の最小追加数は前者で1か2、後者で3です。 $q$ が0.25%を超えると達成できません。
+
+[定理17](#thm-law)は [`paper/Probability.lean`](Probability.lean)、[定理18](#thm-coupling)は [`paper/Coupling.lean`](Coupling.lean) と [`paper/Availability.lean`](Availability.lean) で証明しました。[`probability.csv`](data/probability.csv) の合成例20行を [`paper/ProbabilityExample.lean`](ProbabilityExample.lean) と照合しました。実測には追加順と停止を関連付けた記録が必要です。
+
 <a name="sec-discussion"></a>
 
-## 15 考察
+## 16 考察
 
-<a name="sub-15-1"></a>
+<a name="sub-16-1"></a>
 
-### 15.1 移行判断に必要な記録
+### 16.1 移行判断に必要な記録
 
 ある地域で実装率が上昇したとします。実装が増えた場所が対象経路の外なら、[式(5)](#eq-service)で使える候補は変わりません。対象の受信者だけが先にPQCを必須にすれば、従来署名だけで届いていた候補を失います。逆に、全署名者が準備を済ませても、受信者が従来署名だけで別の広告を受理できるなら、そこで選択される経路すべてに由来の保証を適用できません。
 
@@ -1265,9 +1370,9 @@ $$
 
 この作業を経て初めて、各接続で必要になる変更の順序を計算できます。片側ずつの切替に失敗する接続を抽出し、その依存関係を調べます。強連結成分を構成する拠点を同じ時刻に設定しても、変更の一部が先に反映される装置や配送中の広告があれば、計画を再評価する必要があります。変更時刻をそろえられない環境では、併記できる長さまで広告を小さくする、移行先の方式を替える、送信を保留する、という選択肢に異なる費用が生じます。
 
-<a name="sub-15-2"></a>
+<a name="sub-16-2"></a>
 
-### 15.2 適用範囲と残る課題
+### 16.2 適用範囲と残る課題
 
 <strong>何を信頼するか。</strong>受理した経路の由来は、起点許可、鍵の対応、誠実なASの送信規律、署名記録を前提とします。署名した時点の広告意思が、現在も撤回されていないことは別の性質です。正規の鍵を持つASの経路輸出方針、データ転送先、経路の最適性も[式(2)](#eq-safe)には含みません。
 
@@ -1275,15 +1380,15 @@ $$
 
 <strong>どの方式が共に止まるか。</strong>本稿の系統は運用者が停止単位として指定した分類です。方式名が違っても、共通の暗号ライブラリ、鍵保管装置、認証基盤の障害で同時に停止することがあります。[定理16](#thm-mixed)でそうした停止の重なりを扱えますが、想定から漏れた停止に保証は及びません。
 
-<strong>処理時間との関係。</strong>Sikeridisら[[48](#ref-48)]は、TLSの証明書列で異なる耐量子署名を組み合わせ、接続時間と処理件数への影響を測定しました。実装によって、短い署名でも生成に時間を要する場合があります。本稿で比較できるのは、指定した受理条件と送受信の上限を満たすかどうかです。
+<strong>処理時間との関係。</strong>Sikeridisら[[50](#ref-50)]は、TLSの証明書列で異なる耐量子署名を組み合わせ、接続時間と処理件数への影響を測定しました。実装によって、短い署名でも生成に時間を要する場合があります。本稿で比較できるのは、指定した受理条件と送受信の上限を満たすかどうかです。
 
 <a name="sec-conclusion"></a>
 
-## 16 結論
+## 17 結論
 
 BGPsecの8区間の合成例では、SLH-DSA-128sへの移行で追加分が1,657〜2,411バイトの場合、両端の設定が異なる間に併記を要求すると直線上の全拠点を一括で変える必要があります。旧受信側が新署名だけでも受理すれば、配送中の広告を待って順番に変更できます。併記が収まる場合は、各閉路でどの拠点が併記するかが切替の可否を決めます。
 
-移行先の選び方にも同じ配置の問題があります。3拠点の例では、一系統の停止に備えるための最低対応数は、方式を事前にそろえる場合の2と、対応数しか分からない場合の15に分かれました。さらに系統をまたぐ2方式の同時停止を許すと、事前調整の最低数だけが3に増えます。まず守りたい経路と許容する停止を定めれば、対応割合の集計に加えて何を観測すべきか、どの接続を先に変更すべきかを具体的に判定できます。
+移行先の選び方にも同じ配置の問題があります。3拠点の例では、一系統の停止に備えるための最低対応数は、方式を事前にそろえる場合の2と、対応数しか分からない場合の15に分かれました。さらに系統をまたぐ2方式の同時停止を許すと、事前調整の最低数だけが3に増えます。確率で可用性の目標を置く場合には、どのASから署名を始めるか、どのASが一緒に止まるかに加え、この二つの関係も必要な追加数を左右します。
 
 <a name="sec-artifact"></a>
 
@@ -1297,7 +1402,7 @@ BGPsecの8区間の合成例では、SLH-DSA-128sへの移行で追加分が1,65
 
 <a name="tab-proofs"></a>
 
-**表17**　主要な結論とLeanの宣言名。リンクを開くと対応するソースを確認できます。名前空間の接頭辞は省略しました。
+**表18**　主要な結論とLeanの宣言名。リンクを開くと対応するソースを確認できます。名前空間の接頭辞は省略しました。
 
 | 本文の箇所 | 宣言名 |
 | --- | --- |
@@ -1539,6 +1644,14 @@ make -C paper check
 
 <a name="ref-48"></a>
 
-**[48]** Dimitrios Sikeridis, Panos Kampanakis and Michael Devetsikiotis. [Post-Quantum Authentication in TLS 1.3: A Performance Study](https://doi.org/10.14722/ndss.2020.24203). Network and Distributed System Security Symposium (NDSS), 2020. [DOI 10.14722/ndss.2020.24203](https://doi.org/10.14722/ndss.2020.24203)
+**[48]** Jean-Luc Marichal and Pierre Mathonet. [Extensions of system signatures to dependent lifetimes: Explicit expressions and interpretations](https://arxiv.org/abs/1004.3185). Journal of Multivariate Analysis 102(5), 2011, 931–936. [DOI 10.1016/j.jmva.2011.01.010](https://doi.org/10.1016/j.jmva.2011.01.010)
+
+<a name="ref-49"></a>
+
+**[49]** Roger B. Nelsen. [An Introduction to Copulas](https://doi.org/10.1007/0-387-28678-0). Springer, 2nd ed., 2006. [DOI 10.1007/0-387-28678-0](https://doi.org/10.1007/0-387-28678-0)
+
+<a name="ref-50"></a>
+
+**[50]** Dimitrios Sikeridis, Panos Kampanakis and Michael Devetsikiotis. [Post-Quantum Authentication in TLS 1.3: A Performance Study](https://doi.org/10.14722/ndss.2020.24203). Network and Distributed System Security Symposium (NDSS), 2020. [DOI 10.14722/ndss.2020.24203](https://doi.org/10.14722/ndss.2020.24203)
 
 [先頭へ戻る](#top)

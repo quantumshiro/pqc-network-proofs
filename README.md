@@ -15,6 +15,8 @@ Lean 4 proofs for the migration of network protocols to post-quantum cryptograph
 
 **必要な追加数を調べる**　「配置の95%で成立」を選ぶと、1,000 ASで3種類の経路構成を比較できます。目標を95%から100%に変更して、全配置で保証するために何AS必要か調べられます。これは追加先の組合せの割合です。[図と証明](paper/report-ja.md#sec-shares)・[再現手順とCSV](paper/data/README.md#shares)
 
+**署名者の追加順と停止確率を変える**　[確率モデルを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/probability.html)し、ブラウザーで開きます。6 ASの合成例で、候補が残る確率99.75%に必要な追加数が1、2、3、達成不可に分かれる理由を調べられます。[日本語](paper/report-ja.md#sec-probability)・[English](paper/report-en.md#sec-probability)・[再現用データ](paper/data/README.md#probability)
+
 **切替計画を作る**　[計画画面を保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/explorer.html)してブラウザーで開きます。「2つの閉路」を選び、併記できる拠点をAからBへ入れ替えると、台数が同じでも移行の可否が変わります。[配置の定理](paper/report-ja.md#sec-provision)・[日程の検査](paper/README.md#verify)・[グラフ別CSV](paper/data/README.md)・[点検記録](paper/review-ja.md)
 
 **日程を調べる**　[検査画面だけを保存](https://github.com/quantumshiro/pqc-network-proofs/raw/refs/heads/main/paper/inspect.html)して「配送の遅れ」を選び、ID 4の切替時刻を2から3に変更すると、遅延の条件を満たします。5,000拠点の例や[自分のデータ](paper/data/README.md#inspect)でも試せます。
@@ -90,6 +92,8 @@ BGPsecはAS（自律システム）間の経路広告に署名します。資源
 | 必須化したASが別の場所にある | いいえ | はい |
 
 **すでに署名したASを固定する場合**の[6 ASの例](examples/known-signers.json)では、追加先を選べば1 ASで足ります。追加した数しか分からない場合は、最初の署名者が1と4なら3 AS、2と4なら4 ASが必要です。[必要十分条件と最小数の証明](NetworkPQC/Threshold/KnownSigners.lean)と[配置数の証明](NetworkPQC/Threshold/Completions.lean)は、実装済みでも検証だけを行うASを除外できるモデルです。経路が残ることと受信側でPQCを必須にすることを別々に検査します。
+
+**どの確率を求めるか**　同じ例の上段で、任意の1 ASの署名停止に耐えられる追加先は4通り中2通りです。AS 2、3、5、6が次に加わる確率を順に45%、35%、10%、10%とすると、この条件を満たす確率は80%です。観測期間中にAS 1と4の署名だけがそれぞれ独立に1%の確率で停止し、追加順と停止も独立なら、候補が残る確率は99.792%です。追加順と停止の関係が分からなければ、同じ二つの分布で99%から99.99%まで変わり得ます。これらは設定した確率に基づく可用性の値です。[経路の由来の保証](paper/report-ja.md#sec-safety)には受信方針や信頼情報などの前提があります。
 
 [研究結果](docs/adoption.md)と[数式・入力形式](docs/adoption-methods.md)には、導入先を選べる場合、どの配置でも保証する場合、一様に配置する場合を分けて記載しました。[比較ページ](docs/adoption-lab.html)はファイルを保存してブラウザーで開けます。設定を変えて、署名者の同時停止も試せます。
 

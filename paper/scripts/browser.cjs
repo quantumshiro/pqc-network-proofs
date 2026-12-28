@@ -1,4 +1,4 @@
-/* Shared by the four offline checks. No browser installation when reading. */
+/* Shared by the offline checks. No browser installation when reading. */
 "use strict";
 const {chromium, firefox, webkit}=require("playwright-core");
 

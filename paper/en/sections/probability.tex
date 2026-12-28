@@ -1,0 +1,78 @@
+\clearpage
+\section{How rollout order and outages change availability}\label{sec:probability}
+Return to the upper row of \figref{fig:known}. ASes 1 and 4 sign, receiver 6 requires PQ verification, and the candidate signer sets are $\{1,2\},\{1,3\},\{4\}$. Two of the four possible next signers give a second path. Suppose ASes 2, 3, 5 and 6 are next with probabilities 45\%, 35\%, 10\% and 10\%. The share of placements tolerating any one loss is 50\%. The chance of choosing one is 80\%. How often would a candidate actually remain?
+
+\subsection{Two events on the same outcomes}\label{sec:law}
+Fix the demands, eligible signers, candidate checks, receiver coverage and loss budget $t$ of Section~\ref{sec:tail}. Give each outcome a nonnegative rational mass summing to one over a finite space. An outcome specifies the $m$ additions $X_m\subseteq R$ and a set $Z$ of ASes unable to sign in one observation window. Put $D_m=S\cup X_m$. Write $L(D)=1$ if every demand has a candidate whose signers all lie in $D$. With $\mu_m(X)=\Pr[X_m=X]$, define
+\begin{equation}\label{eq:prob}
+ R_m=\Pr[\phi(X_m)=1]=\sum_{X\subseteq R,\,\card X=m}\mu_m(X)\phi(X),
+ \qquad A_m=\Pr[L(D_m\setminus Z)=1].
+\end{equation}
+$R_m$ tests the placement against every allowed loss. $A_m$ tests the realized loss once. Both refer to candidate availability. The risk of accepting an unauthorized route has separate premises in \eqref{eq:risk}.
+
+\begin{result}[From a placement test to a window probability]\label{thm:law}
+Uniform sampling gives $R_m=p_m$. If every placement of size $m$ has positive mass, $R_m=1$ exactly when all such placements pass. For any joint law of additions and outages,
+\begin{equation}\label{eq:lowerprob}
+ A_m\ge\max\{0,R_m-\Pr[\card{D_m\cap Z}>t]\}.
+\end{equation}
+If the additions are nested in every outcome and the same potential outage $Z$ applies at every stage, both $R_m$ and $A_m$ are nondecreasing.
+\end{result}
+
+\begin{argument}
+Under uniform sampling each summand has weight $1/\binom{r}{m}$. A failing placement with positive mass prevents probability one. A passing placement preserves a candidate whenever at most $t$ active signers stop. Subtracting the mass of all larger outages gives \eqref{eq:lowerprob}. For nested additions, extending the placement preserves $\phi$, and removing the same $Z$ preserves inclusion of the remaining signer sets. Average both implications over the outcomes.
+\end{argument}
+\par
+These qualifications matter. Always choosing AS 2 gives $R_1=1$ even though AS 5 alone fails. A separate experiment always choosing $\{5,6\}$ gives $R_2=0$. Taking prefixes of one random order enforces nesting. Marichal and Mathonet \cite[arXiv Theorem 2]{dependent} derive weights from the ranks of dependent component lifetimes. We specify probabilities directly on the orders in which ASes start signing.
+
+\subsection{When an extra signer helps}\label{sec:outages}
+After the weighted first choice above, permute the three remaining ASes uniformly. Compare this with a uniform order of all four. In either case the first $m$ additions pass the one-loss test exactly on the event $B_m$ that AS 2 or AS 3 has joined. Suppose only ASes 1 and 4 can stop signing in the window, each with probability $p=0.01$. Let $q$ be the probability that both stop. The event $H$ that only AS 4 stops has probability $h=p-q$.
+
+AS 4 alone supplies a candidate while it is up. Otherwise AS 1 must be up and $B_m$ must hold. Thus
+\begin{equation}\label{eq:live}
+ A_m=1-p+\Pr[B_m\cap H].
+\end{equation}
+If the order is independent of the outage, $A_m=1-p+R_m h$. Independence of the two AS outages is a separate assumption. It gives $q=p^2$. With both assumptions and one weighted addition, $A_1=0.99+0.8\times0.0099=0.99792$.
+
+\clearpage
+\subsection{How much does independence matter?}\label{sec:dependence}
+A coupling assigns probabilities to order and outage pairs, preserving the probability of each of the 24 orders and each of the four outage states.
+
+\begin{result}[Sharp availability range in the six-AS example]\label{thm:coupling}
+Fix these two distributions and a prefix length $m$. A rational value of $A_m$ is attainable by a coupling exactly when
+\begin{equation}\label{eq:sharp}
+ 1-p+\max\{0,R_m+h-1\}\le A_m\le 1-p+\min\{R_m,h\}.
+\end{equation}
+A target holds for every coupling exactly when it is at most the lower endpoint.
+\end{result}
+
+\begin{argument}
+Write $u=\Pr[B_m\cap H]$. The four cells for occurrence or absence of $B_m$ and $H$ have masses $u,R_m-u,h-u,1-R_m-h+u$. Nonnegativity gives the Fréchet--Hoeffding bounds \cite[Eq. (2.2.5)]{nelsen}. Conversely, split each positive cell among its orders and outages in proportion to their conditional masses within the row and column, multiplying the two proportions. Skip zero cells. Summing by order or by outage recovers every original probability. Apply \eqref{eq:live}.
+\end{argument}
+
+\begin{table}[htbp]
+\caption{ASes 1 and 4 fail independently. The two $A_m$ columns assume order and outage are independent. Dropping this assumption gives the same range for either order distribution.}\label{tab:probability}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}crrrrr@{}}
+\toprule
+$m$ & Uniform $R_m$ & Weighted $R_m$ & Uniform $A_m$ & Weighted $A_m$ & Range of $A_m$\\
+\midrule
+0 & 0 & 0 & 99.000\% & 99.000\% & 99.00\%\\
+1 & $1/2$ & $4/5$ & 99.495\% & 99.792\% & 99.00--99.99\%\\
+2 & $5/6$ & $14/15$ & 99.825\% & 99.924\% & 99.00--99.99\%\\
+3 & 1 & 1 & 99.990\% & 99.990\% & 99.99\%\\
+4 & 1 & 1 & 99.990\% & 99.990\% & 99.99\%\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\input{en/figures/probability}
+\caption{Both curves assume independent AS losses and an independent order. The horizontal dashed line marks the illustrative 99.75\% target.}\label{fig:probability}
+\end{figure}
+
+With one weighted addition, all the mass of $H$ fits within the 20\% of orders without a backup or within the other 80\%. For either order law in \tabref{tab:probability}, one coupling attains all lower endpoints and another all upper endpoints. By monotonicity, a minimum at $m=2$ also minimizes $A_1$, and a maximum at $m=1$ also maximizes $A_2$. All other rows have a single value.
+
+For a target $1-p<g\le 1-q$, independent rollout calls for $R_m\ge(g+p-1)/(p-q)$, and a guarantee for all couplings calls for $R_m\ge g+q$. Both tests are exact. At $g=0.9975$ and $q=0.0001$ the thresholds are $25/33$ and 99.76\%. The first takes one weighted or two uniform additions, the second three (\figref{fig:probability}). A joint outage probability above 0.25\% rules out this target.
+
+\code{paper/Probability.lean} proves Theorem~\ref{thm:law}. Theorem~\ref{thm:coupling} combines \code{paper/Coupling.lean} with the candidate test in \code{paper/Availability.lean}. All 20 synthetic rows in \code{probability.csv} agree with \code{paper/ProbabilityExample.lean}. Estimating frequencies would require data linking order to outages.

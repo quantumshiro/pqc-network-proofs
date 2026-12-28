@@ -1,6 +1,6 @@
 # Data and saved plans · 公開データと切替計画
 
-[English paper](../report-en.md#sec-study) · [日本語の説明](../report-ja.md#sec-policy) · [Reproduction / 再現手順](../README.md#reproduce) · [Adoption and placement / 導入率と配置](#survey)
+[English paper](../report-en.md#sec-study) · [日本語の説明](../report-ja.md#sec-policy) · [Reproduction / 再現手順](../README.md#reproduce) · [Adoption and placement / 導入率と配置](#survey) · [Probability model / 確率モデル](#probability)
 
 All files here use synthetic inputs. The three per-graph CSVs enumerate the same 4,096 directed graphs on four labeled sites with no self feeds. They are **three studies of one graph set**. Each includes the empty graph and graphs with both directions of a pair. The counts give no estimate of deployment frequency on the Internet.
 
@@ -229,6 +229,42 @@ lake env lean --run Tools/Adoption.lean json examples/known-signers.json
 In row three of **1,000 ASes**, only one of the 302 remaining eligible ASes restores the missing signer. With m extra signers, the successful fraction is m/302. Set the slider to 151 to see the exact integers behind 1/2. To exclude verification-only ASes, supply the eligible set explicitly. The examples allow ASes to sign other advertisements even if they appear on none of these paths.
 
 「1,000 ASの例」の3行目では、追加できる302 ASのうちAS 1が必要なので、指定数を m とすると成立数の比は m/302 です。追加数151ならちょうど半分です。例では対象の経路に登場しないASも別の広告に署名できると仮定します。検証専用ASが分かっている場合は `eligibleSigners` から除外します。
+
+<a name="probability"></a>
+
+### Rollout order and outages · 追加順と停止確率
+
+[Offline experiment / 計算画面](../probability.html) · [Paper](../report-en.md#sec-probability) · [日本語の説明](../report-ja.md#sec-probability) · [20 rows](probability.csv) · [Enumeration](../scripts/probability_study.py) · [Lean proofs](../Availability.lean)
+
+Use the first entry of [known-signers.json](../../examples/known-signers.json). AS 6 enforces PQ verification. ASes 1 and 4 already sign. The alternatives require {1,2}, {1,3} or {4}. All probabilities below are synthetic. A window records which ASes cannot sign. No distribution over time or measured service level is assumed.
+
+AS 2、3、5、6のうち、初めの追加先を一様に選ぶか、順に45%、35%、10%、10%で選びます。残り3 ASの順序は一様です。各順序の先頭から `extra` 個を追加するので、追加数を増やすと前の配置が含まれます。
+
+| Field | Interpretation · 読み方 |
+|---|---|
+| `order` | `uniform` assigns each of the 24 orders weight 1. In `weighted` each order has weight 9, 7, 2 or 2 according to its first AS. Each possible first AS has six orders. 重みの総和は24または120です。 |
+| `outage` | Only ASes 1 and 4 can stop in the sampled window. Both have marginal outage probability 1%. In the order **neither, only 1, only 4, both**, weights are (9801, 99, 99, 1) under `independent` and (9900, 0, 0, 100) under `shared`. この列はAS間の停止の関係を指定します。 |
+| `extra` | Prefix length from 0 to 4. 既に署名している2 ASは含みません。 |
+| `passing_weight / order_weight` | Probability R of selecting a placement that survives **any** single signer loss. 追加したASの署名停止も含めて判定します。 |
+| `available_weight / joint_weight` | Probability A of a surviving candidate **after the sampled outage**, assuming order and outage are independent. 各順序の重みと各停止状態の重みを掛けて足します。分母は `order_weight × 10000` です。 |
+| `lower_weight / joint_weight` and `upper_weight / joint_weight` | Sharp bounds on A for that stage when all 24 order and four outage probabilities are fixed but their dependence is unknown. 追加順と停止の関係を変えて実現できる、追加数ごとの下限と上限です。 |
+
+**One addition, weighted order.** R is 96/120. With independent AS losses, only AS 4 stops in 99 of 10,000 equally weighted outage states. Under independent rollout the chance of a surviving candidate is 1,197,504/1,200,000 = 99.792%. Place those 99 units entirely among orders missing a backup to attain 99%, or among orders with a backup to attain 99.99%. Both preserve every order probability and every outage probability. A probability-one statement about all placements needs positive probability for each admissible placement.
+
+**目標から逆算する例**　AS 4が止まらない確率は99%です。AS 4だけが止まる0.99%のうち、目標99.75%に届くには0.75ポイント分を代替経路で補う必要があります。追加順と停止が独立なら R は 0.75/0.99 = 25/33 以上で足ります。すべての組合せで保証するには、代替のない配置の確率が 0.99% − 0.75% = 0.24% 以下、つまり R が99.76%以上である必要があります。[必要十分条件の証明](../Availability.lean)は `required_readiness` です。
+
+**Change the assumptions.** The page lets you vary the first four weights, marginal outage probability p, target and shared-draw probability c. On a shared draw both ASes follow the same outage indicator. Otherwise they draw independently. The joint outage probability is q = (1 − c)p² + cp. The page explores the range from independence to simultaneous outages. The bounds on A hold for each chosen outage law. At p = 1%, a 99.75% target is impossible once q exceeds 0.25%, even after every addition.
+
+**全段階の端点を同時に実現する**　先頭2 ASで下限を取る結合なら、先頭1 ASで候補が残る確率はそれ以下です。一方、どの段階でもAS 4だけで99%を確保できるので、1 ASでも下限に一致します。上限は先頭1 ASで達成する結合を使います。残りの追加数0、3、4では上下限が等しくなります。これは同じ停止集合で各段階を比較した結果で、時間ごとの障害の推移は扱いません。[Leanの証明](../Availability.lean)は `common_extrema` です。
+
+**操作する例**　「常に同時」を選ぶと、各ASが止まる確率は1%のまま、両方が止まる確率が0.01%から1%に上がります。このとき R は変わりませんが、A はどの追加数でも99%です。受信方針、暗号方式の安全性、実際の転送経路の確率は計算の対象外です。
+
+From the repository root, the first command needs only Python. The full proof replay also compares the seven enumeration columns with [Lean output](../ProbabilityReplay.lean). The last two columns are checked by reconstructing both endpoint distributions and summing every row and column. For each of the four scenarios one coupling realizes the entire lower curve and one realizes the entire upper curve.
+
+```sh
+python3 paper/scripts/probability_study.py
+make -C paper reproduce
+```
 
 <a name="shares"></a>
 

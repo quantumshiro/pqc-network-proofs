@@ -13,6 +13,7 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[1]
 ALT = {
     "ja": {
+        "probability": "追加順と停止が独立でAS間の停止も独立なら、99.75%に必要なのは重み付きで1 AS、一様で2 AS。追加順と停止の関係が不明なら保証には3 ASが必要。AS 1と4が必ず同時に止まると未達。",
         "transition": "旧・旧から新・新へ。片側を先に替えると併記を要する二つの混在状態のどちらかを通る。",
         "provenance": "起点から中継、受信者への広告と、各署名が対象とする宛先ASおよび経路の対応。",
         "adoption": "実装4、使用3、必須1の5 AS。署名者を経路外へ移すと可用性が、必須受信者を移すと由来の保証が失われ得る。",
@@ -32,6 +33,7 @@ ALT = {
         "quic": "ClientHelloが1,506、2,422、2,572、2,573 Bのとき、受信量は順に2,550、2,550、2,700、3,900 B。",
     },
     "en": {
+        "probability": "With independent AS losses and order independent of losses, 99.75% takes one weighted or two uniform additions. Guaranteeing that target under any coupling takes three. With simultaneous losses the target is infeasible.",
         "provenance": "The origin signs for the transit AS. The transit AS signs the extended path for the receiver.",
         "barriers": "Three distinct pairs of A, B and C feed U, V and W. D feeds X. The upper row violates the gap from C to V. The lower row finishes optimally at four.",
         "forest": "Three sender groups change at indices zero through eight. The receivers follow at 11, 14 and 17. The bound of 13 falls four ticks short.",
@@ -122,6 +124,10 @@ def bibliography():
         authors = authors.replace("Van Geest, D.", "D. Van Geest")
         authors = re.sub(r" and (?=.* and )", ", ", authors)
         venue = fields.get("booktitle", fields.get("howpublished", ""))
+        if not venue and "publisher" in fields:
+            venue = fields["publisher"]
+            if fields.get("edition") == "2":
+                venue += ", 2nd ed."
         if "journaltitle" in fields:
             venue = f'{fields["journaltitle"]} {fields["volume"]}'
             if "number" in fields:
@@ -217,10 +223,13 @@ class Edition:
         t = re.sub(r"第\[([0-9.]+)\]\((#sec-[^)]+)\)(節|項)", r"[第\1\3](\2)", t)
         for name in ("paper/Policy.lean", "paper/Checks.lean", "paper/Windows.lean",
                      "paper/Bridge.lean", "paper/Provision.lean", "paper/Bounds.lean", "paper/Intervals.lean",
-                     "paper/Barriers.lean", "paper/Comparisons.lean", "paper/data/provisioning.csv",
+                     "paper/Barriers.lean", "paper/Comparisons.lean", "paper/Probability.lean",
+                     "paper/ProbabilityExample.lean", "paper/Coupling.lean", "paper/Availability.lean",
+                     "paper/data/provisioning.csv",
                      "paper/data/rollouts.csv", "paper/data/deadlines.csv"):
             t = t.replace(f"`{name}`", f"[`{name}`]({name.removeprefix('paper/')})")
-        for item in ("rollouts.csv", "deadlines.csv", "provisioning.csv", "lower-bounds.csv", "mixed-delays.csv", "shares.csv"):
+        for item in ("rollouts.csv", "deadlines.csv", "provisioning.csv", "lower-bounds.csv", "mixed-delays.csv", "shares.csv",
+                     "probability.csv"):
             t = t.replace(f"`{item}`", f"[`{item}`](data/{item})")
         fail_if("\\" in t or "$" in t or "{" in t or "}" in t, f"Untranslated TeX in {t[:300]}")
         # GitHub may leave inline math as literal text in a hyphenated word.

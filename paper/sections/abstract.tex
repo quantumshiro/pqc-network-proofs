@@ -19,15 +19,15 @@
 \fontsize{9.9pt}{15.6pt}\selectfont
 \noindent{\heading 要旨}\quad
 BGPsecで耐量子署名へ移行するとき、新旧の署名を併記する期間だけ広告が受信上限を超えることがあります。受理した経路の由来を保証する条件と、移行中も広告を受理できる条件を分けて形式化しました。移行前後の広告が通り、遅延や時間帯の制約がなく、各拠点の切替は1回で同時変更が一括反映されるとき、最小同時切替数は依存グラフの最大強連結成分の大きさです。
-併記で上限を344バイト超える合成例では、送信側の先行を許すと4拠点の全4,096グラフ中2,396通りで必要な同時切替数が減りました。併記が収まる場合には、閉路ごとに必要な併記拠点数を導きました。日程の最短性を判定する下限を導き、同時切替上限と遅延を固定しても最短時刻との差が際限なく広がる例を示しました。
-3拠点、各広告8区間の合成例では、15方式のうち事前に選んだ2方式を各拠点にそろえれば一系統の停止に備えられます。異なる系統の任意の2方式の同時停止にも備えると、最低3方式になります。対応数だけから保証するには、いずれも15方式すべてが必要です。
+併記で上限を344バイト超える合成例では、送信側の先行を許すと4拠点の全4,096グラフ中2,396通りで必要な同時切替数が減りました。併記が収まる場合には、閉路ごとに必要な併記拠点数を導きました。日程の最短性を判定する下限と、最短時刻との差が際限なく広がる例を示しました。
+6 ASの合成例では、候補が残る確率99.75\%に必要な署名者の追加数は、独立性を仮定すれば追加順の分布に応じて1または2です。追加順と停止の関係が分からない場合の保証には3 AS必要です。
 定理証明支援系Lean 4で証明を検査し、実験用の経路広告について15方式の署名をOpenSSLと双方向で照合しました。\par
 \smallskip
 \noindent{\entry{キーワード}}\quad 耐量子暗号、経路認証、部分導入、方式移行、形式検証\par
 \vspace{3.8mm}
 \fontsize{10.15pt}{12.85pt}\selectfont
 \noindent{\heading Abstract}\quad
-A BGPsec advertisement can fit a message limit in either steady state yet exceed it during post-quantum (PQ) migration. We separate route provenance from availability. Assume feasible endpoints, one change per site, atomic batches, immediate delivery and unrestricted timing. The smallest batch limit equals the largest strongly connected component of a prerequisite graph. In a synthetic case, accepting PQ early reduces this minimum on 2,396 of 4,096 four-site graphs. A timing bound can miss the optimum by an unbounded amount at fixed capacity and delay. In a three-site example, two coordinated profiles tolerate either family withdrawal. Covering cross-family pair losses separately requires three. Guarantees based on counts alone require all fifteen. We check proofs in Lean 4 and test all fifteen profiles with OpenSSL using an experimental encoding.\par
+A BGPsec advertisement can fit a message limit in either steady state yet exceed it during post-quantum (PQ) migration. We separate route provenance from availability. Assume feasible endpoints, one change per site, atomic batches, immediate delivery and unrestricted timing. The smallest batch limit equals the largest strongly connected component of a prerequisite graph. In a synthetic case, accepting PQ early reduces this minimum on 2,396 of 4,096 four-site graphs. A timing bound can miss the optimum by an unbounded amount at fixed capacity and delay. In a six-AS example, 99.75\% candidate availability takes one or two extra signers under independence. Guaranteeing the target for any dependence between rollout order and outages takes three. We check proofs in Lean 4 and test fifteen signature profiles with OpenSSL using an experimental encoding.\par
 \smallskip
 \noindent{\heading Keywords}\quad Post-quantum signatures, BGPsec, partial deployment, algorithm agility, verification\par
 \endgroup

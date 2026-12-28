@@ -48,7 +48,8 @@ function convert(lang) {
     forest:     ["inspect","forest",pick("12拠点の日程を検査する","Inspect the twelve-site schedule")],
     contention: ["inspect","contention",pick("同じ作業枠を使う5拠点を調べる","Inspect the shared slots at five sites")],
     barriers:   ["inspect","barriers",pick("8拠点の日程を動かしてみる","Try an earlier finish at eight sites")],
-    provision:  ["explorer","provision",pick("併記する送信者を選び直す","Change which senders can pair the blocks")]
+    provision:  ["explorer","provision",pick("併記する送信者を選び直す","Change which senders can pair the blocks")],
+    probability:["probability","probability",pick("署名を始める順序と同時停止の確率を変える","Vary the order and joint outage probability")]
   };
   let body = md.render(plain);
   body = body

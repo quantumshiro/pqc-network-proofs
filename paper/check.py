@@ -118,6 +118,48 @@ def check_known_signers(base):
     print("Verified all 21 target counts in the 1,000-AS figure against shares.csv.")
 
 
+def check_probability(base, tex):
+    """Compare the table, both axes of the plot and all four decisions with exact weights."""
+    records = list(csv.DictReader(read(HERE / "data/probability.csv").splitlines()))
+    data = {(r["order"], r["outage"], int(r["extra"])): r for r in records}
+    require(len(data) == len(records) == 20, "Expected 20 rollout and outage scenarios")
+    chart = read(base / "figures/probability.tex")
+
+    def fraction(r, column):
+        key = "order_weight" if column == "passing" else "joint_weight"
+        return Fraction(int(r[column + "_weight"]), int(r[key]))
+
+    def percent_cell(value):
+        return Fraction(value.removesuffix(r"\%")) / 100
+
+    def curve(order, measure="available", outage="independent"):
+        return [fraction(data[order, outage, m], measure) for m in range(5)]
+
+    table = data_rows(tex, "probability")
+    require(len(table) == 5 and all(len(row) == 6 for row in table), "Probability table size")
+    for j, order in enumerate(("uniform", "weighted")):
+        for m, row in enumerate(table):
+            r = data[order, "independent", m]
+            endpoints = [percent_cell(s) for s in row[-1].split("--")]
+            require(int(row[0]) == m and Fraction(row[1+j].strip("$")) == fraction(r, "passing")
+                    and percent_cell(row[3+j]) == fraction(r, "available")
+                    and endpoints[0] == fraction(r, "lower") and endpoints[-1] == fraction(r, "upper"),
+                    f"Probability table, {order}, m={m}")
+        # Both the line coordinates and the point markers encode percentage points above 99%.
+        line = next(s for s in chart.splitlines() if "(0,0)--(1," in s
+                    and ("Accent" if j == 0 else "Deep") in s)
+        points = [(int(m), Fraction(y)) for m, y in re.findall(r"\((\d),([\d.]+)\)", line)]
+        require(points == list(enumerate(100 * a - 99 for a in curve(order))), "Availability curve")
+        marks = ",".join(m + "/" + y for m, y in re.findall(r"\((\d),([\d.]+)\)", line))
+        require("in {" + marks + "}" in chart, "Availability markers")
+        target = Fraction(9975, 10000)
+        require(next(i for i, a in enumerate(curve(order)) if a >= target) == 2 - j
+                and next(i for i, a in enumerate(curve(order, "lower")) if a >= target) == 3
+                and max(curve(order, "upper", "shared")) < target, "Availability thresholds")
+    require(r"99.75\%" in chart and r"25/33" in tex and r"99.76\%" in tex, "Inverted target")
+    print("Verified five probability rows, both plotted curves and all four rollout decisions.")
+
+
 def check_evidence(tex, lang):
     data = rows("algorithm")
     base = {r["profile"]: r for r in data if r["intermediates"] == "0"
@@ -237,13 +279,16 @@ def check_edition(lang):
         require((HERE / path).exists(), f"Missing Markdown target {target}")
     for p in (HERE / "Checks.lean", HERE / "Policy.lean", HERE / "Windows.lean",
               HERE / "Bridge.lean", HERE / "Provision.lean", HERE / "Bounds.lean",
-              HERE / "Intervals.lean", HERE / "Barriers.lean", HERE / "Comparisons.lean"):
+              HERE / "Intervals.lean", HERE / "Barriers.lean", HERE / "Comparisons.lean",
+              HERE / "Probability.lean", HERE / "ProbabilityExample.lean",
+              HERE / "Coupling.lean", HERE / "Availability.lean"):
         source = read(p)
         require(not re.search(r"\b(?:sorry|sorryAx|axiom|native_decide)\b|^\s*(?:by\s+)?admit\s*$",
                               source, re.M), f"Check the proof supplement {p}")
     print(f"{lang}: {body.count(chr(12))} pages, {len(figures)} TikZ figures, "
           f"{tex.count(chr(92)+'begin{table}')} tables, {len(keys)} references, {len(links)} proof links.")
     check_known_signers(base)
+    check_probability(base, tex)
     check_evidence(tex, lang)
     check_graphs(tex, lang)
 

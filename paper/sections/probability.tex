@@ -1,0 +1,78 @@
+\clearpage
+\section{署名者の追加順と停止のしかたで可用性はどう変わるか}\label{sec:probability}
+\figref{fig:known}の上段に戻ります。AS 1と4が署名し、受信側のAS 6が耐量子署名の検証を必須とします。候補経路に必要な署名者は $\{1,2\},\{1,3\},\{4\}$ です。次に署名を始める確率をAS 2、3、5、6の順に45\%、35\%、10\%、10\%とします。どの1 ASが停止しても候補が残るのは4通りのうち2通りです。成立する配置の割合は50\%ですが、その配置を選ぶ確率は80\%です。では、実際に候補が残る確率はどれくらいでしょうか。
+
+\subsection{配置を選ぶ確率と、観測時に候補が残る確率}\label{sec:law}
+第\ref{sec:tail}項の需要、署名できるAS、候補経路の条件、受信側の必須化の範囲、停止上限 $t$ を固定します。有限個の結果に、合計が1になるよう非負の有理数で確率を与えます。一つの結果から、追加する $m$ 個のASの集合 $X_m\subseteq R$ と、ある観測期間に署名できないASの集合 $Z$ が決まります。$D_m=S\cup X_m$ とし、どの需要にも $D$ の署名だけで足りる候補があれば $L(D)=1$、それ以外は0とします。$\mu_m(X)=\Pr[X_m=X]$ とおきます。
+\begin{equation}\label{eq:prob}
+ R_m=\Pr[\phi(X_m)=1]=\sum_{X\subseteq R,\,\card X=m}\mu_m(X)\phi(X),
+ \qquad A_m=\Pr[L(D_m\setminus Z)=1].
+\end{equation}
+$R_m$ は上限内のあらゆる署名停止に耐えられる配置を選ぶ確率です。$A_m$ は実際に起きた停止を一度だけ反映し、候補が残る確率を表します。不正な経路を受理するリスクは、別の仮定を置く\eqjp{eq:risk}で扱います。
+
+\begin{result}[配置の判定から得られる可用性の下限]\label{thm:law}
+追加先を一様に選べば $R_m=p_m$ です。追加数 $m$ の各配置を選ぶ確率が正なら、$R_m=1$ と全配置での成立は同値です。追加先と停止の関係によらず、
+\begin{equation}\label{eq:lowerprob}
+ A_m\ge\max\{0,R_m-\Pr[\card{D_m\cap Z}>t]\}
+\end{equation}
+が成り立ちます。どの結果でも追加先が前の段階の集合を含み、同じ $Z$ を各段階に適用するとき、$R_m$ と $A_m$ はともに単調非減少です。
+\end{result}
+
+\begin{argument}
+一様なら各配置の重みは $1/\binom{r}{m}$ です。不成立の配置に正の確率があれば $R_m$ は1に届きません。成立する配置では、署名者のうち停止するASが $t$ 個以下なら必ず候補が残ります。上限を超える停止の確率をすべて引けば\eqjp{eq:lowerprob}を得ます。追加集合が広がっても $\phi$ の成立は保たれます。同じ $Z$ を除いても残る署名者の包含関係は変わりません。各結果についてこの二つの性質を用いて平均を取ります。
+\end{argument}
+\par
+必ずAS 2を選ぶと $R_1=1$ ですが、AS 5だけでは成立しません。また、追加数2の実験を別に行い、必ず $\{5,6\}$ を選べば $R_2=0$ です。一つの順序の先頭から順に追加すれば包含関係が保たれます。MarichalとMathonet\cite[arXiv版の定理2]{dependent}は、互いに依存する構成要素の寿命の順位から重みを導きました。本稿ではASが署名を始める順序に直接確率を与えます。
+
+\subsection{追加した署名者が役立つ条件}\label{sec:outages}
+初めの1 ASを冒頭の重みで選んだ後、残りの3 ASを一様に並べます。比較のため4 ASすべてを一様に並べる場合も考えます。どちらも、先頭 $m$ 個にAS 2か3が含まれる事象 $B_m$ が起きるとき、かつそのときに限り任意の1 ASの停止に耐えられます。観測期間中に署名を停止し得るのはAS 1と4だけとし、それぞれの停止確率を $p=0.01$、両方が止まる確率を $q$ とします。AS 4だけが止まる事象 $H$ の確率は $h=p-q$ です。
+
+AS 4が稼働中なら単独の候補が残ります。AS 4が止まった場合には、AS 1が稼働し、かつ $B_m$ が起きている必要があります。したがって、
+\begin{equation}\label{eq:live}
+ A_m=1-p+\Pr[B_m\cap H]
+\end{equation}
+です。追加順と停止が独立なら $A_m=1-p+R_m h$ です。さらにAS 1と4の停止が互いに独立なら $q=p^2$ です。両方の独立性を仮定して重み付きで1 ASを追加すると、$A_1=0.99+0.8\times0.0099=0.99792$ となります。
+
+\clearpage
+\subsection{独立性が分からないとき、どこまで保証できるか}\label{sec:dependence}
+追加順24通りと停止状態4通りの確率をそれぞれ保つ同時分布を結合と呼びます。
+
+\begin{result}[6 ASの例で可用性が取り得る範囲]\label{thm:coupling}
+両分布と $m$ を固定します。実現できる $A_m$ は、
+\begin{equation}\label{eq:sharp}
+ 1-p+\max\{0,R_m+h-1\}\le A_m\le 1-p+\min\{R_m,h\}.
+\end{equation}
+を満たす有理数全体です。全結合で目標を達成できるのは目標値が左辺以下のときに限ります。
+\end{result}
+
+\begin{argument}
+$u=\Pr[B_m\cap H]$ とおきます。$B_m$ と $H$ の成否で分けた4区画の確率は $u,R_m-u,h-u,1-R_m-h+u$ です。いずれも非負であることからFréchet--Hoeffdingの上下限\cite[式(2.2.5)]{nelsen}を得ます。逆に、各正の区画の確率を、行内の各順序の比率と列内の各停止状態の比率の積に応じて配ります。行と列の分布が保たれるので、\eqjp{eq:live}から結論を得ます。
+\end{argument}
+
+\begin{table}[htbp]
+\caption{AS間の停止は独立。追加順と停止も独立とした $A_m$ と、この仮定を外したときの範囲。}\label{tab:probability}
+\centering\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}crrrrr@{}}
+\toprule
+$m$ & 一様 $R_m$ & 重み付き $R_m$ & 一様 $A_m$ & 重み付き $A_m$ & $A_m$ の範囲\\
+\midrule
+0 & 0 & 0 & 99.000\% & 99.000\% & 99.00\%\\
+1 & $1/2$ & $4/5$ & 99.495\% & 99.792\% & 99.00--99.99\%\\
+2 & $5/6$ & $14/15$ & 99.825\% & 99.924\% & 99.00--99.99\%\\
+3 & 1 & 1 & 99.990\% & 99.990\% & 99.99\%\\
+4 & 1 & 1 & 99.990\% & 99.990\% & 99.99\%\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\input{figures/probability}
+\caption{左は追加順と停止、AS間の停止がともに独立な場合。破線は仮の目標99.75\%です。}\label{fig:probability}
+\end{figure}
+
+重み付きで1 ASを追加するとき、AS 4だけが止まる0.99\%を、代替のない20\%に含めれば下限、残りに含めれば上限です。\tabref{tab:probability}では単調性から、$m=2$ で下限を取る結合は $m=1$ でも下限を、$m=1$ で上限を取る結合は $m=2$ でも上限を取ります。ほかの段階では上下限が一致します。
+
+目標 $1-p<g\le 1-q$ の達成に必要十分な条件は、追加順と停止が独立なら $R_m\ge(g+p-1)/(p-q)$、全結合で保証するなら $R_m\ge g+q$ です。$g=0.9975$、$q=0.0001$ では順に $25/33$ と99.76\%が境界です。\figref{fig:probability}の最小追加数は前者で1か2、後者で3です。$q$ が0.25\%を超えると達成できません。
+
+定理\ref{thm:law}は \code{paper/Probability.lean}、定理\ref{thm:coupling}は \code{paper/Coupling.lean} と \code{paper/Availability.lean} で証明しました。\code{probability.csv} の合成例20行を \code{paper/ProbabilityExample.lean} と照合しました。実測には追加順と停止を関連付けた記録が必要です。
